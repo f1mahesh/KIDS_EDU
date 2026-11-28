@@ -65,7 +65,11 @@ class EnglishHubController {
   }
 
   getActiveBuilder() {
-    if ($('view-en-builder').classList.contains('active') && this.enBuilderGame) {
+    if (
+      $('view-en-builder').classList.contains('active') &&
+      this.enBuilderGame &&
+      this.enBuilderGame.isPlayScreenActive()
+    ) {
       return this.enBuilderGame;
     }
     return null;
@@ -671,7 +675,7 @@ class EnglishHubController {
     const game = this._initBuilder();
     const startTier = this.englishTier === 'all' ? 'k' : this.englishTier;
     this.showView('enBuilder');
-    game.start(startTier);
+    game.openSetup(startTier);
   }
 
   _bindBuilderEvents() {

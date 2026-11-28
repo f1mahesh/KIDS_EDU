@@ -3,7 +3,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, $, launchConfetti, MagicMixerGame, NumberRunnerGame, RockBlasterGame, SnowClapGame, SquirrelBridgeGame, CarRacerGame, PicturePuzzleGame } = app;
+  const { AudioEngine, $, launchConfetti, MagicMixerGame, NumberRunnerGame, RockBlasterGame, SnowClapGame, SquirrelBridgeGame, CarRacerGame, Snake3DGame, Snake2DGame, PicturePuzzleGame } = app;
 
 class GamesHubController {
   constructor({ profileStore, showView, goBack, refreshHeader, stopMathTimer, closeArcadeSettings }) {
@@ -19,6 +19,8 @@ class GamesHubController {
     this.rockGame = null;
     this.runnerGame = null;
     this.racerGame = null;
+    this.snakeGame = null;
+    this.snake2dGame = null;
     this.magicMixer = new MagicMixerGame({
       profileStore,
       showView,
@@ -50,6 +52,16 @@ class GamesHubController {
     this.racerCar = 'racer';
     this.racerTrack = 'highway';
 
+    this.snakeSpeed = 'slow';
+    this.snakeSkin = 'dragon';
+    this.snakeWorld = 'cyber';
+    this.snakeMode = 'endless';
+
+    this.snake2dSpeed = 'slow';
+    this.snake2dSkin = 'steam';
+    this.snake2dWorld = 'cyber';
+    this.snake2dMode = 'endless';
+
     this._bindEvents();
   }
 
@@ -59,6 +71,8 @@ class GamesHubController {
     if (exceptView !== 'rock' && this.rockGame) this.rockGame.stop();
     if (exceptView !== 'runner' && this.runnerGame) this.runnerGame.stop();
     if (exceptView !== 'funRacer' && this.racerGame) this.racerGame.stop();
+    if (exceptView !== 'funSnake' && this.snakeGame) this.snakeGame.stop();
+    if (exceptView !== 'funSnake2d' && this.snake2dGame) this.snake2dGame.stop();
     if (exceptView !== 'puzzle' && this.picturePuzzle) this.picturePuzzle.stop();
   }
 
@@ -76,6 +90,20 @@ class GamesHubController {
     return null;
   }
 
+  getActiveSnake() {
+    if ($('view-fun-snake') && $('view-fun-snake').classList.contains('active') && this.snakeGame) {
+      return this.snakeGame;
+    }
+    return null;
+  }
+
+  getActiveSnake2d() {
+    if ($('view-fun-snake-2d') && $('view-fun-snake-2d').classList.contains('active') && this.snake2dGame) {
+      return this.snake2dGame;
+    }
+    return null;
+  }
+
   getActivePuzzle() {
     if ($('view-puzzle').classList.contains('active') && this.picturePuzzle) {
       return this.picturePuzzle;
@@ -89,6 +117,8 @@ class GamesHubController {
     this._bindRockEvents();
     this._bindRunnerEvents();
     this._bindRacerEvents();
+    this._bindSnakeEvents();
+    this._bindSnake2dEvents();
     this._bindPuzzleEvents();
   }
 
@@ -626,6 +656,283 @@ class GamesHubController {
         document.querySelectorAll('[data-racer-track]').forEach((b) => b.classList.toggle('active', b === btn));
         AudioEngine.pop();
         if (this.racerGame) this.racerGame.setTrack(this.racerTrack);
+      });
+    });
+  }
+
+  _handleSnakeScore(prefix, info) {
+    $(`${prefix}-score`).textContent = info.score;
+    $(`${prefix}-length`).textContent = info.length;
+    $(`${prefix}-combo`).textContent = `x${info.combo}`;
+    $(`${prefix}-stars`).textContent = info.stars;
+    if (info.playMode === 'timed') {
+      $(`${prefix}-mode-icon`).textContent = '⏱️';
+      $(`${prefix}-mode-stat`).textContent = `${info.timeLeft}s`;
+    } else {
+      const best = Math.max(info.score, this.profileStore.profile.snakeBest || 0);
+      $(`${prefix}-mode-icon`).textContent = '🏆';
+      $(`${prefix}-mode-stat`).textContent = best;
+    }
+    if (info.score > (this.profileStore.profile.snakeBest || 0)) {
+      this.profileStore.profile.snakeBest = info.score;
+      this.profileStore.save();
+    }
+    if (info.collectedMaterial) {
+      this.profileStore.awardTreasure(info.collectedMaterial, true);
+      this.refreshHeader();
+    }
+    if (info.collectedStar) {
+      this.profileStore.profile.stars += info.collectedStar;
+      this.profileStore.save();
+      this.refreshHeader();
+    }
+  }
+
+  _handleSnakeFinish(prefix, res) {
+    AudioEngine.fanfare();
+    launchConfetti(40);
+    if (res.score > (this.profileStore.profile.snakeBest || 0)) {
+      this.profileStore.profile.snakeBest = res.score;
+      this.profileStore.save();
+    }
+    const msg = `${res.reason || '🐍 Run Complete!'} ${res.score} pts • Len ${res.length} • +${res.stars} ⭐`;
+    $(`${prefix}-status`).textContent = msg;
+    $(`${prefix}-finish-text`).textContent = msg;
+    $(`${prefix}-finish-banner`).classList.remove('hidden');
+  }
+
+  // --- Neon Snake 3D AR (Fun Games) ---
+  _initSnakeGame() {
+    if (this.snakeGame) return this.snakeGame;
+    this.snakeGame = new Snake3DGame({
+      canvas: $('snake-canvas'),
+      onStatus: (msg) => {
+        $('snake-status').textContent = msg;
+      },
+      onScore: (info) => this._handleSnakeScore('snake', info),
+      onFinish: (res) => this._handleSnakeFinish('snake', res)
+    });
+    return this.snakeGame;
+  }
+
+  openSnake() {
+    AudioEngine.pop();
+    this.stopMathTimer();
+    this.closeArcadeSettings();
+    $('snake-finish-banner').classList.add('hidden');
+    const game = this._initSnakeGame();
+    $('snake-score').textContent = '0';
+    $('snake-length').textContent = '7';
+    $('snake-combo').textContent = 'x1';
+    $('snake-stars').textContent = '0';
+    if (this.snakeMode === 'timed') {
+      $('snake-mode-icon').textContent = '⏱️';
+      $('snake-mode-stat').textContent = '90s';
+    } else {
+      $('snake-mode-icon').textContent = '🏆';
+      $('snake-mode-stat').textContent = this.profileStore.profile.snakeBest || 0;
+    }
+    this.showView('funSnake');
+    game.start(this.snakeSpeed, this.snakeSkin, this.snakeWorld, this.snakeMode);
+  }
+
+  _bindSnakeEvents() {
+    document.querySelectorAll('[data-action="open-fun-snake"]').forEach((el) => {
+      el.addEventListener('click', () => this.openSnake());
+    });
+    $('btn-snake-back').addEventListener('click', () => {
+      AudioEngine.pop();
+      this.closeArcadeSettings();
+      this.goBack('funGames');
+    });
+    const restart = () => {
+      AudioEngine.pop();
+      this.closeArcadeSettings();
+      $('snake-finish-banner').classList.add('hidden');
+      if (this.snakeGame) {
+        this.snakeGame.start(this.snakeSpeed, this.snakeSkin, this.snakeWorld, this.snakeMode);
+      }
+    };
+    $('btn-snake-restart').addEventListener('click', restart);
+    $('btn-snake-play-again').addEventListener('click', restart);
+    $('btn-snake-cam').addEventListener('click', () => {
+      if (!this.snakeGame) return;
+      const mode = this.snakeGame.toggleCameraView();
+      $('btn-snake-cam').textContent = mode === 'chase' ? '🎥 Chase 3D' : '🛸 Sky 3D';
+      AudioEngine.pop();
+    });
+    $('btn-snake-ar').addEventListener('click', () => {
+      if (!this.snakeGame) return;
+      const on = this.snakeGame.toggleARBackdrop();
+      $('btn-snake-ar').textContent = on ? '📷 AR Cam On' : '🌌 Full 3D';
+      AudioEngine.pop();
+    });
+    $('btn-snake-boost').addEventListener('click', () => {
+      if (this.snakeGame) this.snakeGame.triggerBoost();
+    });
+
+    const bindTurnHold = (btn, dir) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (this.snakeGame) this.snakeGame.setManualTurn(dir);
+      });
+      const stopTurn = () => {
+        if (this.snakeGame) this.snakeGame.setManualTurn(0);
+      };
+      btn.addEventListener('pointerup', stopTurn);
+      btn.addEventListener('pointercancel', stopTurn);
+      btn.addEventListener('pointerleave', stopTurn);
+    };
+    bindTurnHold($('btn-snake-left'), -1);
+    bindTurnHold($('btn-snake-right'), 1);
+
+    document.querySelectorAll('[data-snake-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snakeSpeed = btn.dataset.snakeSpeed;
+        document.querySelectorAll('[data-snake-speed]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snakeGame) this.snakeGame.setSpeed(this.snakeSpeed);
+      });
+    });
+    document.querySelectorAll('[data-snake-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snakeMode = btn.dataset.snakeMode;
+        document.querySelectorAll('[data-snake-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        $('snake-finish-banner').classList.add('hidden');
+        if (this.snakeGame) this.snakeGame.setPlayMode(this.snakeMode);
+      });
+    });
+    document.querySelectorAll('[data-snake-skin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snakeSkin = btn.dataset.snakeSkin;
+        document.querySelectorAll('[data-snake-skin]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snakeGame) this.snakeGame.setSkin(this.snakeSkin);
+      });
+    });
+    document.querySelectorAll('[data-snake-world]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snakeWorld = btn.dataset.snakeWorld;
+        document.querySelectorAll('[data-snake-world]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snakeGame) this.snakeGame.setWorld(this.snakeWorld);
+      });
+    });
+  }
+
+  // --- Snake & Train 2D (Fun Games) ---
+  _initSnake2dGame() {
+    if (this.snake2dGame) return this.snake2dGame;
+    this.snake2dGame = new Snake2DGame({
+      canvas: $('snake2d-canvas'),
+      onStatus: (msg) => {
+        $('snake2d-status').textContent = msg;
+      },
+      onScore: (info) => this._handleSnakeScore('snake2d', info),
+      onFinish: (res) => this._handleSnakeFinish('snake2d', res)
+    });
+    return this.snake2dGame;
+  }
+
+  openSnake2d() {
+    AudioEngine.pop();
+    this.stopMathTimer();
+    this.closeArcadeSettings();
+    $('snake2d-finish-banner').classList.add('hidden');
+    const game = this._initSnake2dGame();
+    $('snake2d-score').textContent = '0';
+    $('snake2d-length').textContent = '7';
+    $('snake2d-combo').textContent = 'x1';
+    $('snake2d-stars').textContent = '0';
+    if (this.snake2dMode === 'timed') {
+      $('snake2d-mode-icon').textContent = '⏱️';
+      $('snake2d-mode-stat').textContent = '90s';
+    } else {
+      $('snake2d-mode-icon').textContent = '🏆';
+      $('snake2d-mode-stat').textContent = this.profileStore.profile.snakeBest || 0;
+    }
+    this.showView('funSnake2d');
+    game.start(this.snake2dSpeed, this.snake2dSkin, this.snake2dWorld, this.snake2dMode);
+  }
+
+  _bindSnake2dEvents() {
+    document.querySelectorAll('[data-action="open-fun-snake-2d"]').forEach((el) => {
+      el.addEventListener('click', () => this.openSnake2d());
+    });
+    $('btn-snake2d-back').addEventListener('click', () => {
+      AudioEngine.pop();
+      this.closeArcadeSettings();
+      this.goBack('funGames');
+    });
+    const restart = () => {
+      AudioEngine.pop();
+      this.closeArcadeSettings();
+      $('snake2d-finish-banner').classList.add('hidden');
+      if (this.snake2dGame) {
+        this.snake2dGame.start(this.snake2dSpeed, this.snake2dSkin, this.snake2dWorld, this.snake2dMode);
+      }
+    };
+    $('btn-snake2d-restart').addEventListener('click', restart);
+    $('btn-snake2d-play-again').addEventListener('click', restart);
+    $('btn-snake2d-ar').addEventListener('click', async () => {
+      if (!this.snake2dGame) return;
+      const on = await this.snake2dGame.toggleARBackdrop();
+      $('btn-snake2d-ar').textContent = on ? '📷 AR Cam On' : '📷 AR Cam Off';
+      AudioEngine.pop();
+    });
+    $('btn-snake2d-boost').addEventListener('click', () => {
+      if (this.snake2dGame) this.snake2dGame.triggerBoost();
+    });
+
+    const bindPadDir = (btn, ax, ay) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (this.snake2dGame) this.snake2dGame.setPadAxis(ax, ay);
+      });
+      const stopPad = () => {
+        if (this.snake2dGame) this.snake2dGame.setPadAxis(0, 0);
+      };
+      btn.addEventListener('pointerup', stopPad);
+      btn.addEventListener('pointercancel', stopPad);
+      btn.addEventListener('pointerleave', stopPad);
+    };
+    bindPadDir($('btn-snake2d-left'), -1, 0);
+    bindPadDir($('btn-snake2d-right'), 1, 0);
+    bindPadDir($('btn-snake2d-up'), 0, -1);
+    bindPadDir($('btn-snake2d-down'), 0, 1);
+
+    document.querySelectorAll('[data-snake2d-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snake2dSpeed = btn.dataset.snake2dSpeed;
+        document.querySelectorAll('[data-snake2d-speed]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snake2dGame) this.snake2dGame.setSpeed(this.snake2dSpeed);
+      });
+    });
+    document.querySelectorAll('[data-snake2d-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snake2dMode = btn.dataset.snake2dMode;
+        document.querySelectorAll('[data-snake2d-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        $('snake2d-finish-banner').classList.add('hidden');
+        if (this.snake2dGame) this.snake2dGame.setPlayMode(this.snake2dMode);
+      });
+    });
+    document.querySelectorAll('[data-snake2d-skin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snake2dSkin = btn.dataset.snake2dSkin;
+        document.querySelectorAll('[data-snake2d-skin]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snake2dGame) this.snake2dGame.setSkin(this.snake2dSkin);
+      });
+    });
+    document.querySelectorAll('[data-snake2d-world]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snake2dWorld = btn.dataset.snake2dWorld;
+        document.querySelectorAll('[data-snake2d-world]').forEach((b) => b.classList.toggle('active', b === btn));
+        AudioEngine.pop();
+        if (this.snake2dGame) this.snake2dGame.setWorld(this.snake2dWorld);
       });
     });
   }

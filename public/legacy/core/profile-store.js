@@ -81,6 +81,7 @@ function createEmptyProfile(name = '', avatar = '🦁', ageBand = '4-6') {
     bestStreak: 0,
     arcadeBest: 0,
     rockBest: 0,
+    snakeBest: 0,
     favorites: [],
     recent: [],
     puzzleCompleted: [],

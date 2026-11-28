@@ -129,6 +129,27 @@ const HELP_TOPICS = {
       </ul>
     `
   },
+  'fun-snake': {
+    title: '🐍 How Neon Snake 3D AR Works',
+    body: `
+      <ul class="help-list">
+        <li><strong>🍎 Eat Points &amp; Keep Growing:</strong> Slither into glowing 3D energy orbs, 🌟 Golden Stars, and 💎 Treasure Gems to grow longer and build x2–x5 combos!</li>
+        <li><strong>🚂 Snakes, Trains &amp; More:</strong> Open ⚙️ Settings to switch between Snakes, Express Steam &amp; Bullet Trains (add new train cars as you eat!), Caterpillar, Space Rocket, Dino, or Shark!</li>
+        <li><strong>🖐️ AR Hand Pointer:</strong> Point your finger in front of the camera to steer in real-time AR, and pinch (or hold up 2 hands) for ⚡ Turbo!</li>
+        <li><strong>🕹️ Touch &amp; Keys:</strong> Drag anywhere as a virtual 3D joystick, hold <strong>↺ Left / Right ↻</strong>, or use Arrow keys / WASD + Spacebar!</li>
+      </ul>
+    `
+  },
+  'fun-snake-2d': {
+    title: '🚂 How Snake &amp; Train 2D Works',
+    body: `
+      <ul class="help-list">
+        <li><strong>🚂 Grow Your Train or Creature:</strong> Eat glowing point orbs, 🌟 Golden Stars, and 💎 Treasures in crisp top-down 2D to add new train cars or grow longer!</li>
+        <li><strong>🎨 10 Awesome Types:</strong> Pick Snakes (Emerald, Prism, Cyber, Candy), Trains (Steam &amp; Bullet), 🐛 Caterpillar, 🚀 Space Train, 🦕 Dino, or 🦈 Shark in ⚙️ Settings!</li>
+        <li><strong>👆 Easy 2D Controls:</strong> Drag your finger anywhere on the board, tap the 4-way arrows at the bottom, use Arrow Keys / WASD + Space, or turn on 📷 AR Cam in Settings!</li>
+      </ul>
+    `
+  },
   puzzle: {
     title: '🖼️ How Picture Puzzle Works',
     body: `

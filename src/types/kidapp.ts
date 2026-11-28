@@ -49,6 +49,7 @@ export interface KidProfile {
   bestStreak: number;
   arcadeBest: number;
   rockBest: number;
+  snakeBest?: number;
   favorites: string[];
   recent: Array<{ id: string; ts: number }>;
   puzzleCompleted: string[];

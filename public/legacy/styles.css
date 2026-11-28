@@ -2719,6 +2719,46 @@ button {
   gap: 14px;
 }
 
+.wb-setup-screen,
+.wb-play-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fade-in 0.2s ease;
+}
+
+.wb-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+
+.wb-setup-summary {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #4338ca;
+  background: #eef2ff;
+  border: 1.5px solid #c7d2fe;
+  padding: 6px 14px;
+  border-radius: 999px;
+  text-align: center;
+}
+
+.wb-play-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wb-play-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .wb-toolbar {
   display: flex;
   flex-direction: column;
@@ -3054,6 +3094,37 @@ button {
 
 .racer-cabinet {
   background: linear-gradient(180deg, #0284c7 0%, #0f172a 100%);
+}
+
+.mode-snake {
+  background: linear-gradient(135deg, #10b981, #0ea5e9, #6366f1);
+  box-shadow: 0 6px 0 #065f46;
+}
+
+.snake-cabinet {
+  background: linear-gradient(180deg, #050816 0%, #1e1b4b 100%);
+}
+
+.mode-snake-2d {
+  background: linear-gradient(135deg, #f59e0b, #ef4444, #8b5cf6);
+  box-shadow: 0 6px 0 #991b1b;
+}
+
+.snake2d-cabinet {
+  background: linear-gradient(180deg, #090d24 0%, #1e1b4b 100%);
+}
+
+.snake2d-dpad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.snake2d-dpad-bar .runner-pad-btn {
+  min-width: 52px;
+  padding: 9px 10px;
 }
 
 /* Story Section & Interactive Storybook */

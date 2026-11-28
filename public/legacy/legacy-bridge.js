@@ -74,6 +74,8 @@
       enBuilder: $('view-en-builder'),
       funGames: $('view-fun-games'),
       funRacer: $('view-fun-racer'),
+      funSnake: $('view-fun-snake'),
+      funSnake2d: $('view-fun-snake-2d'),
       puzzle: $('view-puzzle')
     };
 
@@ -259,6 +261,12 @@
         case 'open-fun-racer':
           gamesHub.openRacer();
           break;
+        case 'open-fun-snake':
+          gamesHub.openSnake();
+          break;
+        case 'open-fun-snake-2d':
+          gamesHub.openSnake2d();
+          break;
         case 'open-story':
           mathQuest.stopTimer();
           storyController.open();
@@ -429,7 +437,9 @@
       ['btn-en-blaster-settings', 'en-blaster-settings-panel'],
       ['btn-en-runner-settings', 'en-runner-settings-panel'],
       ['btn-en-trace-settings', 'en-trace-settings-panel'],
-      ['btn-racer-settings', 'racer-settings-panel']
+      ['btn-racer-settings', 'racer-settings-panel'],
+      ['btn-snake-settings', 'snake-settings-panel'],
+      ['btn-snake2d-settings', 'snake2d-settings-panel']
     ].forEach(([btnId, panelId]) => bindArcadeSettings(btnId, panelId));
 
     document.querySelectorAll('[data-close-settings]').forEach((btn) => {
@@ -465,7 +475,10 @@
       ['btn-help-en-runner', 'en-runner'],
       ['btn-help-en-trace', 'en-trace'],
       ['btn-help-en-builder', 'en-builder'],
+      ['btn-help-en-builder-play', 'en-builder'],
       ['btn-help-racer', 'fun-racer'],
+      ['btn-help-snake', 'fun-snake'],
+      ['btn-help-snake-2d', 'fun-snake-2d'],
       ['btn-help-puzzle', 'puzzle']
     ];
     HELP_BINDINGS.forEach(([id, topic]) => {
@@ -500,6 +513,28 @@
         } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
           e.preventDefault();
           activeRacer.triggerBoost();
+        }
+        return;
+      }
+
+      const activeSnake = gamesHub.getActiveSnake() || gamesHub.getActiveSnake2d();
+      if (activeSnake) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          activeSnake.setKeyAxis('x', -1);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          activeSnake.setKeyAxis('x', 1);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          activeSnake.setKeyAxis('y', -1);
+          if (activeSnake.cameraMode === 'chase') activeSnake.triggerBoost();
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          activeSnake.setKeyAxis('y', 1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          activeSnake.triggerBoost();
         }
         return;
       }
@@ -570,6 +605,15 @@
         ['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)
       ) {
         activeRacer.setManualSteer(0);
+      }
+      const activeSnake = gamesHub.getActiveSnake() || gamesHub.getActiveSnake2d();
+      if (activeSnake) {
+        if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) {
+          activeSnake.setKeyAxis('x', 0);
+        }
+        if (['ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S'].includes(e.key)) {
+          activeSnake.setKeyAxis('y', 0);
+        }
       }
     });
 

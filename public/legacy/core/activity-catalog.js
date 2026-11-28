@@ -253,6 +253,32 @@
       action: 'open-fun-racer'
     },
     {
+      id: 'fun-snake',
+      title: 'Neon Snake 3D AR',
+      shortDesc: 'Eat 3D orbs with snakes, trains & more in AR',
+      emoji: '🐍',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: '3D + AR',
+      cardClass: 'mode-snake',
+      action: 'open-fun-snake'
+    },
+    {
+      id: 'fun-snake-2d',
+      title: 'Snake & Train 2D',
+      shortDesc: 'Top-down 2D snakes, trains, rockets & bugs',
+      emoji: '🚂',
+      category: 'fun',
+      group: 'play',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: '2D Arcade',
+      cardClass: 'mode-snake-2d',
+      action: 'open-fun-snake-2d'
+    },
+    {
       id: 'fun-story',
       title: 'Little Ganesha Story',
       shortDesc: 'Interactive illustrated storybook',

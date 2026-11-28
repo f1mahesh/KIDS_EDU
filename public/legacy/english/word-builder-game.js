@@ -170,9 +170,12 @@
           this.clueMode = btn.dataset.wbClue;
           document.querySelectorAll('[data-wb-clue]').forEach((b) => b.classList.toggle('active', b === btn));
           AudioEngine.pop();
-          this._renderPrompt();
-          if (this.clueMode !== 'picture') {
-            this.speakWord();
+          this._updateSetupSummary();
+          if (this.isPlayScreenActive()) {
+            this._renderPrompt();
+            if (this.clueMode !== 'picture') {
+              this.speakWord();
+            }
           }
         });
       });
@@ -185,6 +188,65 @@
         AudioEngine.pop();
         this.nextWord();
       });
+
+      const startBtn = $('btn-wb-start');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          AudioEngine.pop();
+          this.startPlay();
+        });
+      }
+      const toSetupBtn = $('btn-wb-to-setup');
+      if (toSetupBtn) {
+        toSetupBtn.addEventListener('click', () => {
+          AudioEngine.pop();
+          this.showSetupScreen();
+        });
+      }
+    }
+
+    openSetup(tier = this.tier) {
+      this.stop();
+      this.setTier(tier, false);
+      this.showSetupScreen();
+    }
+
+    showSetupScreen() {
+      this.stop();
+      if (typeof AudioEngine.stopSpeech === 'function') {
+        AudioEngine.stopSpeech();
+      }
+      const setup = $('wb-screen-setup');
+      const play = $('wb-screen-play');
+      if (setup) setup.classList.remove('hidden');
+      if (play) play.classList.add('hidden');
+      this._updateSetupSummary();
+    }
+
+    startPlay() {
+      const setup = $('wb-screen-setup');
+      const play = $('wb-screen-play');
+      if (setup) setup.classList.add('hidden');
+      if (play) play.classList.remove('hidden');
+      this.start(this.tier);
+    }
+
+    isPlayScreenActive() {
+      const play = $('wb-screen-play');
+      return Boolean(play && !play.classList.contains('hidden'));
+    }
+
+    _updateSetupSummary() {
+      const el = $('wb-setup-summary');
+      if (!el) return;
+      const tierLabel = AGE_LABELS[this.tier] || AGE_LABELS.k;
+      const clueLabel =
+        this.clueMode === 'picture'
+          ? '🖼️ Picture Only'
+          : this.clueMode === 'sound'
+            ? '🔊 Sound Only'
+            : '🖼️ + 🔊 Picture & Sound';
+      el.textContent = `${tierLabel} • ${clueLabel}`;
     }
 
     start(tier = this.tier) {
@@ -213,7 +275,8 @@
       document.querySelectorAll('[data-wb-tier]').forEach((b) => {
         b.classList.toggle('active', b.dataset.wbTier === this.tier);
       });
-      if (startNew && $('view-en-builder').classList.contains('active')) {
+      this._updateSetupSummary();
+      if (startNew && $('view-en-builder').classList.contains('active') && this.isPlayScreenActive()) {
         this.nextWord();
       }
     }
