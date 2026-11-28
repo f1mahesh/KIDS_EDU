@@ -65,7 +65,7 @@ export default function App() {
     null
   );
 
-  const { pwaStatus, triggerInstallPrompt } = usePwaSetup(isDark, {
+  const { pwaStatus, triggerInstallPrompt, checkAndHardRefresh } = usePwaSetup(isDark, {
     id: 'playspark-kids-edu',
     name: 'PlaySpark — Math, English & AR Games',
     shortName: 'PlaySpark',
@@ -545,6 +545,7 @@ export default function App() {
               <PwaSettingsView
                 pwaStatus={pwaStatus}
                 onTriggerInstall={triggerInstallPrompt}
+                onCheckAndHardRefresh={checkAndHardRefresh}
                 isDark={isDark}
                 onToggleTheme={() => setIsDark((d) => !d)}
                 transparencyPct={transparencyPct}

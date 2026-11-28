@@ -31,6 +31,13 @@ export interface PwaStatus {
   isStandalone: boolean;
   installTarget: PlatformInstallTarget;
   deferredPrompt: BeforeInstallPromptEvent | null;
+  updateAvailable: boolean;
+}
+
+export interface HardRefreshResult {
+  ok: boolean;
+  status: 'reloading' | 'offline' | 'error';
+  message: string;
 }
 
 interface IconOptions {
@@ -151,7 +158,8 @@ export function usePwaSetup(isDark: boolean, config: PwaAppConfig) {
     swStatus: 'initializing',
     isStandalone: isInstalled,
     installTarget: detectInstallTarget(isInstalled, false),
-    deferredPrompt: null
+    deferredPrompt: null,
+    updateAvailable: false
   });
 
   useEffect(() => {
@@ -266,10 +274,33 @@ export function usePwaSetup(isDark: boolean, config: PwaAppConfig) {
   ]);
 
   useEffect(() => {
+    // Strip temporary cache-busting query param after a hard refresh completes
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('_refresh')) {
+        url.searchParams.delete('_refresh');
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch {
+      // ignore URL cleanup failures
+    }
+
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       navigator.serviceWorker
         .register('./sw.js', { scope: './', updateViaCache: 'none' })
         .then((reg) => {
+          if (reg.waiting) {
+            setPwaStatus((prev) => ({ ...prev, updateAvailable: true }));
+          }
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                setPwaStatus((prev) => ({ ...prev, updateAvailable: true }));
+              }
+            });
+          });
           reg.update().catch(() => undefined);
           setPwaStatus((prev) => ({ ...prev, swStatus: 'active' }));
         })
@@ -321,5 +352,74 @@ export function usePwaSetup(isDark: boolean, config: PwaAppConfig) {
     return choice?.outcome === 'accepted';
   };
 
-  return { pwaStatus, triggerInstallPrompt };
+  const checkAndHardRefresh = async (): Promise<HardRefreshResult> => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return {
+        ok: false,
+        status: 'offline',
+        message: '⚠️ You are offline. Connect to Wi-Fi or cellular data to download updates.'
+      };
+    }
+
+    try {
+      // Confirm server is actually reachable before clearing offline caches
+      const probeUrl = `./index.html?_cb=${Date.now()}`;
+      const probe = await fetch(probeUrl, { cache: 'no-store' });
+      if (!probe.ok) {
+        return {
+          ok: false,
+          status: 'offline',
+          message: '⚠️ Could not reach update server. Keeping your saved offline app.'
+        };
+      }
+    } catch {
+      return {
+        ok: false,
+        status: 'offline',
+        message: '⚠️ Network unreachable. Connect to the internet to check for updates.'
+      };
+    }
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(
+          regs.map(async (reg) => {
+            try {
+              reg.active?.postMessage({ type: 'FORCE_HARD_REFRESH' });
+              reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
+              await reg.update();
+              await reg.unregister();
+            } catch {
+              // continue clearing caches even if individual unregister fails
+            }
+          })
+        );
+      }
+
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((key) => window.caches.delete(key)));
+      }
+
+      // Cache-busted navigation forces iOS Home Screen WebApps & Android PWAs to fetch fresh HTML/JS
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('_refresh', String(Date.now()));
+      window.location.replace(nextUrl.toString());
+
+      return {
+        ok: true,
+        status: 'reloading',
+        message: '🔄 Updating & reloading PlaySpark...'
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        status: 'error',
+        message: `⚠️ Update check failed: ${err instanceof Error ? err.message : 'Unknown error'}`
+      };
+    }
+  };
+
+  return { pwaStatus, triggerInstallPrompt, checkAndHardRefresh };
 }

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { PwaStatus } from '../pwa/usePwaSetup';
+import { HardRefreshResult, PwaStatus } from '../pwa/usePwaSetup';
 import { DeviceStorageStatus, KidProfile, ProfilesStoreData, getKidApp } from '../types/kidapp';
 
 interface PwaSettingsViewProps {
   pwaStatus: PwaStatus;
   onTriggerInstall: () => Promise<boolean>;
+  onCheckAndHardRefresh: () => Promise<HardRefreshResult>;
   isDark: boolean;
   onToggleTheme: () => void;
   transparencyPct: number;
@@ -30,6 +31,7 @@ function formatBytes(bytes: number): string {
 export function PwaSettingsView({
   pwaStatus,
   onTriggerInstall,
+  onCheckAndHardRefresh,
   isDark,
   onToggleTheme,
   transparencyPct,
@@ -49,6 +51,20 @@ export function PwaSettingsView({
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [storageStatus, setStorageStatus] = useState<DeviceStorageStatus | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+
+  const handleCheckUpdate = async () => {
+    if (checkingUpdate) return;
+    app?.AudioEngine.pop();
+    setCheckingUpdate(true);
+    setUpdateMessage('⏳ Checking server & refreshing saved app files...');
+    const res = await onCheckAndHardRefresh();
+    if (!res.ok) {
+      setCheckingUpdate(false);
+      setUpdateMessage(res.message);
+    }
+  };
 
   const refreshStorageStatus = useCallback(async () => {
     const ds = getKidApp()?.DeviceStorage;
@@ -302,6 +318,39 @@ export function PwaSettingsView({
               </p>
             </div>
           )}
+
+          {/* Check for Updates & Hard Refresh (Phone PWA) */}
+          <div className="mt-4 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-sm font-extrabold">
+                  <span>🔄 App Updates &amp; Hard Refresh</span>
+                  {pwaStatus.updateAvailable && (
+                    <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-300">
+                      ✨ Update Ready
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs opacity-80">
+                  Clear cached app files and download the newest games cleanly. Stars, treasures &amp;
+                  kid progress stay safely saved.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={checkingUpdate}
+                onClick={() => void handleCheckUpdate()}
+                className="min-h-[44px] shrink-0 rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-xs font-extrabold text-white shadow transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
+              >
+                {checkingUpdate ? '⏳ Refreshing...' : '🔄 Check Update & Hard Refresh'}
+              </button>
+            </div>
+            {updateMessage && (
+              <div className="mt-2.5 rounded-xl bg-black/5 px-3 py-2 text-xs font-bold dark:bg-white/10">
+                {updateMessage}
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="liquid-glass rounded-[26px] p-4 sm:p-5 lg:col-span-5">
