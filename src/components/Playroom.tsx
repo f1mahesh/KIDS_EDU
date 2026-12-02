@@ -2,15 +2,14 @@ import { useRef, useState } from 'react';
 import type { ActivityItem, AgeBandId } from '../types/kidapp';
 import { getMotionGuide } from './motionGuides';
 
-export type Room = 'home' | 'games' | 'sounds' | 'numbers' | 'camera';
 export type FirstGame = 'count' | 'letters' | 'match';
 
-const worlds = {
-  games: ['🎲', 'Games', 'coral'],
-  sounds: ['🔤', 'Letters', 'violet'],
-  numbers: ['🧮', 'Numbers', 'mint'],
-  camera: ['📷', 'Move & play', 'sky']
-} as const;
+const categories = [
+  { id: 'games', label: 'Games', icon: '🎲', color: 'coral', subject: 'fun', starter: 'match' },
+  { id: 'letters', label: 'Letters', icon: '🔤', color: 'violet', subject: 'english', starter: 'letters' },
+  { id: 'numbers', label: 'Numbers', icon: '🧮', color: 'mint', subject: 'math', starter: 'count' },
+  { id: 'move-and-play', label: 'Move & Play', icon: '📷', color: 'sky', subject: null, starter: null }
+] as const;
 
 export const firstGames = {
   count: { icon: '🍎', name: 'Count Apples', color: 'mint', prompt: 'Count the apples. Tap the number.' },
@@ -78,59 +77,41 @@ function Tile({ icon, name, color, onClick }: { icon: string; name: string; colo
   </button>;
 }
 interface PlayroomProps {
-  room: Room;
   age: AgeBandId;
   activities: ActivityItem[];
-  onRoom: (room: Room) => void;
   onStart: (game: FirstGame) => void;
   onActivity: (act: ActivityItem) => void;
   speak: (text: string) => void;
 }
-export function Playroom({ room, age, activities, onRoom, onStart, onActivity, speak }: PlayroomProps) {
-  const [showMore, setShowMore] = useState(false);
-  const story = activities.find((act) => act.id === 'fun-story');
-  if (room === 'home') return <>
+export function Playroom({ age, activities, onStart, onActivity, speak }: PlayroomProps) {
+  return <>
     <section className="ps-hero">
       <div className="ps-hero-text">
         <p className="ps-kicker">✦ THE PLAYROOM</p>
         <h1>Let’s play!</h1>
-        <button className="ps-listen" onClick={() => speak('Pick a picture to play! You can count apples, match letters, match pictures, or listen to a story.')} type="button"><span aria-hidden="true">🔊</span> Pick a picture</button>
+        <button className="ps-listen" onClick={() => speak('Pick a picture to play! Explore games, letters, numbers, or games you can play by moving.')} type="button"><span aria-hidden="true">🔊</span> Pick a picture</button>
       </div>
       <Fox />
     </section>
-    <h2 className="ps-heading">Pick a game</h2>
-    <div className="ps-grid ps-home-grid">
-      {(Object.entries(firstGames) as [FirstGame, typeof firstGames[FirstGame]][]).map(([id, game]) =>
-        <Tile key={id} {...game} onClick={() => onStart(id)} />)}
-      {story && <Tile icon="📚" name="Story Time" color="sky" onClick={() => onActivity(story)} />}
-    </div>
-    <button type="button" className="ps-more" onClick={() => onRoom('games')}><span aria-hidden="true">🎲</span> More games <span aria-hidden="true">→</span></button>
-  </>;
-
-  const matching = activities.filter((act) => {
-    if (room === 'camera') return Boolean(getMotionGuide(act.id));
-    if (act.style === 'ar') return false;
-    return act.category === { games: 'fun', sounds: 'english', numbers: 'math' }[room];
-  });
-  const primary = matching.filter((act) => act.ages.includes(age));
-  const other = matching.filter((act) => !act.ages.includes(age));
-  const [, title, color] = worlds[room];
-  return <>
-    <h1 className="ps-room-title"><span aria-hidden="true">{worlds[room][0]}</span> {title}</h1>
     <nav className="ps-worlds" aria-label="Game categories">
-      {(Object.entries(worlds) as [Exclude<Room, 'home'>, typeof worlds[Exclude<Room, 'home'>]][]).map(([id, [icon, label]]) =>
-        <button type="button" key={id} aria-current={room === id ? 'page' : undefined}
-          onClick={() => { setShowMore(false); onRoom(id); }}><span aria-hidden="true">{icon}</span>{label}</button>)}
+      {categories.map(({ id, icon, label }) =>
+        <a key={id} href={`#playroom-${id}`}><span aria-hidden="true">{icon}</span>{label}</a>)}
     </nav>
-    <div className="ps-grid">
-      {room === 'numbers' && <Tile {...firstGames.count} onClick={() => onStart('count')} />}
-      {room === 'sounds' && <Tile {...firstGames.letters} onClick={() => onStart('letters')} />}
-      {room === 'games' && <Tile {...firstGames.match} onClick={() => onStart('match')} />}
-      {[...primary, ...(showMore || primary.length === 0 ? other : [])].map((act) =>
-        <Tile key={act.id} icon={gameIcon(act)} name={gameName(act)} color={color} onClick={() => onActivity(act)} />)}
-    </div>
-    {other.length > 0 && primary.length > 0 && <button type="button" className="ps-more" onClick={() => setShowMore(!showMore)}
-      aria-expanded={showMore}><span aria-hidden="true">✨</span>{showMore ? 'Fewer games' : 'More challenges'}</button>}
+    {categories.map(({ id, icon, label, color, subject, starter }) => {
+      const matching = activities.filter((activity) => subject
+        ? activity.category === subject && activity.style !== 'ar'
+        : Boolean(getMotionGuide(activity.id)));
+      const ordered = matching.sort((a, b) => Number(b.ages.includes(age)) - Number(a.ages.includes(age)));
+      return <section key={id} id={`playroom-${id}`} className={`ps-category ps-${color}`} aria-labelledby={`playroom-label-${id}`}>
+        <h2 className="ps-heading" id={`playroom-label-${id}`}><span aria-hidden="true">{icon}</span>{label}</h2>
+        <div className="ps-grid">
+          {starter && <Tile {...firstGames[starter]} onClick={() => onStart(starter)} />}
+          {ordered.map((activity) =>
+            <Tile key={activity.id} icon={gameIcon(activity)} name={gameName(activity)} color={color}
+              onClick={() => onActivity(activity)} />)}
+        </div>
+      </section>;
+    })}
   </>;
 }
 

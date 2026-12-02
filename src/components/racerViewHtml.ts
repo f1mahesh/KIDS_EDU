@@ -1,3 +1,5 @@
+export const RACER_START_HOLD_SECONDS = 3;
+
 export const RACER_VIEW_HTML = `
   <section id="view-fun-racer" class="view" aria-label="Apex Hand Racer">
     <div id="racer-cabinet" class="arcade-cabinet arcade-fullscreen racer-cabinet" data-phase="ready">
@@ -74,8 +76,13 @@ export const RACER_VIEW_HTML = `
       <div id="racer-ready" class="racer-card">
         <h1>Apex<br> Hand Racer</h1>
         <p>Tilt both hands like a wheel to steer. Push both hands toward the camera for a burst of nitro.</p>
-        <button id="btn-racer-start" type="button" class="racer-button racer-primary">Start race <span aria-hidden="true">→</span></button>
+        <button id="btn-racer-start" type="button" class="racer-button racer-primary" aria-describedby="racer-start-hint">
+          Start race <span aria-hidden="true">→</span>
+          <progress id="racer-start-progress" class="racer-start-progress hidden" max="${RACER_START_HOLD_SECONDS}" value="0" aria-hidden="true"></progress>
+        </button>
+        <p id="racer-start-hint" class="racer-start-hint">With hand steering on, hold the pointer over Start race for ${RACER_START_HOLD_SECONDS} seconds.</p>
       </div>
+      <div id="racer-start-cursor" class="racer-start-cursor hidden" aria-hidden="true"></div>
 
       <aside class="racer-camera" aria-label="Hand steering">
         <div id="racer-preview" class="racer-preview hidden" aria-hidden="true">

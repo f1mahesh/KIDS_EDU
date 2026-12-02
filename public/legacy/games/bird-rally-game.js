@@ -1,4 +1,4 @@
-/* Bird Bubble Rally rules, input and round lifecycle. */
+/* Skywing Hunt rules, input and round lifecycle. */
 (function (app) {
   'use strict';
 
@@ -14,51 +14,84 @@
     return Math.min(max, Math.max(min, value));
   }
 
-  class BirdPinch {
+  const HAND_GRACE = 155;
+
+  function handShape(hand, aspect) {
+    if (hand?.length !== 21) return null;
+    const delta = (a, b) => [
+      (hand[b].x - hand[a].x) * aspect,
+      hand[b].y - hand[a].y,
+      ((hand[b].z ?? 0) - (hand[a].z ?? 0)) * aspect
+    ];
+    const length = (a, b) => Math.hypot(...delta(a, b));
+    const alignment = (base, joint, tip) => {
+      const a = delta(base, joint);
+      const b = delta(joint, tip);
+      const scale = Math.hypot(...a) * Math.hypot(...b);
+      return scale > 1e-6 ? (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / scale : 1;
+    };
+    const palm = Math.max(length(0, 9), length(0, 5) * 0.85, length(5, 17));
+    if (!Number.isFinite(palm) || palm < 0.018) return null;
+    const reach = length(5, 8) / palm;
+    const pointing = reach >= 0.72 || (reach >= 0.49 && alignment(5, 6, 8) > 0.40);
+    const folded = [[9, 10, 12], [13, 14, 16], [17, 18, 20]].filter(([base, joint, tip]) =>
+      alignment(base, joint, tip) < 0.66 || length(base, tip) < palm * 0.52).length;
+    return { pointing, folded, thumb: length(4, 5) / palm };
+  }
+
+  class BirdTrigger {
     reset() {
-      this.state = 'waiting';
-      this.closedAt = null;
-      this.lastSeen = null;
+      this.source = null;
+      this.lastPoseAt = -Infinity;
+      this.peak = 0;
+      this.tuckFrames = 0;
+      this.armed = false;
+      this.rearmAt = 0.53;
     }
 
-    sample(hand, aspect, now, allowFire) {
-      if (!hand) {
-        if (this.lastSeen !== null && now - this.lastSeen > 200) this.reset();
+    sample(hand, worldHand, aspect, now, allowFire) {
+      if (!allowFire || now - this.lastPoseAt > HAND_GRACE) this.reset();
+      const index = hand?.[8];
+      if (!Number.isFinite(index?.x) || !Number.isFinite(index?.y)) {
+        this.tuckFrames = 0;
         return null;
       }
-      const distance = (a, b) => Math.hypot((hand[a].x - hand[b].x) * aspect, hand[a].y - hand[b].y);
-      const palmSize = distance(5, 17);
-      if (!Number.isFinite(palmSize) || palmSize < 0.038) {
-        this.reset();
-        return null;
-      }
-      if (this.lastSeen !== null && now - this.lastSeen > 200) this.reset();
-      this.lastSeen = now;
-      const spread = distance(4, 8) / palmSize;
-      if (!allowFire) {
-        this.state = 'waiting';
-        this.closedAt = null;
-      }
-      if (spread >= 0.57) {
-        this.state = allowFire ? 'armed' : 'waiting';
-        this.closedAt = null;
-      }
-      if (this.state === 'armed' && spread < 0.32) {
-        this.state = 'pinching';
-        this.closedAt = now;
-      } else if (this.state === 'pinching' && spread >= 0.38) {
-        this.state = 'armed';
-      }
-      const fire = this.state === 'pinching' && now - this.closedAt >= 30;
-      if (fire) this.state = 'held';
-      const canAim = this.state !== 'pinching' && this.state !== 'held' && spread >= 0.40;
-      return {
-        fire,
-        aim: canAim ? {
-          x: clamp((1 - hand[8].x - 0.12) / 0.76, 0.02, 0.98),
-          y: clamp((hand[8].y - 0.08) / 0.84, 0.13, 0.86)
-        } : null
+      const aim = {
+        x: clamp((1 - index.x - 0.17) / 0.66, 0.02, 0.98),
+        y: clamp((index.y - 0.12) / 0.76, 0.13, 0.86)
       };
+      const shapes = [handShape(worldHand, 1), handShape(hand, aspect)];
+      const isReadyPose = (shape) => shape?.pointing && shape.folded >= 1;
+      const pose = shapes.some(isReadyPose);
+      let fire = false;
+      if (allowFire && pose) {
+        if (this.source === null || shapes[this.source]?.pointing) this.lastPoseAt = now;
+        if (!this.armed) {
+          const source = shapes.findIndex((shape, index) => (this.source === null || index === this.source) &&
+            isReadyPose(shape) && shape.thumb >= this.rearmAt);
+          if (source !== -1) {
+            this.source = source;
+            this.peak = shapes[source].thumb;
+            this.armed = true;
+          }
+        } else if (shapes[this.source]?.pointing) {
+          const thumb = shapes[this.source].thumb;
+          const drop = this.peak - thumb;
+          this.peak = Math.max(this.peak, thumb);
+          this.tuckFrames = drop >= Math.max(0.11, this.peak * 0.19) ? this.tuckFrames + 1 : 0;
+          if (drop >= Math.max(0.18, this.peak * 0.27) || this.tuckFrames >= 2) {
+            fire = true;
+            this.armed = false;
+            this.tuckFrames = 0;
+            this.rearmAt = Math.max(0.53, this.peak - 0.075);
+          }
+        } else {
+          this.tuckFrames = 0;
+        }
+      } else {
+        this.tuckFrames = 0;
+      }
+      return { fire, aim, pose };
     }
   }
 
@@ -72,7 +105,8 @@
       this.onNotice = onNotice;
       this.onFinish = onFinish;
       this.scene = new BirdRallyScene(canvas);
-      this.pinch = new BirdPinch();
+      this.trigger = new BirdTrigger();
+      this.videoFrameId = null;
       this.keys = new Set();
       this.phase = 'closed';
       this.mode = 'gentle';
@@ -88,7 +122,9 @@
         };
       };
       this.canvas.addEventListener('pointermove', (event) => {
-        if (this.phase === 'play' && event.pointerType === 'mouse') this.aimWithTouch(point(event));
+        if (this.phase === 'play' && event.pointerType === 'mouse' && (!this.handAim || event.buttons)) {
+          this.aimWithTouch(point(event));
+        }
       });
       this.canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || !event.isPrimary || this.phase !== 'play' || app.isMotionPaused(this)) return;
@@ -111,9 +147,10 @@
     }
 
     aimWithTouch(point) {
-      this.manualUntil = this.clock + 0.75;
+      this.manualUntil = this.clock + 0.22;
       this.aim = point;
       this.handAim = null;
+      this.lastAimAt = -Infinity;
     }
 
     setMode(mode) {
@@ -153,12 +190,14 @@
       this.lastSecond = null;
       this.aim = { x: 0.5, y: 0.52 };
       this.handAim = null;
+      this.lastAimAt = -Infinity;
       this.manualUntil = 0;
       this.keys.clear();
-      this.pinch.reset();
+      this.trigger.reset();
       this.birds = [];
-      this.shots = [];
-      this.rings = [];
+      this.shot = null;
+      this.feathers = [];
+      this.finishAt = null;
       this.notice = null;
       this.onNotice('');
       this.spawnBird(0.22);
@@ -181,10 +220,7 @@
       this.raf = null;
       this.lastFrame = null;
       this.keys.clear();
-      this.pinch.reset();
-      this.landmarker?.close();
-      this.landmarker = null;
-      app.stopMotionCamera(this);
+      this.releaseHandInput();
       app.endMotionCountdown(this);
       this.phase = 'closed';
     }
@@ -192,14 +228,19 @@
     async enableCamera() {
       if (!navigator.mediaDevices?.getUserMedia) {
         this.cameraWanted = false;
-        this.onStatus('Camera unavailable. Tap a bird to send a bubble.');
+        this.onStatus('Camera unavailable. Tap a bird to shoot.');
         return;
       }
       const request = this.motionCapture = {};
       this.onStatus('Waiting for camera permission…');
       try {
         const granted = await app.captureMotionStream(this, request, {
-          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } },
+          video: {
+            facingMode: 'user',
+            width: { ideal: 320 },
+            height: { ideal: 240 },
+            frameRate: { ideal: 30 }
+          },
           audio: false
         });
         if (!granted || this.motionCapture !== request) return;
@@ -207,55 +248,110 @@
         await this.video.play();
         if (this.motionCapture !== request) return;
         this.onStatus('Getting hand controls ready…');
-        const model = await app.createHandLandmarker(1);
-        if (this.motionCapture !== request) {
-          model.close();
-          return;
-        }
-        this.landmarker = model;
-        this.hasCamera = true;
-        this.lastVideoTime = -1;
-        this.nextSample = 0;
-        this.tracked = false;
-        this.onStatus('Show one open hand to aim.');
+        this.cpuRecovery = false;
+        await this.loadTrackingModel(request);
       } catch (_) {
-        if (this.motionCapture === request) {
-          this.cameraWanted = false;
-          app.stopMotionCamera(this);
-          this.onStatus('Hand controls unavailable. Tap a bird to send a bubble.');
+        this.handleTrackingFailure(request);
+      }
+    }
+
+    async loadTrackingModel(request, cpuOnly = false) {
+      const model = await app.createHandLandmarker(1, cpuOnly);
+      if (this.motionCapture !== request) {
+        model.close();
+        return;
+      }
+      this.landmarker = model;
+      this.hasCamera = true;
+      this.lastVideoTime = -1;
+      this.lastVideoCallbackAt = performance.now();
+      this.nextSample = 0;
+      this.triggerStatus = '';
+      this.onStatus('Show a hand to move the pointer.');
+      this.queueCameraFrame(request);
+    }
+
+    queueCameraFrame(request) {
+      if (!this.video.requestVideoFrameCallback || !this.landmarker || this.videoFrameId !== null ||
+          this.motionCapture !== request) return;
+      this.videoFrameId = this.video.requestVideoFrameCallback((now, frame) => {
+        if (this.motionCapture !== request) return;
+        this.videoFrameId = null;
+        if (!this.landmarker || !this.hasCamera) return;
+        this.lastVideoCallbackAt = now;
+        if (!document.hidden) this.sampleCamera(now, this.phase === 'play' && !app.isMotionPaused(this), frame.mediaTime);
+        this.queueCameraFrame(request);
+      });
+    }
+
+    releaseHandInput() {
+      if (this.videoFrameId !== null) this.video.cancelVideoFrameCallback?.(this.videoFrameId);
+      this.videoFrameId = null;
+      this.trigger.reset();
+      this.handAim = null;
+      this.landmarker?.close();
+      this.landmarker = null;
+      app.stopMotionCamera(this);
+    }
+
+    handleTrackingFailure(request) {
+      if (this.motionCapture !== request) return;
+      this.cameraWanted = false;
+      this.releaseHandInput();
+      this.onStatus('Hand controls unavailable. Tap a bird to shoot.');
+    }
+
+    sampleCamera(now, allowFire, videoTime = this.video.currentTime) {
+      if (!this.hasCamera || !this.landmarker || this.video.readyState < 2 ||
+          now < this.nextSample || videoTime === this.lastVideoTime) return;
+      this.lastVideoTime = videoTime;
+      try {
+        const started = performance.now();
+        const { landmarks, worldLandmarks } = this.landmarker.detectForVideo(this.video, now);
+        // Leave time for the arcade animation when software inference runs slowly.
+        const cost = performance.now() - started;
+        this.nextSample = now + (cost > 20 ? Math.min(65, cost + 12) : 13);
+        const aspect = this.video.videoWidth / this.video.videoHeight;
+        const acceptAim = this.clock >= this.manualUntil;
+        const result = this.trigger.sample(landmarks?.[0], worldLandmarks?.[0], aspect, now, allowFire && acceptAim);
+        if (result && acceptAim) {
+          this.updateHandAim(result.aim, now);
+          if (result.fire) this.fire();
+        } else if (now - this.lastAimAt > HAND_GRACE) {
+          this.handAim = null;
+        }
+        const status = !result && !this.handAim ? 'Show a hand to move the pointer.'
+          : this.trigger.armed ? 'Ready · tuck your thumb to fire.'
+          : result?.pose ? 'Raise your thumb for the next shot.'
+          : 'Hand tracked · point and curl your other fingers to fire.';
+        if (status !== this.triggerStatus) {
+          this.triggerStatus = status;
+          this.onStatus(status);
+        }
+      } catch (_) {
+        const request = this.motionCapture;
+        this.landmarker.close();
+        this.landmarker = null;
+        this.handAim = null;
+        this.trigger.reset();
+        if (request && !this.cpuRecovery) {
+          this.cpuRecovery = true;
+          this.onStatus('Switching hand tracking mode…');
+          void this.loadTrackingModel(request, true).catch(() => this.handleTrackingFailure(request));
+        } else {
+          this.handleTrackingFailure(request);
         }
       }
     }
 
-    sampleCamera(now, allowFire) {
-      if (!this.hasCamera || !this.landmarker || this.video.readyState < 2) return;
-      if (!allowFire) {
-        this.pinch.reset();
-        this.handAim = null;
-      }
-      if (now < this.nextSample || this.video.currentTime === this.lastVideoTime) return;
-      this.nextSample = now + 38;
-      this.lastVideoTime = this.video.currentTime;
-      try {
-        const { landmarks } = this.landmarker.detectForVideo(this.video, now);
-        const aspect = this.video.videoWidth / this.video.videoHeight;
-        const result = this.pinch.sample(landmarks[0], aspect, now, allowFire);
-        const tracked = Boolean(result);
-        if (tracked !== this.tracked) {
-          this.tracked = tracked;
-          this.onStatus(tracked ? 'Aim with one finger. Pinch to fire.' : 'Show one open hand to aim.');
-        }
-        if (result?.aim && allowFire && this.clock >= this.manualUntil) this.handAim = result.aim;
-        if (result?.fire && this.clock >= this.manualUntil) this.fire();
-        if (!tracked) this.handAim = null;
-      } catch (_) {
-        this.cameraWanted = false;
-        this.landmarker.close();
-        this.landmarker = null;
-        this.handAim = null;
-        app.stopMotionCamera(this);
-        this.onStatus('Hand tracking paused. Tap a bird to keep playing.');
-      }
+    updateHandAim(point, now) {
+      const recent = this.handAim && now - this.lastAimAt <= HAND_GRACE;
+      const distance = recent ? Math.hypot(point.x - this.aim.x, point.y - this.aim.y) : Infinity;
+      const blend = clamp(0.42 + distance * 7, 0.42, 1);
+      this.aim.x += (point.x - this.aim.x) * blend;
+      this.aim.y += (point.y - this.aim.y) * blend;
+      this.handAim = point;
+      this.lastAimAt = now;
     }
 
     get target() {
@@ -277,41 +373,43 @@
         y, baseY: y, direction, kind,
         speed: this.config.speed * (0.91 + (index % 5) * 0.05),
         phase: index * 1.4,
-        tagged: 0, pending: false
+        fallAge: null
       });
     }
 
     fire() {
-      if (this.phase !== 'play' || this.elapsed < this.nextShot || app.isMotionPaused(this)) return;
+      if (this.phase !== 'play' || this.finishAt !== null || this.elapsed < this.nextShot || app.isMotionPaused(this)) return;
       this.nextShot = this.elapsed + 0.2;
       const radius = this.scene.birdRadius() * this.config.assist;
       let distance = radius * radius;
       let target = null;
       const { width, height } = this.scene;
       for (const bird of this.birds) {
-        if (bird.tagged || bird.pending || bird.x < 0.01 || bird.x > 0.99) continue;
+        if (bird.fallAge !== null || bird.x < 0.01 || bird.x > 0.99) continue;
         const d = ((bird.x - this.aim.x) * width) ** 2 + ((bird.y - this.aim.y) * height * 1.25) ** 2;
         if (d < distance) {
           distance = d;
           target = bird;
         }
       }
-      if (target) target.pending = true;
-      this.shots.push({ ...this.aim, originX: 0.5 + (this.aim.x - 0.5) * 0.38, duration: 0.145, age: 0, target });
-      AudioEngine.pop();
+      this.shot = { ...this.aim, at: this.clock, hit: Boolean(target) };
+      AudioEngine.skywingShot();
+      this.hit(target);
     }
 
-    hit(shot) {
-      const bird = shot.target;
+    hit(bird) {
       const correct = bird?.kind === this.target;
-      this.rings.push({ x: shot.x, y: shot.y, good: correct, age: 0, life: correct ? 0.48 : 0.31 });
       if (bird) {
-        bird.pending = false;
-        bird.tagged = 0.68;
+        bird.fallAge = 0;
+        const color = BIRD_RALLY_SPECIES[bird.kind].pale;
+        for (let i = 0; i < 7; i++) {
+          const angle = i * 2.399;
+          this.feathers.push({ x: bird.x, y: bird.y, vx: Math.cos(angle) * 0.095, vy: Math.sin(angle) * 0.14 - 0.045, age: 0, angle, color });
+        }
       }
       if (!correct) {
         this.streak = 0;
-        this.showNotice(bird ? `Look for ${BIRD_RALLY_SPECIES[this.target].name}` : 'Try another bubble');
+        this.showNotice(bird ? `Look for ${BIRD_RALLY_SPECIES[this.target].name}` : 'Miss');
         this.report();
         return;
       }
@@ -324,7 +422,7 @@
       if (this.matched === this.goal) {
         if (this.config !== MODES.practice && this.stageIndex + 1 === this.config.goals.length) {
           this.report();
-          this.finish(true);
+          this.finishAt = this.clock + 0.7;
           return;
         }
         this.stageIndex++;
@@ -361,20 +459,20 @@
       this.setPhase('finish');
       this.onNotice('');
       this.keys.clear();
-      this.landmarker?.close();
-      this.landmarker = null;
-      app.stopMotionCamera(this);
+      this.releaseHandInput();
       this.onStatus('Touch controls ready');
       const stars = completed ? 3 : Math.min(2, this.stageIndex);
       this.onFinish({ completed, stars, hits: this.hits, score: this.score, bestStreak: this.bestStreak });
     }
 
     play(dt) {
-      this.elapsed += dt;
-      this.spawnIn -= dt;
-      if (this.spawnIn <= 0) {
-        this.spawnBird();
-        this.spawnIn += this.config.gap;
+      if (this.finishAt === null) {
+        this.elapsed += dt;
+        this.spawnIn -= dt;
+        if (this.spawnIn <= 0) {
+          this.spawnBird();
+          this.spawnIn += this.config.gap;
+        }
       }
       if (this.keys.size) {
         let x = 0;
@@ -388,32 +486,29 @@
           x: clamp(this.aim.x + dt * 0.62 * x / distance, 0.02, 0.98),
           y: clamp(this.aim.y + dt * 0.62 * y / distance, 0.13, 0.86)
         });
-      } else if (this.handAim) {
-        const blend = 1 - Math.exp(-dt * 24);
-        this.aim.x += (this.handAim.x - this.aim.x) * blend;
-        this.aim.y += (this.handAim.y - this.aim.y) * blend;
       }
       for (const bird of this.birds) {
-        bird.x += bird.direction * bird.speed * dt * (bird.tagged ? 1.4 : 1);
-        bird.y = bird.baseY + Math.sin(this.clock * 2.9 + bird.phase) * 0.042;
-        if (bird.tagged) bird.tagged += dt;
-      }
-      this.birds = this.birds.filter((bird) => bird.x > -0.19 && bird.x < 1.19);
-      for (const shot of this.shots) {
-        shot.age += dt;
-        if (shot.target) {
-          shot.x = shot.target.x;
-          shot.y = shot.target.y;
-        }
-        if (shot.age >= shot.duration) {
-          this.hit(shot);
-          if (this.phase !== 'play') break;
+        if (bird.fallAge === null) {
+          bird.x += bird.direction * bird.speed * dt;
+          bird.y = bird.baseY + Math.sin(this.clock * 2.9 + bird.phase) * 0.042;
+        } else {
+          bird.fallAge += dt;
+          bird.x += bird.direction * bird.speed * dt * Math.exp(-bird.fallAge * 5);
+          bird.y += (0.13 + bird.fallAge * 1.85) * dt;
         }
       }
-      this.shots = this.shots.filter((shot) => shot.age < shot.duration);
-      for (const ring of this.rings) ring.age += dt;
-      this.rings = this.rings.filter((ring) => ring.age < ring.life);
-      if (this.phase !== 'play') return;
+      this.birds = this.birds.filter((bird) => bird.x > -0.19 && bird.x < 1.19 &&
+        (bird.fallAge === null || (bird.fallAge < 0.82 && bird.y < 1.14)));
+      for (const feather of this.feathers) {
+        feather.age += dt;
+        feather.x += feather.vx * dt;
+        feather.y += (feather.vy + feather.age * 0.48) * dt;
+      }
+      this.feathers = this.feathers.filter((feather) => feather.age < 0.46);
+      if (this.finishAt !== null) {
+        if (this.clock >= this.finishAt) this.finish(true);
+        return;
+      }
       if (this.notice !== null && this.elapsed >= this.notice) {
         this.notice = null;
         this.onNotice('');
@@ -435,7 +530,14 @@
         this.keys.clear();
         this.handAim = null;
       }
-      if (!document.hidden) this.sampleCamera(now, !paused && this.phase === 'play');
+      if (paused || this.phase !== 'play') this.trigger.reset();
+      if (this.handAim && now - this.lastAimAt > HAND_GRACE) {
+        this.handAim = null;
+        this.trigger.reset();
+      }
+      if (!document.hidden && (!this.video.requestVideoFrameCallback || now - this.lastVideoCallbackAt > 90)) {
+        this.sampleCamera(now, !paused && this.phase === 'play');
+      }
       this.scene.render(this);
       this.raf = requestAnimationFrame((time) => this.frame(time));
     }

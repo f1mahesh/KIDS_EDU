@@ -226,6 +226,11 @@
         AGE_BAND_BY_ID[profileStore.profile.ageBand || '4-6'] || AGE_BAND_BY_ID['4-6'];
 
       switch (act.action) {
+        case 'open-precision-trace':
+        case 'open-color-by-number':
+          mathQuest.stopTimer();
+          showView(act.id);
+          break;
         case 'open-en-trace':
           englishHub.openTrace(input);
           break;

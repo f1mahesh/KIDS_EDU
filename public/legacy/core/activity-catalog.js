@@ -12,6 +12,19 @@
   const ACTIVITIES = [
     // --- ABC & Reading ---
     {
+      id: 'en-precision-trace',
+      title: 'Letter Tracing',
+      shortDesc: 'Start at the dot and stay inside each line.',
+      emoji: '✏️',
+      category: 'english',
+      group: 'build',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Touch',
+      cardClass: 'mode-en-trace',
+      action: 'open-precision-trace'
+    },
+    {
       id: 'en-trace',
       title: 'Air-Trace & Letters',
       shortDesc: 'Trace letters & spell words',
@@ -227,6 +240,19 @@
 
     // --- Play & Stories ---
     {
+      id: 'fun-color-by-number',
+      title: 'Color by Number',
+      shortDesc: 'Pick a crayon, then color the spaces with its number.',
+      emoji: '🖍️',
+      category: 'fun',
+      group: 'play',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Touch',
+      cardClass: 'mode-puzzle',
+      action: 'open-color-by-number'
+    },
+    {
       id: 'fun-puzzle',
       title: 'Picture Puzzle',
       shortDesc: 'Jigsaw puzzles or your own photo',
@@ -254,8 +280,8 @@
     },
     {
       id: 'fun-birds',
-      title: 'Bird Bubble Rally',
-      shortDesc: 'Aim and pinch to send bubbles to the matching flock',
+      title: 'Skywing Hunt',
+      shortDesc: 'Aim with a finger gun and shoot the matching flock',
       emoji: '🐦',
       category: 'fun',
       group: 'play',

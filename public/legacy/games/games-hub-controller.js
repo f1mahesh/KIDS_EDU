@@ -566,6 +566,12 @@ class GamesHubController {
     const game = new CarRacerGame({
       canvas,
       video: $('racer-video'),
+      startGesture: {
+        stage: cabinet,
+        button: $('btn-racer-start'),
+        cursor: $('racer-start-cursor'),
+        progress: $('racer-start-progress')
+      },
       onStatus: (state, message) => {
         const active = state !== 'off' && state !== 'error';
         handButton.setAttribute('aria-pressed', String(active));
@@ -772,9 +778,9 @@ class GamesHubController {
         $('birds-notice').textContent = notice;
       },
       onFinish: ({ completed, stars, hits, score, bestStreak }) => {
-        $('birds-result-title').textContent = completed ? 'All flocks matched!' : 'Time’s up';
+        $('birds-result-title').textContent = completed ? 'All flocks cleared!' : 'Time’s up';
         const reward = stars ? ` · ${stars} ${stars === 1 ? 'star' : 'stars'} earned` : '';
-        $('birds-result').textContent = `${hits} matched · ${score} points · Best streak ${bestStreak}${reward}`;
+        $('birds-result').textContent = `${hits} hits · ${score} points · Best streak ${bestStreak}${reward}`;
         if (stars) {
           this.profileStore.profile.stars += stars;
           this.profileStore.save();

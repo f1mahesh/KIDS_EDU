@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
 import { LegacyGamesHost } from './components/LegacyGamesHost';
+import { LetterTracingGame } from './components/drawing/LetterTracingGame';
+import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
 import { PwaSettingsView } from './components/PwaSettingsView';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, getKidApp } from './types/kidapp';
-import { FirstGame, firstGames, gameName, gamePrompt, Playroom, Room, StarterGame } from './components/Playroom';
+import { FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
 import './playroom.css';
 
 type NavTab = 'home' | 'charts' | 'settings';
@@ -35,7 +37,6 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [legacyView, setLegacyView] = useState('home');
-  const [room, setRoom] = useState<Room>('home');
   const [starter, setStarter] = useState<FirstGame | null>(null);
   const [legacyGame, setLegacyGame] = useState<ActivityItem | null>(null);
   const [cameraChoice, setCameraChoice] = useState<ActivityItem | null>(null);
@@ -225,6 +226,8 @@ export default function App() {
   void tick;
 
   const isLegacyActive = legacyView !== 'home' && legacyView !== 'trophies';
+  const DrawingGame = legacyView === 'en-precision-trace' ? LetterTracingGame
+    : legacyView === 'fun-color-by-number' ? ColorByNumberGame : null;
 
   const openProfileModal = () => {
     setDraftName(profile.name || '');
@@ -242,21 +245,21 @@ export default function App() {
   };
 
   const speak = (line: string) => app?.AudioEngine.speak(line, 'gentle');
+  const awardStar = () => {
+    if (bridge) {
+      const currentProfile = bridge.profileStore.profile;
+      bridge.profileStore.save({ ...currentProfile, stars: currentProfile.stars + 1 });
+    }
+    syncFromBridge();
+  };
 
   const switchToTab = (tab: NavTab) => {
     app?.AudioEngine.stopSpeech();
     setStarter(null);
-    setRoom('home');
     setLegacyGame(null);
     bridge?.goHome();
     setActiveTab(tab);
     if (tab === 'home') requestAnimationFrame(() => homeFocus.current?.focus({ preventScroll: true }));
-  };
-
-  const selectRoom = (next: Room) => {
-    setRoom(next);
-    app?.AudioEngine.pop();
-    window.scrollTo(0, 0);
   };
 
   const startStarter = (game: FirstGame) => {
@@ -273,7 +276,8 @@ export default function App() {
     bridge.launchActivity(activity.id, quick, input);
     const guide = input && getMotionGuide(activity.id);
     const target = appShell.current;
-    if (guide && guide.view !== 'funRacer' && target?.requestFullscreen && !document.fullscreenElement) {
+    if (guide && (guide.view !== 'funRacer' || input === 'camera') &&
+        target?.requestFullscreen && !document.fullscreenElement) {
       const view = guide.view;
       void target.requestFullscreen().then(() => {
         if (currentView.current === view) ownedFullscreenView.current = view;
@@ -307,7 +311,7 @@ export default function App() {
   };
 
   const showPlayroom = activeTab === 'home' && !starter && !isLegacyActive;
-  const showBack = !showPlayroom || room !== 'home';
+  const showBack = !showPlayroom;
   const activeGuide = getMotionGuideByView(legacyView);
   const selectedGuide = cameraChoice && getMotionGuide(cameraChoice.id);
   const fullscreen = Boolean(activeGuide);
@@ -356,7 +360,7 @@ export default function App() {
             <button type="button" className="ps-control" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
               <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
             </button>
-            {showPlayroom && room === 'home' && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
+            {showPlayroom && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
               <span aria-hidden="true">⚙</span><span className="ps-grown-label">Grown-ups</span>
             </button>}
           </div>
@@ -364,12 +368,13 @@ export default function App() {
       </header>}
 
       <main className={`ps-content ${isLegacyActive ? 'ps-legacy' : ''}`}>
-        {showPlayroom && <Playroom key={room} room={room} age={profile.ageBand} activities={activities}
-          onRoom={selectRoom} onStart={startStarter} onActivity={pickActivity} speak={speak} />}
+        {showPlayroom && <Playroom age={profile.ageBand} activities={activities}
+          onStart={startStarter} onActivity={pickActivity} speak={speak} />}
         {starter && <StarterGame key={starter} game={starter} speak={speak}
           sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
-          onWin={() => { if (bridge) bridge.profileStore.save({ ...bridge.profileStore.profile, stars: bridge.profileStore.profile.stars + 1 }); syncFromBridge(); }} />}
-        {isLegacyActive && !fullscreen && legacyGame && <div className="ps-coach">
+          onWin={awardStar} />}
+        {DrawingGame && <DrawingGame speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />}
+        {isLegacyActive && !DrawingGame && !fullscreen && legacyGame && <div className="ps-coach">
           <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
           <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
           <button type="button" className="ps-control" aria-label="Hear how to play"
@@ -395,7 +400,7 @@ export default function App() {
         </section>}
         {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
           onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
-        <LegacyGamesHost visible={isLegacyActive} />
+        <LegacyGamesHost visible={isLegacyActive && !DrawingGame} />
       </main>
 
       <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>

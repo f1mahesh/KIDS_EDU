@@ -470,6 +470,13 @@ const AudioEngine = {
     playTone(190, 0.08, 'sawtooth', 0.14, 0);
     playTone(130, 0.1, 'square', 0.1, 0.04);
   },
+  skywingShot() {
+    const audio = getCtx();
+    if (!audio) return;
+    const start = audio.currentTime;
+    playNoiseBurst(audio, start, 0.052, 'highpass', 1250, 0.65, 0.17, 0.002);
+    playNoiseBurst(audio, start + 0.008, 0.14, 'lowpass', 490, 0.7, 0.09);
+  },
   boom() {
     playTone(150, 0.16, 'sawtooth', 0.18, 0);
     playTone(95, 0.24, 'triangle', 0.2, 0.05);

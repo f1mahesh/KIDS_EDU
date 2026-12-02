@@ -1,3 +1,5 @@
+import { RACER_START_HOLD_SECONDS } from './racerViewHtml';
+
 export const MOTION_GUIDES = {
   'en-pop': {
     view: 'enPop', help: 'en-pop', color: '#7956ce',
@@ -59,15 +61,15 @@ export const MOTION_GUIDES = {
     view: 'funRacer', help: 'fun-racer', color: '#0b838f',
     goal: 'Reach the finish before time runs out.',
     rules: ['Steer around traffic. The car accelerates on its own.', 'Blue pickups refill nitro. Gold and green pickups earn rewards.', 'Push both hands straight forward for nitro, then pull back to reset.'],
-    motion: 'Tilt both hands like a steering wheel, or slide one hand sideways.',
+    motion: `Move one hand to place the pointer on Start race and hold it there for ${RACER_START_HOLD_SECONDS} seconds. Then tilt both hands like a wheel, or slide one hand sideways to steer.`,
     touch: 'Drag the road or use the arrows. Use Brake or Nitro, or press Down or Space.'
   },
   'fun-birds': {
     view: 'funBirds', help: 'fun-birds', color: '#287fa3',
-    goal: 'Send bubbles to the birds with the matching symbol.',
-    rules: ['Look at the flock card. Match the symbol on the bird’s chest.', 'The flock changes when you reach the goal. Matching birds in a row earn more points.', 'Finish all three flocks before time runs out, or choose Untimed practice in settings.'],
-    motion: 'Point to aim. Pinch your thumb and index finger to fire a bubble. Open your fingers before the next shot.',
-    touch: 'Tap or click a bird. You can also aim with the arrow keys and fire with Space.'
+    goal: 'Shoot the birds with the matching symbol.',
+    rules: ['Match the symbol on the bird’s chest to the flock card.', 'Only hits on the matching flock earn points. A miss or wrong bird ends your streak.', 'Clear three flocks before time runs out, or choose Untimed practice in settings.'],
+    motion: 'Move your hand to aim. Point your index finger and loosely curl the others. Raise your thumb, then tuck it in when the reticle turns gold.',
+    touch: 'Tap or click a bird to shoot. You can also aim with the arrow keys and fire with Space.'
   },
   'fun-snake': {
     view: 'funSnake', help: 'fun-snake', color: '#4959c1',

@@ -1,16 +1,16 @@
 export const BIRD_RALLY_CARD_HTML = `
   <button class="mode-card mode-bird-rally" data-action="open-fun-birds" data-activity-id="fun-birds">
     <div class="mode-icon">🐦</div>
-    <div class="mode-info"><h2>Bird Bubble Rally</h2><p>Aim, pinch, and send bubbles to the matching flock</p></div>
+    <div class="mode-info"><h2>Skywing Hunt</h2><p>Aim with a finger gun and shoot the matching flock</p></div>
     <span class="mode-arrow" aria-hidden="true">▶</span>
   </button>
 `;
 
 export const BIRD_RALLY_VIEW_HTML = `
-  <section id="view-fun-birds" class="view" aria-label="Bird Bubble Rally">
+  <section id="view-fun-birds" class="view" aria-label="Skywing Hunt">
     <div id="birds-cabinet" class="arcade-cabinet arcade-fullscreen birds-cabinet" data-phase="ready">
       <div class="snow-stage-wrap birds-stage">
-        <canvas id="birds-canvas" width="960" height="540" tabindex="0" aria-label="Bird Bubble Rally sky. Use arrow keys to aim and Space to fire."></canvas>
+        <canvas id="birds-canvas" width="960" height="540" tabindex="0" aria-label="Skywing Hunt. Use arrow keys to aim and Space to shoot."></canvas>
       </div>
 
       <div class="arcade-top-overlay birds-top">
@@ -21,12 +21,12 @@ export const BIRD_RALLY_VIEW_HTML = `
             <div class="hud-chip"><span>SCORE</span> <strong id="birds-score">0</strong></div>
             <div class="hud-chip"><span>STREAK</span> <strong id="birds-streak">0</strong></div>
           </div>
-          <button id="btn-birds-settings" class="icon-btn glass-pill arcade-settings-btn" type="button" aria-label="Bird Rally settings" aria-controls="birds-settings-panel" aria-expanded="false">⚙</button>
+          <button id="btn-birds-settings" class="icon-btn glass-pill arcade-settings-btn" type="button" aria-label="Skywing Hunt settings" aria-controls="birds-settings-panel" aria-expanded="false">⚙</button>
         </div>
 
-        <div id="birds-settings-panel" class="arcade-settings-panel hidden" role="dialog" aria-label="Bird Rally settings">
+        <div id="birds-settings-panel" class="arcade-settings-panel hidden" role="dialog" aria-label="Skywing Hunt settings">
           <div class="arcade-settings-head">
-            <span>Rally settings</span>
+            <span>Hunt settings</span>
             <div class="arcade-settings-head-actions">
               <button id="btn-help-birds" type="button" class="mini-btn glass-pill">Rules</button>
               <button type="button" class="icon-btn glass-pill arcade-settings-close" data-close-settings="birds-settings-panel" aria-label="Close settings">✕</button>
@@ -49,13 +49,13 @@ export const BIRD_RALLY_VIEW_HTML = `
         <div class="birds-mission-copy">
           <strong id="birds-target-name">Sunwing</strong>
           <div class="birds-progress"><span id="birds-wave">Flock 1 of 3</span><span id="birds-progress-text">0 of 3</span></div>
-          <progress id="birds-progress" value="0" max="3" aria-label="Matching birds sent bubbles"></progress>
+          <progress id="birds-progress" value="0" max="3" aria-label="Matching birds hit"></progress>
         </div>
       </div>
 
       <div id="birds-ready" class="birds-card hud-chip">
-        <h1>Bird Bubble Rally</h1>
-        <p>Match the flock’s symbol. Send a bubble to each matching bird as it flies past.</p>
+        <h1>Skywing Hunt</h1>
+        <p>Aim at birds with the flock’s symbol. Raise your thumb to get ready, then tuck it in to fire.</p>
         <button id="btn-birds-start" class="birds-primary" type="button">Start round <span aria-hidden="true">→</span></button>
       </div>
 

@@ -6,7 +6,7 @@
   const wasm = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
   const model = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-  async function createHandLandmarker(numHands) {
+  async function createHandLandmarker(numHands, cpuOnly = false) {
     const { FilesetResolver, HandLandmarker } = await import(bundle);
     const vision = await FilesetResolver.forVisionTasks(wasm);
     const create = (delegate) => HandLandmarker.createFromOptions(vision, {
@@ -14,6 +14,7 @@
       runningMode: 'VIDEO',
       numHands
     });
+    if (cpuOnly) return create('CPU');
     try {
       return await create('GPU');
     } catch (_) {

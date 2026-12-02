@@ -16,7 +16,7 @@
 .ps-top-inner, .ps-content { max-width: 980px; margin: auto; padding-inline: clamp(12px, 4vw, 30px); }
 .ps-top-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 8px; padding-block: 6px; }
 .ps-top-actions { display: flex; align-items: center; gap: 8px; }
-.ps-brand, .ps-control, .ps-listen, .ps-go, .ps-more, .ps-worlds button {
+.ps-brand, .ps-control, .ps-listen, .ps-go, .ps-worlds a {
   color: var(--ink); display: inline-flex; align-items: center; justify-content: center;
   gap: .45em; font-weight: 800; cursor: pointer; touch-action: manipulation;
 }
@@ -43,7 +43,9 @@
 .ps-hero h1 { font-size: clamp(1.9rem, 8vw, 5rem); line-height: .98; letter-spacing: -.07em; font-weight: 950; margin: 0 0 clamp(10px, 2vw, 20px); }
 .ps-hero .ps-listen { --ink: #392455; --line: #decbee; --white: #fff9ff; min-height: 44px; white-space: nowrap; }
 .ps-fox { width: 100%; max-height: 250px; align-self: center; overflow: visible; }
-.ps-heading { font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: clamp(16px, 3vw, 26px) 0 10px; }
+.ps-category { margin-top: clamp(20px, 4vw, 36px); scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
+.ps-heading { display: flex; align-items: center; gap: .5em; font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: 0 0 10px; }
+.ps-heading > span { display: grid; place-items: center; width: 2.1em; aspect-ratio: 1; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: .8em; }
 .ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(11px, 2vw, 18px); }
 .ps-mint { --tile: #d7f5e5; --tile-line: #9edcbc; --tile-spot: #b9ebcf; }
 .ps-violet { --tile: #e9ddfc; --tile-line: #cdb9ef; --tile-spot: #daccfd; }
@@ -60,12 +62,12 @@
   width: clamp(3.35rem, 12vw, 5.8rem); aspect-ratio: 1; border-radius: 44% 56% 53% 47%; background: var(--tile-spot); justify-self: center; }
 .ps-tile-label { font-size: clamp(.9rem, 3.7vw, 1.19rem); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; hyphens: auto; }
 .ps-tile-arrow { border-radius: 50%; background: #ffffffad; width: 26px; height: 26px; display: grid; place-items: center; line-height: 1; font-size: 1.4rem; }
-.ps-more { width: 100%; margin-top: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; min-height: 58px; font-size: 1.1rem; }
 .ps-room-title { font-weight: 950; font-size: clamp(1.9rem, 7vw, 3.15rem); letter-spacing: -.055em; line-height: 1.08; margin: 0 0 16px; }
-.ps-worlds { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 18px; }
-.ps-worlds button { justify-content: flex-start; flex-direction: column; padding: 8px 2px; min-height: 62px; border-radius: 13px; background: var(--white); border: 1px solid var(--line); line-height: 1.1; gap: .3em; font-size: clamp(.68rem, 2.7vw, .93rem); }
-.ps-worlds button span { font-size: 1.29rem; }
-.ps-worlds [aria-current] { background: var(--tag); color: var(--purple); border-color: var(--purple); }
+.ps-worlds { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: clamp(6px, 1.4vw, 12px); margin-top: clamp(12px, 2.3vw, 22px); }
+.ps-worlds a { flex-direction: column; padding: 8px 2px; min-height: 62px; border-radius: 15px; background: var(--white); border: 1px solid var(--line); line-height: 1.1; gap: .3em; text-align: center; text-decoration: none; font-size: clamp(.7rem, 2.7vw, 1rem); }
+.ps-worlds a span { font-size: 1.29rem; }
+.ps-worlds a:hover { background: var(--tag); color: var(--purple); }
+.ps-worlds a:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
 .ps-starter { background: var(--tile); border: 2px solid var(--tile-line); border-radius: 28px; max-width: 590px; margin: auto; text-align: center; padding: clamp(14px, 4vw, 26px); color: #2e2544; }
 .ps-starter h1 { font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 950; letter-spacing: -.045em; }
 .ps-starter .ps-listen { --ink: #302648; --white: #fffdfa; --line: var(--tile-line); }

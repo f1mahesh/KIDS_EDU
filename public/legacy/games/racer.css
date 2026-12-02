@@ -132,6 +132,44 @@
 .racer-primary:hover { filter: brightness(1.12); }
 .racer-primary { gap: 18px; font-size: 0.9rem; }
 
+#btn-racer-start {
+  position: relative;
+  min-width: 152px;
+  min-height: 49px;
+  padding-bottom: 12px;
+}
+#btn-racer-start.is-hand-target { outline: 3px solid var(--race-cyan); outline-offset: 3px; }
+.racer-card .racer-start-hint { margin: 10px 0 0; font-size: .75rem; }
+.racer-start-progress {
+  position: absolute;
+  inset: auto 9px 5px;
+  display: block;
+  width: calc(100% - 18px);
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #15294444;
+  overflow: hidden;
+  appearance: none;
+  pointer-events: none;
+}
+.racer-start-progress::-webkit-progress-bar { background: #15294444; border-radius: 999px; }
+.racer-start-progress::-webkit-progress-value { background: #106a80; border-radius: 999px; }
+.racer-start-progress::-moz-progress-bar { background: #106a80; border-radius: 999px; }
+.racer-start-cursor {
+  position: absolute;
+  z-index: 7;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #e3fdff;
+  border-radius: 50%;
+  background: #08233542;
+  box-shadow: 0 0 0 1px #173e52, 0 0 14px #8ef5ec;
+  pointer-events: none;
+}
+
 .racer-camera {
   right: clamp(12px, 3vw, 48px);
   bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);

@@ -130,8 +130,8 @@ const HELP_TOPICS = {
     `
   },
   'fun-birds': {
-    title: 'Bird Bubble Rally',
-    body: '<p>Match the symbol on the flock card. Point to aim, pinch to send a bubble, and open your fingers to get ready for the next shot. You can also tap the birds.</p>'
+    title: 'Skywing Hunt',
+    body: '<p>Match the symbol on the flock card. Point your index finger to aim, curl the other fingers, and raise your thumb. Tuck your thumb in to fire. You can also tap a bird to shoot.</p>'
   },
   'fun-snake': {
     title: '🐍 How Neon Snake 3D AR Works',

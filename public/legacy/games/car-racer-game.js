@@ -20,18 +20,22 @@
   }
 
   class CarRacerGame {
-    constructor({ canvas, video, onStatus, onScore, onPhase, onFinish }) {
+    constructor({ canvas, video, startGesture, onStatus, onScore, onPhase, onFinish }) {
       this.canvas = canvas;
       this.scene = new RacerScene(canvas);
       this.hands = new RacerHands(video, onStatus);
       this.onScore = onScore;
       this.onPhase = onPhase;
       this.onFinish = onFinish;
+      this.startGesture = startGesture;
       this.keys = new Set();
       this.touch = new Set();
       this.phase = 'closed';
       this.bindPointer();
-      window.addEventListener('blur', () => this.clearControls());
+      window.addEventListener('blur', () => {
+        this.clearControls();
+        this.clearStartGesture();
+      });
     }
 
     bindPointer() {
@@ -91,12 +95,66 @@
       }
     }
 
-    start() {
+    start({ nativeFullscreen = true } = {}) {
       if (this.phase === 'closed') return;
       this.reset();
       this.setPhase('countdown');
-      this.enterFullscreen();
+      if (nativeFullscreen) this.enterFullscreen();
       this.startEngine();
+    }
+
+    clearStartHold() {
+      this.startHoldSince = null;
+      if (!this.startGesture) return;
+      this.startGesture.progress.value = 0;
+      this.startGesture.progress.classList.add('hidden');
+      this.startGesture.button.classList.remove('is-hand-target');
+    }
+
+    clearStartGesture() {
+      this.startGesture?.cursor.classList.add('hidden');
+      this.clearStartHold();
+    }
+
+    updateStartGesture(now, paused) {
+      if (!this.startGesture) return;
+      const { stage, button, cursor, progress } = this.startGesture;
+      const { hands, lastSeen } = this.hands;
+      const [hand] = hands;
+      if (paused || hands.length !== 1 || now - lastSeen > 190 ||
+          !Number.isFinite(hand.x) || !Number.isFinite(hand.y)) {
+        this.clearStartGesture();
+        return;
+      }
+
+      const bounds = stage.getBoundingClientRect();
+      const target = button.getBoundingClientRect();
+      if (!bounds.width || !bounds.height || !target.width || !target.height) {
+        this.clearStartGesture();
+        return;
+      }
+      if (now - this.startGestureFrame > 190) this.clearStartHold();
+      this.startGestureFrame = now;
+      // A palm can reach the screen edges without having to leave the camera frame.
+      const x = clamp((hand.x - 0.16) / 0.68, 0, 1) * bounds.width;
+      const y = clamp((hand.y - 0.14) / 0.72, 0, 1) * bounds.height;
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      cursor.classList.remove('hidden');
+      const clientX = x + bounds.left;
+      const clientY = y + bounds.top;
+      if (clientX < target.left || clientX > target.right || clientY < target.top || clientY > target.bottom) {
+        this.clearStartHold();
+        return;
+      }
+
+      this.startHoldSince ??= now;
+      button.classList.add('is-hand-target');
+      progress.classList.remove('hidden');
+      progress.value = Math.min(progress.max, (now - this.startHoldSince) / 1000);
+      if (progress.value >= progress.max && lastSeen === now) {
+        AudioEngine.pop();
+        this.start({ nativeFullscreen: false });
+      }
     }
 
     enterFullscreen() {
@@ -154,6 +212,7 @@
     }
 
     setPhase(phase) {
+      this.clearStartGesture();
       this.phase = phase;
       this.onPhase(phase);
     }
@@ -173,7 +232,10 @@
     }
 
     toggleCamera() {
-      if (this.hands.active) this.hands.stop();
+      if (this.hands.active) {
+        this.clearStartGesture();
+        this.hands.stop();
+      }
       else this.hands.start();
     }
 
@@ -184,6 +246,7 @@
 
     stop() {
       this.phase = 'closed';
+      this.clearStartGesture();
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = null;
       this.clearControls();
@@ -379,6 +442,7 @@
       const paused = app.isMotionPaused(this, now);
       this.wallClock += dt;
       if (this.hands.sample(now, !paused && this.phase === 'race')) this.triggerBoost(true);
+      if (this.phase === 'ready') this.updateStartGesture(now, paused);
       if (!paused) {
         if (this.phase === 'countdown') {
           this.countdown = Math.max(0, this.countdown - dt);

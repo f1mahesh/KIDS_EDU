@@ -1,4 +1,4 @@
-/* Bird Bubble Rally canvas artwork. Positions in the scene use normalized coordinates. */
+/* Skywing Hunt canvas artwork. Positions in the scene use normalized coordinates. */
 (function (app) {
   'use strict';
 
@@ -23,6 +23,7 @@
       canvas.closest('.arcade-fullscreen')?.style.setProperty('--bird-landscape', `url("${wetland}")`);
       this.width = 0;
       this.height = 0;
+      this.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     }
 
     resize() {
@@ -71,10 +72,14 @@
       const { ctx } = this;
       const kind = BIRDS[bird.kind];
       const radius = this.birdRadius();
-      const flap = Math.sin(clock * 13 + bird.phase);
+      const falling = bird.fallAge !== null;
+      const flap = falling ? -0.46 : Math.sin(clock * 13 + bird.phase);
       ctx.save();
       ctx.translate(bird.x * this.width, bird.y * this.height);
-      if (bird.tagged) ctx.translate(0, -radius * Math.sin(Math.min(1, bird.tagged / 0.65) * Math.PI) * 0.38);
+      if (falling) {
+        ctx.globalAlpha = 1 - Math.max(0, bird.fallAge - 0.50) / 0.32;
+        ctx.rotate(bird.direction * Math.min(2.5, bird.fallAge * 4.5));
+      }
       ctx.scale(radius * bird.direction, radius);
       this.wing(kind.shadow, 0.22 - flap * 0.75, false);
 
@@ -104,8 +109,8 @@
       ctx.closePath();
       ctx.fill();
       this.wing(kind.wing, 0.64 + flap * 0.8, true);
-      ellipse(ctx, '#25263c', 0.71, -0.28, 0.096, 0.107);
-      ellipse(ctx, '#fff', 0.739, -0.313, 0.029, 0.028);
+      ellipse(ctx, '#25263c', 0.71, -0.28, 0.096, falling ? 0.025 : 0.107);
+      if (!falling) ellipse(ctx, '#fff', 0.739, -0.313, 0.029, 0.028);
       ctx.save();
       ctx.translate(-0.22, 0.13);
       ctx.scale(bird.direction, 1);
@@ -118,30 +123,46 @@
       ctx.fillStyle = kind.pale;
       ctx.fillText(kind.glyph, 0, 0);
       ctx.restore();
-      if (bird.tagged) {
-        ctx.strokeStyle = '#effdffe0';
-        ctx.lineWidth = 0.058;
-        ctx.beginPath();
-        ctx.arc(0.04, -0.07, 1.06, 0, Math.PI * 2);
-        ctx.stroke();
-      }
       ctx.restore();
     }
 
-    drawBubble(shot) {
+    drawShot(shot, age) {
       const { ctx, width, height } = this;
-      const t = Math.min(1, shot.age / shot.duration);
-      const x = (shot.originX + (shot.x - shot.originX) * t) * width;
-      const y = (0.88 + (shot.y - 0.88) * t) * height;
-      const r = this.birdRadius() * (0.19 + t * 0.20);
-      ctx.fillStyle = '#c7fbff6b';
-      ctx.strokeStyle = '#f0ffff';
-      ctx.lineWidth = Math.max(1.5, r * 0.12);
+      if (age >= 0.14) return;
+      const opacity = Math.max(0, 1 - age / 0.14);
+      const x = shot.x * width;
+      const y = shot.y * height;
+      const originX = (0.5 + (shot.x - 0.5) * 0.20) * width;
+      const originY = height * 0.94;
+      const radius = this.birdRadius();
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      const trace = ctx.createLinearGradient(originX, originY, x, y);
+      trace.addColorStop(0, '#ffcd7d');
+      trace.addColorStop(0.75, '#fff3bbd9');
+      trace.addColorStop(1, '#fff6d166');
+      ctx.strokeStyle = trace;
+      ctx.lineWidth = Math.max(1.7, radius * 0.075);
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(x, y);
       ctx.stroke();
-      ellipse(ctx, '#ffffffdf', x - r * 0.34, y - r * 0.37, r * 0.23, r * 0.14, -0.7);
+      const flash = ctx.createRadialGradient(originX, originY, 0, originX, originY, radius * 0.92);
+      flash.addColorStop(0, '#ffffdf');
+      flash.addColorStop(0.34, '#ffd284d6');
+      flash.addColorStop(1, '#ffc88200');
+      ellipse(ctx, flash, originX, originY, radius * 0.92, radius * 0.92);
+      if (shot.hit) {
+        ctx.strokeStyle = '#fff7ce';
+        for (let i = 0; i < 4; i++) {
+          const angle = Math.PI * (0.25 + i / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(angle) * radius * 0.31, y + Math.sin(angle) * radius * 0.31);
+          ctx.lineTo(x + Math.cos(angle) * radius * 0.55, y + Math.sin(angle) * radius * 0.55);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     render(game) {
@@ -149,30 +170,31 @@
       const { ctx, width, height } = this;
       if (!width || !height) return;
       ctx.clearRect(0, 0, width, height);
-      for (const bird of game.birds) this.drawBird(bird, game.clock);
-      for (const shot of game.shots) this.drawBubble(shot);
+      const shotAge = game.shot ? game.clock - game.shot.at : Infinity;
       const radius = this.birdRadius();
-      for (const ring of game.rings) {
-        ctx.globalAlpha = Math.max(0, 1 - ring.age / ring.life);
-        ctx.strokeStyle = ring.good ? '#fff6ba' : '#e1faff';
-        ctx.lineWidth = radius * 0.075;
-        ctx.beginPath();
-        ctx.arc(ring.x * width, ring.y * height, radius * (0.30 + ring.age * (ring.good ? 4.8 : 2.7)), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+      const kick = this.reduceMotion?.matches ? 0 : Math.max(0, 1 - shotAge / 0.14);
+      ctx.save();
+      if (kick) ctx.translate(radius * kick * 0.09, -radius * kick * 0.13);
+      for (const bird of game.birds) this.drawBird(bird, game.clock);
+      for (const feather of game.feathers) {
+        ctx.globalAlpha = 1 - feather.age / 0.46;
+        ellipse(ctx, feather.color, feather.x * width, feather.y * height, radius * 0.15, radius * 0.048, feather.angle + feather.age * 8);
       }
-      if (game.phase !== 'play') return;
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      if (game.shot) this.drawShot(game.shot, shotAge);
+      if (game.phase !== 'play' && !(game.phase === 'ready' && game.handAim)) return;
       const x = game.aim.x * width;
       const y = game.aim.y * height;
       ctx.save();
-      ctx.translate(x, y);
+      ctx.translate(x, y - kick * radius * 0.4);
       ctx.lineWidth = radius * 0.105;
       ctx.strokeStyle = '#1f405ed0';
       ctx.beginPath();
       ctx.arc(0, 0, radius * 0.61, 0, Math.PI * 2);
       ctx.stroke();
       ctx.lineWidth = Math.max(1.3, radius * 0.052);
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = game.hasCamera && game.trigger.armed ? '#fff0a9' : '#ffffff';
       ctx.stroke();
       for (let axis = 0; axis < 4; axis++) {
         ctx.rotate(Math.PI / 2);
