@@ -95,7 +95,7 @@ const HELP_TOPICS = {
     body: `
       <ul class="help-list">
         <li><strong>🙌 Catch Onset &amp; Rime:</strong> Catch a starting sound on the left and ending sound on the right (or tap them).</li>
-        <li><strong>👏 Clap to Blend:</strong> Clap loudly or bring palms together to blend the word, then tap the matching picture bubble!</li>
+        <li><strong>👏 Clap to Blend:</strong> Clap gently or bring palms together to blend the word, then tap the matching picture bubble!</li>
         <li><strong>🪄 Magic-E Mode:</strong> Add a sparkling <strong>e</strong> to turn <em>cap → cape</em> or <em>kit → kite</em>!</li>
       </ul>
     `
@@ -105,7 +105,7 @@ const HELP_TOPICS = {
     body: `
       <ul class="help-list">
         <li><strong>🔊 Listen &amp; Spell:</strong> Watch the picture &amp; word prompt at the top and the glowing empty slots at the bottom.</li>
-        <li><strong>🥊 Punch in Order:</strong> Punch, kick, or tap the falling letters from left to right to spell the word and hear each phoneme!</li>
+        <li><strong>✋ Swipe in Order:</strong> Make a small hand swipe or tap the falling letters from left to right to spell the word and hear each phoneme!</li>
         <li><strong>💎 Bonus Gems:</strong> Smash falling Stones, Coins, Jewels &amp; Diamonds while skipping red 🚫 hazards!</li>
       </ul>
     `
@@ -128,6 +128,10 @@ const HELP_TOPICS = {
         <li><strong>💎 Collect &amp; Dodge:</strong> Grab Stones, Coins, Jewels, Diamonds &amp; ⚡ Turbo Bolts while dodging 🚧 traffic cones!</li>
       </ul>
     `
+  },
+  'fun-birds': {
+    title: 'Bird Bubble Rally',
+    body: '<p>Match the symbol on the flock card. Point to aim, pinch to send a bubble, and open your fingers to get ready for the next shot. You can also tap the birds.</p>'
   },
   'fun-snake': {
     title: '🐍 How Neon Snake 3D AR Works',
@@ -187,7 +191,7 @@ const HELP_TOPICS = {
     body: `
       <ul class="help-list">
         <li><strong>🙌 Hold 2 Snow Numbers:</strong> Catch one snow-shaped number in each open palm (or tap them).</li>
-        <li><strong>👏 Clap Sound + Gesture:</strong> Bring both palms together AND clap loudly (or tap <strong>👏 CLAP HANDS!</strong>) to form a giant snow number!</li>
+        <li><strong>👏 Clap Sound + Gesture:</strong> Bring both palms together and clap gently (or tap <strong>👏 CLAP HANDS!</strong>) to form a giant snow number!</li>
         <li><strong>💎 Bonus Treasures:</strong> Catch falling Stones, Bronze Coins, Gold, Jewels, and Diamonds with your hands or taps!</li>
       </ul>
     `
@@ -206,7 +210,7 @@ const HELP_TOPICS = {
     title: '🥊 How Rock Blaster AR Works',
     body: `
       <ul class="help-list">
-        <li><strong>🥊 Punch &amp; 🦶 Kick HARD:</strong> Punch falling rocks, planets, bubbles, fruits, and bonus treasures!</li>
+        <li><strong>✋ Small Hand Swipes:</strong> Swipe or tap falling rocks, planets, bubbles, fruits, and bonus treasures.</li>
         <li><strong>💎 Treasure Haul:</strong> Switch to the Treasure pack in ⚙️ Settings to hunt Diamonds, Jewels, Gold &amp; Bronze Coins!</li>
         <li><strong>🚫 Skip Negative Numbers:</strong> Don't punch dark red <strong>-10 / -20 / -50</strong> hazard rocks!</li>
       </ul>
@@ -216,8 +220,8 @@ const HELP_TOPICS = {
     title: '🏃 How Runner AR Works',
     body: `
       <ul class="help-list">
-        <li><strong>⬅️ ➡️ Move Left / Center / Right:</strong> Lean or step left, center, or right (or swipe / tap the lane buttons)!</li>
-        <li><strong>🦘 Jump &amp; 🦆 Duck:</strong> Jump high over low logs/rocks and duck low under flying bats/meteors!</li>
+        <li><strong>⬅️ ➡️ Move Left / Center / Right:</strong> Lean a little left, center, or right (or swipe / tap the lane buttons)!</li>
+        <li><strong>🦘 Jump &amp; 🦆 Duck:</strong> Lift or lower your head a little or use the Jump and Duck buttons.</li>
         <li><strong>💎 Collect Materials:</strong> Grab Stones, Coins, Jewels &amp; Diamonds along the track for bonus stars!</li>
       </ul>
     `

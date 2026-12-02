@@ -151,12 +151,13 @@ class EnglishHubController {
     return this.enPopGame;
   }
 
-  openPop() {
+  openPop(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('en-pop-finish-banner').classList.add('hidden');
     const game = this._initPop();
+    game.cameraInput = input !== 'touch';
     $('en-pop-score').textContent = '0';
     $('en-pop-combo').textContent = 'x1';
     $('en-pop-timer').textContent = this.enPopSpeed === 'slow' ? '90' : this.enPopSpeed === 'medium' ? '75' : '60';
@@ -304,12 +305,13 @@ class EnglishHubController {
     return this.enClapGame;
   }
 
-  openClap() {
+  openClap(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('en-clap-finish-banner').classList.add('hidden');
     const game = this._initClap();
+    game.cameraInput = input !== 'touch';
     $('en-clap-score').textContent = '0';
     $('en-clap-combo').textContent = 'x1';
     $('en-clap-timer').textContent = this.enClapSpeed === 'slow' ? '90' : this.enClapSpeed === 'medium' ? '75' : '60';
@@ -399,12 +401,13 @@ class EnglishHubController {
     return this.enBlasterGame;
   }
 
-  openBlaster() {
+  openBlaster(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('en-blaster-finish-banner').classList.add('hidden');
     const game = this._initBlaster();
+    game.cameraInput = input !== 'touch';
     $('en-blaster-score').textContent = '0';
     $('en-blaster-words').textContent = '0';
     $('en-blaster-timer').textContent = this.enBlasterSpeed === 'slow' ? '90' : this.enBlasterSpeed === 'medium' ? '75' : '60';
@@ -490,12 +493,13 @@ class EnglishHubController {
     return this.enRunnerGame;
   }
 
-  openRunner() {
+  openRunner(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('en-runner-finish-banner').classList.add('hidden');
     const game = this._initRunner();
+    game.cameraInput = input !== 'touch';
     $('en-runner-score').textContent = '0';
     $('en-runner-streak').textContent = '0';
     $('en-runner-timer').textContent = this.enRunnerSpeed === 'slow' ? '90' : '60';
@@ -596,11 +600,13 @@ class EnglishHubController {
     return this.enTraceGame;
   }
 
-  openTrace() {
+  openTrace(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     const game = this._initTrace();
+    game.cameraInput = input !== 'touch';
+    if (input) game.showCamera = input === 'camera';
     $('en-trace-score').textContent = '0';
     $('en-trace-words').textContent = '0';
     $('en-trace-streak').textContent = '0';
@@ -668,7 +674,7 @@ class EnglishHubController {
     return this.enBuilderGame;
   }
 
-  openBuilder() {
+  openBuilder(quick = false) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
@@ -676,6 +682,7 @@ class EnglishHubController {
     const startTier = this.englishTier === 'all' ? 'k' : this.englishTier;
     this.showView('enBuilder');
     game.openSetup(startTier);
+    if (quick) game.startPlay();
   }
 
   _bindBuilderEvents() {

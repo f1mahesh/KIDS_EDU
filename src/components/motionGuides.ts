@@ -1,0 +1,111 @@
+export const MOTION_GUIDES = {
+  'en-pop': {
+    view: 'enPop', help: 'en-pop', color: '#7956ce',
+    goal: 'Pop the letter that makes the sound you hear.',
+    rules: ['Listen first. Use Hear Sound to hear it again.', 'Pop just the matching letter. Correct pops in a row build your combo.', 'Collect treasure bubbles for a bonus.'],
+    motion: 'Move a fingertip toward the bubble.',
+    touch: 'Tap the bubble.'
+  },
+  'en-clap': {
+    view: 'enClap', help: 'en-clap', color: '#a14eaa', microphone: true,
+    goal: 'Put two sounds together to make a word.',
+    rules: ['Catch the starting sound and the ending sound.', 'Blend the sounds, then pick the matching picture.', 'In Magic E, add an e to hear how the word changes.'],
+    motion: 'Catch with open palms, then bring them together and clap gently.',
+    touch: 'Tap both sound tiles, then tap Clap.'
+  },
+  'en-blaster': {
+    view: 'enBlaster', help: 'en-blaster', color: '#c45068',
+    goal: 'Build the pictured word one letter at a time.',
+    rules: ['Find the next letter and fill the word from left to right.', 'Leave red hazard bubbles alone.', 'Treasure is a bonus. Keep spelling after you collect it.'],
+    motion: 'Make a quick, small hand swipe at a letter.',
+    touch: 'Tap the letters in order.'
+  },
+  'en-runner': {
+    view: 'enRunner', help: 'en-runner', color: '#237c82',
+    goal: 'Run through the gate with the matching word.',
+    rules: ['Look at the picture and listen to the word.', 'Choose the gate with the right spelling.', 'Jump over low obstacles and duck under high ones.'],
+    motion: 'Lean to switch lanes. Lift or lower your head a little for obstacles.',
+    touch: 'Tap a lane and use the Jump and Duck buttons.'
+  },
+  'math-runner': {
+    view: 'runner', help: 'runner', color: '#3378c5',
+    goal: 'Solve each number problem and run through the answer gate.',
+    rules: ['Check the problem before you pick a lane.', 'Choose the gate with the correct answer.', 'Jump over low obstacles and duck under high ones.'],
+    motion: 'Lean to switch lanes. Lift or lower your head a little for obstacles.',
+    touch: 'Tap a lane and use the Jump and Duck buttons.'
+  },
+  'math-snow': {
+    view: 'snow', help: 'snow', color: '#357fbc', microphone: true,
+    goal: 'Catch two falling numbers and combine them.',
+    rules: ['Catch one number on each side.', 'Combine them and read the answer. The sign tells you which math to use.', 'Catch falling treasures for bonus stars.'],
+    motion: 'Catch with open palms, then bring them together and clap gently.',
+    touch: 'Tap two numbers, then tap Clap.'
+  },
+  'math-rock': {
+    view: 'rock', help: 'rock', color: '#b05843',
+    goal: 'Clear the targets and leave the red hazards alone.',
+    rules: ['Hit one target at a time to score.', 'Skip rocks with negative numbers.', 'Collect falling gems for bonus stars.'],
+    motion: 'Use a quick, small hand swipe at a target.',
+    touch: 'Tap the target.'
+  },
+  'math-squirrel': {
+    view: 'squirrel', help: 'squirrel', color: '#458353',
+    goal: 'Help the squirrel cross the gap.',
+    rules: ['Connect both bridge points.', 'Solve the number puzzle when it appears.', 'Watch the squirrel cross and collect its reward.'],
+    motion: 'Reach gently toward the two points with both hands.',
+    touch: 'Tap the two points or tap Connect Bridge.'
+  },
+  'fun-racer': {
+    view: 'funRacer', help: 'fun-racer', color: '#0b838f',
+    goal: 'Reach the finish before time runs out.',
+    rules: ['Steer around traffic. The car accelerates on its own.', 'Blue pickups refill nitro. Gold and green pickups earn rewards.', 'Push both hands straight forward for nitro, then pull back to reset.'],
+    motion: 'Tilt both hands like a steering wheel, or slide one hand sideways.',
+    touch: 'Drag the road or use the arrows. Use Brake or Nitro, or press Down or Space.'
+  },
+  'fun-birds': {
+    view: 'funBirds', help: 'fun-birds', color: '#287fa3',
+    goal: 'Send bubbles to the birds with the matching symbol.',
+    rules: ['Look at the flock card. Match the symbol on the bird’s chest.', 'The flock changes when you reach the goal. Matching birds in a row earn more points.', 'Finish all three flocks before time runs out, or choose Untimed practice in settings.'],
+    motion: 'Point to aim. Pinch your thumb and index finger to fire a bubble. Open your fingers before the next shot.',
+    touch: 'Tap or click a bird. You can also aim with the arrow keys and fire with Space.'
+  },
+  'fun-snake': {
+    view: 'funSnake', help: 'fun-snake', color: '#4959c1',
+    goal: 'Grow by collecting glowing orbs.',
+    rules: ['Chain pickups to build your combo.', 'Steer away from the walls and your own tail.', 'Try the timed round or grow at your own pace in Endless mode.'],
+    motion: 'Point a finger to steer. Pinch for turbo.',
+    touch: 'Drag to steer or use the arrow buttons.'
+  },
+  'fun-snake-2d': {
+    view: 'funSnake2d', help: 'fun-snake-2d', color: '#956047',
+    goal: 'Grow your train or creature by collecting orbs.',
+    rules: ['Collect orbs and treasures as you travel around the board.', 'Make room to turn as your tail grows.', 'Choose Endless or Timed in settings.'],
+    motion: 'Point your finger toward the direction you want to go.',
+    touch: 'Drag on the board or use the four arrow buttons.'
+  },
+  'en-trace': {
+    view: 'enTrace', help: 'en-trace', color: '#6a58bb',
+    goal: 'Trace one letter at a time to finish the word.',
+    rules: ['Listen to the word and check the glowing guide.', 'Follow the letter path. Try again or tap Clear if you need a fresh start.', 'Try Dictation in settings when you are ready to spell from sound.'],
+    motion: 'Move a hand slowly to guide the Air-Cam brush.',
+    touch: 'Trace the glowing path with a finger or mouse.'
+  }
+} satisfies Record<string, {
+  view: string;
+  help: string;
+  color: string;
+  goal: string;
+  rules: string[];
+  motion: string;
+  touch: string;
+  microphone?: boolean;
+}>;
+
+type MotionGuide = typeof MOTION_GUIDES[keyof typeof MOTION_GUIDES];
+export function getMotionGuide(id: string): MotionGuide | undefined {
+  return MOTION_GUIDES[id as keyof typeof MOTION_GUIDES];
+}
+
+export function getMotionGuideByView(view: string) {
+  return Object.values(MOTION_GUIDES).find((guide) => guide.view === view);
+}

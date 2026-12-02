@@ -177,6 +177,7 @@ const SPEED_PRESETS = {
       this.lastFaceAt = 0;
       this.faceBusy = false;
       this.neutralFaceY = null;
+      this.neutralFaceX = null;
       this.faceLaneLock = 0;
 
       this.stream = null;
@@ -365,6 +366,7 @@ const SPEED_PRESETS = {
 
     recalibrate() {
       this.neutralFaceY = null;
+      this.neutralFaceX = null;
       this.prevFrame = null;
       this.onStatus('🎯 Pose calibrated! Stand centered and move Left, Right, Jump, or Duck!');
     }
@@ -400,6 +402,7 @@ const SPEED_PRESETS = {
 
     async start(tier = 'all', speedKey = 'slow', worldKey = 'jungle') {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.tier = typeof tier === 'string' && tier.trim() ? tier.trim() : 'all';
       this.speed = SPEED_PRESETS[speedKey] ? speedKey : 'slow';
@@ -443,17 +446,19 @@ const SPEED_PRESETS = {
       this.spawnDelay = 0;
       this.prevFrame = null;
       this.neutralFaceY = null;
+      this.neutralFaceX = null;
       this.running = true;
 
       this.video.setAttribute('playsinline', '');
       this.video.setAttribute('webkit-playsinline', '');
       this.onStatus('📷 Starting Phonics Runner Camera...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this._spawnPhonicsWave();
       this._emitScore();
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         this.timeLeft -= 1;
         this._emitScore();
         if (this.timeLeft <= 0) {
@@ -466,37 +471,46 @@ const SPEED_PRESETS = {
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.hasCamera = false;
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
+        app.stopMotionCamera(this);
         this.onStatus('🏃 Touch & Swipe Mode! Tap lanes or swipe Up/Down to Jump & Duck!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
-        this.onStatus('🏃 Camera Ready! Move Left/Right to spell words, Jump high & Duck low!');
+        this.onStatus('🏃 Lean to switch lanes. Lift or lower your head a little, or tap the controls.');
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('🏃 Touch & Swipe Mode (Camera off)! Tap lanes or Jump/Duck buttons!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -506,11 +520,7 @@ const SPEED_PRESETS = {
         clearInterval(this.timerId);
         this.timerId = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _emitScore(extra = {}) {
@@ -690,17 +700,20 @@ const SPEED_PRESETS = {
       if (this.faceDetector && !this.faceBusy && now - this.lastFaceAt > 130) {
         this.lastFaceAt = now;
         this.faceBusy = true;
+        const round = this.motionRound;
         this.faceDetector
           .detect(this.motionCanvas)
           .then((faces) => {
             this.faceBusy = false;
-            if (!this.running || !faces || faces.length === 0) return;
+            if (this.motionRound !== round || app.isMotionPaused(this) || !faces?.length) return;
             const box = faces[0].boundingBox;
             const cx = (box.x + box.width / 2) / mw;
             const cy = (box.y + box.height / 2) / mh;
 
-            if (cx < 0.37) this.setLane(0);
-            else if (cx > 0.63) this.setLane(2);
+            this.neutralFaceX ??= cx;
+            const lean = cx - this.neutralFaceX;
+            if (lean < -0.085) this.setLane(0);
+            else if (lean > 0.085) this.setLane(2);
             else this.setLane(1);
             this.faceLaneLock = 18;
 
@@ -708,11 +721,11 @@ const SPEED_PRESETS = {
               this.neutralFaceY = cy;
             } else {
               const dy = cy - this.neutralFaceY;
-              if (dy < -0.085 && this.actionCooldown <= 0) {
+              if (dy < -0.062 && this.actionCooldown <= 0) {
                 this.jump();
-              } else if (dy > 0.085 && this.actionCooldown <= 0) {
+              } else if (dy > 0.062 && this.actionCooldown <= 0) {
                 this.duck();
-              } else if (Math.abs(dy) < 0.055) {
+              } else if (Math.abs(dy) < 0.038) {
                 this.neutralFaceY = this.neutralFaceY * 0.94 + cy * 0.06;
               }
             }

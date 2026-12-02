@@ -1,29 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
-import { DevicePreviewShell, PreviewDevice } from './components/DevicePreviewShell';
-import { ContextFilter, HomeFourZoneView } from './components/HomeFourZoneView';
 import { LegacyGamesHost } from './components/LegacyGamesHost';
 import { PwaSettingsView } from './components/PwaSettingsView';
-import { RefractiveBackdrop } from './components/RefractiveBackdrop';
-import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
+import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { usePwaSetup } from './pwa/usePwaSetup';
-import { AgeBandId, HelpTopicData, KidProfile, getKidApp } from './types/kidapp';
+import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, getKidApp } from './types/kidapp';
+import { FirstGame, firstGames, gameName, gamePrompt, Playroom, Room, StarterGame } from './components/Playroom';
+import './playroom.css';
 
 type NavTab = 'home' | 'charts' | 'settings';
 
 const THEME_STORAGE_KEY = 'playspark_glass_theme';
 const TRANSPARENCY_STORAGE_KEY = 'playspark_glass_transparency';
-
-const CONTEXT_PILLS: Array<{ id: ContextFilter; label: string }> = [
-  { id: 'recommended', label: '🌟 Home' },
-  { id: 'english', label: '📖 ABC' },
-  { id: 'math', label: '🔢 123' },
-  { id: 'fun', label: '🎨 Play' },
-  { id: 'touch', label: '✋ Touch' },
-  { id: 'ar', label: '📷 Camera AR' },
-  { id: 'all', label: '✨ All' }
-];
 
 const AVATAR_OPTIONS = ['🦁', '🐼', '🦊', '🐸', '🦄', '🤖'];
 
@@ -43,15 +33,19 @@ export default function App() {
       return 55;
     }
   });
-  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('web');
   const [activeTab, setActiveTab] = useState<NavTab>('home');
-  const [legacyView, setLegacyView] = useState<string>('home');
-  const [inGameplay, setInGameplay] = useState<boolean>(false);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [contextFilter, setContextFilter] = useState<ContextFilter>('recommended');
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-
+  const [legacyView, setLegacyView] = useState('home');
+  const [room, setRoom] = useState<Room>('home');
+  const [starter, setStarter] = useState<FirstGame | null>(null);
+  const [legacyGame, setLegacyGame] = useState<ActivityItem | null>(null);
+  const [cameraChoice, setCameraChoice] = useState<ActivityItem | null>(null);
+  const [checkingMotion, setCheckingMotion] = useState(false);
+  const [grownupAnswer, setGrownupAnswer] = useState('');
+  const [grownupError, setGrownupError] = useState(false);
+  const homeFocus = useRef<HTMLButtonElement>(null);
+  const appShell = useRef<HTMLDivElement>(null);
+  const currentView = useRef('home');
+  const ownedFullscreenView = useRef<string | null>(null);
   const [tick, setTick] = useState(0);
   const [muted, setMuted] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
@@ -114,8 +108,6 @@ export default function App() {
     }
   }, [isDark, transparencyPct]);
 
-  useGlobalShortcuts(searchInputRef, !inGameplay);
-
   const syncFromBridge = useCallback(() => {
     const app = getKidApp();
     if (!app) return;
@@ -124,46 +116,45 @@ export default function App() {
     setTick((t) => t + 1);
   }, []);
 
+  const openMotionGuide = useCallback((activity: ActivityItem) => {
+    setGrownupAnswer('');
+    setGrownupError(false);
+    setCheckingMotion(false);
+    setCameraChoice(activity);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    let autoOpenedProfile = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const initBridge = () => {
       const app = getKidApp();
+      if (cancelled) return;
       if (!app || typeof app.boot !== 'function') {
-        if (!cancelled) setTimeout(initBridge, 40);
+        retry = setTimeout(initBridge, 40);
         return;
       }
       app.boot();
       syncFromBridge();
-      const prof = app.bridge?.profileStore.profile;
-      if (prof && !prof.name) {
-        autoOpenedProfile = true;
-        setDraftName('');
-        setDraftAvatar(prof.avatar || '🦁');
-        setDraftAge(prof.ageBand || '4-6');
-        setProfileOpen(true);
-      }
     };
 
     initBridge();
 
     const onReady = () => initBridge();
     const onStateChange = () => syncFromBridge();
-    const onStorageChange = () => {
-      syncFromBridge();
-      const prof = getKidApp()?.bridge?.profileStore.profile;
-      if (autoOpenedProfile && prof?.name) {
-        autoOpenedProfile = false;
-        setProfileOpen(false);
-      }
-    };
+    const onStorageChange = () => syncFromBridge();
     const onViewChange = (e: Event) => {
       const detail = (e as CustomEvent<{ view: string; inGameplay: boolean }>).detail;
       if (!detail) return;
+      currentView.current = detail.view;
+      if (ownedFullscreenView.current && ownedFullscreenView.current !== detail.view) {
+        ownedFullscreenView.current = null;
+        if (document.fullscreenElement === appShell.current) void document.exitFullscreen().catch(() => {});
+      }
+      setHelpOverlay(null);
       setLegacyView(detail.view);
-      setInGameplay(detail.inGameplay);
       if (detail.view === 'home') {
         setActiveTab('home');
+        setLegacyGame(null);
       } else if (detail.view === 'trophies') {
         setActiveTab('charts');
       }
@@ -173,6 +164,12 @@ export default function App() {
       if (detail) setHelpOverlay(detail);
     };
     const onHelpClose = () => setHelpOverlay(null);
+    const onMotionGuide = (event: Event) => {
+      const activity = (event as CustomEvent<ActivityItem>).detail;
+      if (!activity || !getMotionGuide(activity.id)) return;
+      event.preventDefault();
+      openMotionGuide(activity);
+    };
 
     window.addEventListener('kidapp:ready', onReady);
     window.addEventListener('kidapp:state-change', onStateChange);
@@ -180,17 +177,20 @@ export default function App() {
     window.addEventListener('kidapp:view-change', onViewChange);
     window.addEventListener('kidapp:help', onHelp);
     window.addEventListener('kidapp:help-close', onHelpClose);
+    window.addEventListener('kidapp:motion-guide', onMotionGuide);
 
     return () => {
       cancelled = true;
+      clearTimeout(retry);
       window.removeEventListener('kidapp:ready', onReady);
       window.removeEventListener('kidapp:state-change', onStateChange);
       window.removeEventListener('kidapp:storage-change', onStorageChange);
       window.removeEventListener('kidapp:view-change', onViewChange);
       window.removeEventListener('kidapp:help', onHelp);
       window.removeEventListener('kidapp:help-close', onHelpClose);
+      window.removeEventListener('kidapp:motion-guide', onMotionGuide);
     };
-  }, [syncFromBridge]);
+  }, [openMotionGuide, syncFromBridge]);
 
   const app = getKidApp();
   const bridge = app?.bridge;
@@ -215,7 +215,6 @@ export default function App() {
       en: { attempts: 0, correct: 0, hints: 0 }
     }
   };
-  const streak = bridge?.profileStore.currentStreak ?? 0;
   const activities = app?.ACTIVITIES ?? [];
   const ageBands = app?.AGE_BANDS ?? [];
   const savedProfiles = Object.entries(bridge?.profileStore.store.profiles ?? {}).filter(
@@ -226,7 +225,6 @@ export default function App() {
   void tick;
 
   const isLegacyActive = legacyView !== 'home' && legacyView !== 'trophies';
-  const isCompact = previewDevice !== 'web';
 
   const openProfileModal = () => {
     setDraftName(profile.name || '');
@@ -243,377 +241,177 @@ export default function App() {
     syncFromBridge();
   };
 
+  const speak = (line: string) => app?.AudioEngine.speak(line, 'gentle');
+
   const switchToTab = (tab: NavTab) => {
-    app?.AudioEngine.pop();
+    app?.AudioEngine.stopSpeech();
+    setStarter(null);
+    setRoom('home');
+    setLegacyGame(null);
+    bridge?.goHome();
     setActiveTab(tab);
-    if (tab === 'home') {
-      bridge?.showView('home');
-    } else if (tab === 'charts') {
-      bridge?.showView('trophies');
-    } else {
-      setLegacyView('home');
-      setInGameplay(false);
+    if (tab === 'home') requestAnimationFrame(() => homeFocus.current?.focus({ preventScroll: true }));
+  };
+
+  const selectRoom = (next: Room) => {
+    setRoom(next);
+    app?.AudioEngine.pop();
+    window.scrollTo(0, 0);
+  };
+
+  const startStarter = (game: FirstGame) => {
+    setStarter(game);
+    app?.AudioEngine.pop();
+    speak(firstGames[game].prompt);
+    window.scrollTo(0, 0);
+  };
+
+  const startLegacy = (activity: ActivityItem, input?: 'camera' | 'touch') => {
+    if (!bridge) return;
+    setLegacyGame(activity);
+    const quick = profile.ageBand === '4-6' && activity.style === 'touch';
+    bridge.launchActivity(activity.id, quick, input);
+    const guide = input && getMotionGuide(activity.id);
+    const target = appShell.current;
+    if (guide && guide.view !== 'funRacer' && target?.requestFullscreen && !document.fullscreenElement) {
+      const view = guide.view;
+      void target.requestFullscreen().then(() => {
+        if (currentView.current === view) ownedFullscreenView.current = view;
+        else if (document.fullscreenElement === target) void document.exitFullscreen().catch(() => {});
+      }, () => {});
+    }
+    // Let games with their own opening narration keep the floor.
+    if (!input && !['fun-story', 'en-builder', 'math-blitz'].includes(activity.id) &&
+      !(quick && activity.action === 'start-setup') && activity.style === 'touch') {
+      speak(gamePrompt(activity));
     }
   };
 
-  const handleToggleSound = () => {
-    if (!app) return;
-    app.AudioEngine.toggleMute();
+  const pickActivity = (activity: ActivityItem) => {
+    if (getMotionGuide(activity.id)) {
+      openMotionGuide(activity);
+      return;
+    }
+    startLegacy(activity);
+  };
+
+  const toggleSound = () => {
+    app?.AudioEngine.toggleMute();
+    if (app?.AudioEngine.isMuted()) app.AudioEngine.stopSpeech();
     bridge?.syncStoryMute();
     syncFromBridge();
   };
-
-  const handleToggleVoice = () => {
-    if (!app) return;
-    const on = app.AudioEngine.toggleVoice();
+  const toggleVoice = () => {
+    app?.AudioEngine.toggleVoice();
     syncFromBridge();
-    if (on) {
-      app.AudioEngine.speak(
-        `Hi${profile.name ? ', ' + profile.name : ''}! Let's play and learn together!`,
-        'cheer'
-      );
+  };
+
+  const showPlayroom = activeTab === 'home' && !starter && !isLegacyActive;
+  const showBack = !showPlayroom || room !== 'home';
+  const activeGuide = getMotionGuideByView(legacyView);
+  const selectedGuide = cameraChoice && getMotionGuide(cameraChoice.id);
+  const fullscreen = Boolean(activeGuide);
+  const inGameRules = activeGuide && activeGuide.help === helpOverlay?.topic ? activeGuide : undefined;
+
+  useEffect(() => {
+    document.body.classList.toggle('motion-rules-open', Boolean(inGameRules || (cameraChoice && activeGuide)));
+    return () => document.body.classList.remove('motion-rules-open');
+  }, [activeGuide, cameraChoice, inGameRules]);
+
+  const hearRules = (guide: NonNullable<typeof activeGuide>) => {
+    speak([guide.goal, ...guide.rules, `For motion, ${guide.motion}`, `For touch, ${guide.touch}`].join(' '));
+  };
+
+  const closeMotionGuide = () => {
+    app?.AudioEngine.stopSpeech();
+    setCameraChoice(null);
+  };
+
+  const closeHelp = () => {
+    if (inGameRules) app?.AudioEngine.stopSpeech();
+    setHelpOverlay(null);
+  };
+
+  const startMotion = (input: 'camera' | 'touch') => {
+    if (!cameraChoice) return;
+    if (input === 'camera' && grownupAnswer.trim() !== '9') {
+      setGrownupError(true);
+      return;
     }
-  };
-
-  const handleSelectAgeBand = (band: AgeBandId) => {
-    if (!bridge || !app) return;
-    bridge.profileStore.setAgeBand(band);
-    app.AudioEngine.pop();
-    const meta = app.AGE_BAND_BY_ID[band];
-    if (meta) app.AudioEngine.speak(`Showing games for ${meta.label}!`, 'cheer');
-    syncFromBridge();
-  };
-
-  const handleToggleFavorite = (id: string, el: HTMLElement | null) => {
-    if (!bridge || !app) return;
-    const added = bridge.profileStore.toggleFavorite(id);
-    app.AudioEngine.pop();
-    if (added) app.spawnFloatingPop(el, '❤️ Saved!');
-    syncFromBridge();
-  };
-
-  const handleQuickCreateAction = () => {
-    app?.AudioEngine.pop();
-    bridge?.quickMath();
+    closeMotionGuide();
+    startLegacy(cameraChoice, input);
   };
 
   return (
-    <>
+    <div ref={appShell} className={`ps-app ${isDark ? 'ps-night' : ''} ${fullscreen ? 'ps-fullscreen' : ''}`}>
       <div id="confetti-layer" aria-hidden="true" />
-      <RefractiveBackdrop isDark={isDark} />
-
-      <div
-        className={`min-h-[100dvh] pt-[max(0.75rem,env(safe-area-inset-top))] ${
-          inGameplay
-            ? 'pb-4'
-            : 'pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-8'
-        }`}
-      >
-        <DevicePreviewShell device={previewDevice}>
-          {/* ZONE 1: STICKY TOP GLASS BAR & HORIZONTAL CONTEXT STRIP */}
-          {!inGameplay && (
-            <header className="sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mb-4 flex flex-col gap-2.5">
-              <div className="liquid-glass-capsule flex flex-wrap items-center justify-between gap-2 rounded-[26px] px-3 py-2 sm:px-4">
-                {/* Brand + Kid Stats */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => switchToTab('home')}
-                    className="flex items-center gap-1.5 rounded-full px-1.5 py-1 text-left transition hover:brightness-105 active:scale-[0.98]"
-                  >
-                    <span className="text-xl" aria-hidden="true">
-                      ✨
-                    </span>
-                    <span className="text-base font-extrabold tracking-tight">PlaySpark</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={openProfileModal}
-                    title="Switch Kid Profile or Age"
-                    className="liquid-glass flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold transition hover:brightness-105 active:scale-[0.98]"
-                  >
-                    <span>{profile.avatar || '🦁'}</span>
-                    <span className="max-w-[76px] truncate">{profile.name || 'Kid'}</span>
-                    <span className="rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[10px]">
-                      {profile.ageBand || '4-6'}
-                    </span>
-                  </button>
-
-                  <div
-                    className="tabular-nums flex min-h-[36px] items-center gap-1 rounded-full bg-amber-400/20 px-2.5 text-xs font-extrabold text-amber-800 dark:text-amber-200"
-                    title="Total Stars"
-                  >
-                    <span>⭐</span>
-                    <span>{profile.stars}</span>
-                  </div>
-
-                  <div
-                    className="tabular-nums hidden min-h-[36px] items-center gap-1 rounded-full bg-orange-400/20 px-2.5 text-xs font-extrabold text-orange-800 sm:flex dark:text-orange-200"
-                    title="Current Streak"
-                  >
-                    <span>🔥</span>
-                    <span>{streak}</span>
-                  </div>
-                </div>
-
-                {/* Desktop / Tablet Inline Navigation Tabs (>=768px unless compact preview) */}
-                {!isCompact && (
-                  <nav
-                    aria-label="Primary navigation"
-                    className="hidden items-center gap-1 rounded-full bg-black/5 p-1 md:flex dark:bg-white/10"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => switchToTab('home')}
-                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-extrabold transition ${
-                        activeTab === 'home' && !isLegacyActive
-                          ? 'liquid-glass-active'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      🏠 Home
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchToTab('charts')}
-                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-extrabold transition ${
-                        activeTab === 'charts' && !isLegacyActive
-                          ? 'liquid-glass-active'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      📊 Charts
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchToTab('settings')}
-                      className={`min-h-[36px] rounded-full px-3.5 text-xs font-extrabold transition ${
-                        activeTab === 'settings' && !isLegacyActive
-                          ? 'liquid-glass-active'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      ⚙️ Settings
-                    </button>
-                  </nav>
-                )}
-
-                {/* Search + Controls + Theme + Preview */}
-                <div className="flex flex-1 items-center justify-end gap-1.5 sm:flex-initial">
-                  {activeTab === 'home' && !isLegacyActive && (
-                    <div className="relative min-w-[130px] flex-1 sm:w-44 sm:flex-initial">
-                      <input
-                        ref={searchInputRef}
-                        type="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search games ( / )"
-                        aria-label="Search games and lessons"
-                        className="min-h-[38px] w-full rounded-full border border-white/40 bg-white/60 px-3 text-xs font-semibold outline-none placeholder:opacity-65 focus:border-indigo-500 dark:border-white/15 dark:bg-black/25"
-                      />
-                    </div>
-                  )}
-
-                  {!isCompact && (
-                    <button
-                      type="button"
-                      onClick={handleQuickCreateAction}
-                      className="hidden min-h-[38px] items-center gap-1 rounded-full bg-indigo-600 px-3 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98] md:inline-flex"
-                    >
-                      + Quick Math
-                    </button>
-                  )}
-
-                  {/* Desktop Device Preview Toggle (>=1024px) */}
-                  <div className="hidden items-center rounded-full bg-black/5 p-0.5 lg:flex dark:bg-white/10">
-                    {(['web', 'iphone', 'android'] as PreviewDevice[]).map((dev) => (
-                      <button
-                        key={dev}
-                        type="button"
-                        onClick={() => setPreviewDevice(dev)}
-                        className={`rounded-full px-2 py-1 text-[11px] font-bold capitalize transition ${
-                          previewDevice === dev
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-zinc-700 dark:text-white'
-                            : 'opacity-65 hover:opacity-100'
-                        }`}
-                      >
-                        {dev === 'web' ? 'Web' : dev === 'iphone' ? 'iPhone' : 'Android'}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleToggleSound}
-                    aria-label="Toggle Sound"
-                    title="Sound On/Off"
-                    className="liquid-glass flex h-9 w-9 items-center justify-center rounded-full text-sm transition hover:brightness-105 active:scale-95"
-                  >
-                    {muted ? '🔇' : '🔊'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleVoice}
-                    aria-label="Toggle Voice Read-Aloud"
-                    title="Voice On/Off"
-                    className="liquid-glass flex h-9 w-9 items-center justify-center rounded-full text-sm transition hover:brightness-105 active:scale-95"
-                  >
-                    {voiceOn ? '🗣️' : '🤫'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsDark((d) => !d)}
-                    aria-label="Toggle Light or Dark Glass"
-                    title={isDark ? 'Switch to Light Glass' : 'Switch to Dark Glass'}
-                    className="liquid-glass flex h-9 w-9 items-center justify-center rounded-full text-sm transition hover:brightness-105 active:scale-95"
-                  >
-                    {isDark ? '☀️' : '🌙'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Horizontal Context Strip (Visible on Home tab) */}
-              {activeTab === 'home' && !isLegacyActive && (
-                <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-0.5 pb-0.5">
-                  {CONTEXT_PILLS.map((pill) => {
-                    const active = contextFilter === pill.id;
-                    return (
-                      <button
-                        key={pill.id}
-                        type="button"
-                        onClick={() => {
-                          app?.AudioEngine.pop();
-                          setContextFilter(pill.id);
-                        }}
-                        className={`min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-extrabold transition duration-200 active:scale-[0.98] ${
-                          active
-                            ? 'liquid-glass-active'
-                            : 'liquid-glass opacity-85 hover:opacity-100'
-                        }`}
-                      >
-                        {pill.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </header>
-          )}
-
-          {/* MAIN CONTENT */}
-          <main>
-            {!isLegacyActive && activeTab === 'home' && (
-              <HomeFourZoneView
-                profile={profile}
-                activities={activities}
-                ageBands={ageBands}
-                searchQuery={searchQuery}
-                contextFilter={contextFilter}
-                isCompact={isCompact}
-                onSelectAgeBand={handleSelectAgeBand}
-                onResetFilter={() => {
-                  setContextFilter('recommended');
-                  setSearchQuery('');
-                }}
-                onLaunchActivity={(id) => bridge?.launchActivity(id)}
-                onToggleFavorite={handleToggleFavorite}
-                onOpenWorld={(w) => bridge?.openWorld(w)}
-                onOpenLearn={(sub) => bridge?.openLearn(sub)}
-                onOpenCharts={() => switchToTab('charts')}
-                onQuickMath={() => bridge?.quickMath()}
-                onSurpriseMe={() => bridge?.surpriseMe()}
-                onPetBuddy={() => bridge?.petBuddy() ?? ''}
-                onFeedBuddy={() =>
-                  bridge?.feedBuddy() ?? { ok: false, message: 'Loading buddy...' }
-                }
-              />
-            )}
-
-            {!isLegacyActive && activeTab === 'charts' && (
-              <ChartsInsightsView
-                profile={profile}
-                onOpenProfileModal={openProfileModal}
-                onPracticeTopic={(key) => {
-                  if (key === 'en') bridge?.openWorld('english');
-                  else bridge?.launchActivity(`math-${key}`);
-                }}
-              />
-            )}
-
-            {!isLegacyActive && activeTab === 'settings' && (
-              <PwaSettingsView
-                pwaStatus={pwaStatus}
-                onTriggerInstall={triggerInstallPrompt}
-                onCheckAndHardRefresh={checkAndHardRefresh}
-                isDark={isDark}
-                onToggleTheme={() => setIsDark((d) => !d)}
-                transparencyPct={transparencyPct}
-                onChangeTransparency={setTransparencyPct}
-                profile={profile}
-                onStoreUpdated={syncFromBridge}
-              />
-            )}
-
-            <LegacyGamesHost visible={isLegacyActive} />
-          </main>
-        </DevicePreviewShell>
-      </div>
-
-      {/* MOBILE FLOATING BOTTOM GLASS CAPSULE (3 Tabs) */}
-      {!inGameplay && (
-        <div
-          className={`pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-0 right-0 z-40 flex items-center justify-center px-4 ${
-            isCompact ? '' : 'md:hidden'
-          }`}
-        >
-          <nav
-            aria-label="Mobile navigation"
-            className="liquid-glass-capsule pointer-events-auto flex items-center gap-1 rounded-full p-1.5"
-          >
-            <button
-              type="button"
-              onClick={() => switchToTab('home')}
-              className={`min-h-[48px] rounded-full px-4 text-xs font-extrabold transition ${
-                activeTab === 'home' && !isLegacyActive
-                  ? 'liquid-glass-active'
-                  : 'opacity-80 hover:opacity-100'
-              }`}
-            >
-              🏠 Home
+      {!fullscreen && <header className="ps-top">
+        <div className="ps-top-inner">
+          <button ref={homeFocus} type="button" className={showBack ? 'ps-control ps-home-button' : 'ps-brand'} onClick={() => switchToTab('home')} aria-label={showBack ? 'Back to Playroom' : 'PlaySpark Home'}>
+            <span aria-hidden="true">{showBack ? '🏠' : '✦'}</span>
+            <span>{showBack ? 'Home' : 'PlaySpark'}</span>
+          </button>
+          <div className="ps-top-actions">
+            {showPlayroom && profile.stars > 0 && <span className="ps-stars" aria-label={`${profile.stars} stars`}>⭐ {profile.stars}</span>}
+            <button type="button" className="ps-control" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
+              <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => switchToTab('charts')}
-              className={`min-h-[48px] rounded-full px-4 text-xs font-extrabold transition ${
-                activeTab === 'charts' && !isLegacyActive
-                  ? 'liquid-glass-active'
-                  : 'opacity-80 hover:opacity-100'
-              }`}
-            >
-              📊 Charts
-            </button>
-            <button
-              type="button"
-              onClick={() => switchToTab('settings')}
-              className={`min-h-[48px] rounded-full px-4 text-xs font-extrabold transition ${
-                activeTab === 'settings' && !isLegacyActive
-                  ? 'liquid-glass-active'
-                  : 'opacity-80 hover:opacity-100'
-              }`}
-            >
-              ⚙️ Settings
-            </button>
-          </nav>
+            {showPlayroom && room === 'home' && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
+              <span aria-hidden="true">⚙</span><span className="ps-grown-label">Grown-ups</span>
+            </button>}
+          </div>
         </div>
-      )}
+      </header>}
 
+      <main className={`ps-content ${isLegacyActive ? 'ps-legacy' : ''}`}>
+        {showPlayroom && <Playroom key={room} room={room} age={profile.ageBand} activities={activities}
+          onRoom={selectRoom} onStart={startStarter} onActivity={pickActivity} speak={speak} />}
+        {starter && <StarterGame key={starter} game={starter} speak={speak}
+          sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
+          onWin={() => { if (bridge) bridge.profileStore.save({ ...bridge.profileStore.profile, stars: bridge.profileStore.profile.stars + 1 }); syncFromBridge(); }} />}
+        {isLegacyActive && !fullscreen && legacyGame && <div className="ps-coach">
+          <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
+          <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
+          <button type="button" className="ps-control" aria-label="Hear how to play"
+            onClick={() => speak(gamePrompt(legacyGame))}><span aria-hidden="true">🔊</span></button>
+        </div>}
+        {legacyGame?.action === 'start-setup' && legacyView === 'play' && <button type="button"
+          className="ps-listen ps-game-options" onClick={() => bridge?.launchActivity(legacyGame.id)}>
+          ⚙ Game options
+        </button>}
+        {activeTab === 'settings' && !isLegacyActive && <section className="ps-adults">
+          <h1 className="ps-room-title">Grown-ups</h1>
+          <p>Choose an age, manage profiles, or see what your child has played.</p>
+          <div className="ps-adult-actions">
+            <button type="button" className="ps-listen" onClick={openProfileModal}>👤 Profile & age</button>
+            <button type="button" className="ps-listen" onClick={() => switchToTab('charts')}>⭐ Progress</button>
+            <button type="button" className="ps-listen" onClick={toggleVoice} aria-label="Read-aloud voice" aria-pressed={voiceOn}>🗣️ Voice {voiceOn ? 'on' : 'off'}</button>
+            <button type="button" className="ps-listen" onClick={() => bridge?.openLearn('math')}>📘 Math guides</button>
+            <button type="button" className="ps-listen" onClick={() => bridge?.openLearn('english')}>📕 Letter guides</button>
+          </div>
+          <PwaSettingsView pwaStatus={pwaStatus} onTriggerInstall={triggerInstallPrompt} onCheckAndHardRefresh={checkAndHardRefresh}
+            isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} transparencyPct={transparencyPct}
+            onChangeTransparency={setTransparencyPct} profile={profile} onStoreUpdated={syncFromBridge} />
+        </section>}
+        {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
+          onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
+        <LegacyGamesHost visible={isLegacyActive} />
+      </main>
+
+      <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>
+        {cameraChoice && selectedGuide && <MotionGameGuide activity={cameraChoice} guide={selectedGuide}
+          checking={checkingMotion} answer={grownupAnswer} error={grownupError}
+          onCheck={() => setCheckingMotion(true)}
+          onAnswer={(answer) => { setGrownupAnswer(answer); setGrownupError(false); }}
+          onListen={() => hearRules(selectedGuide)}
+          onPlayCamera={() => startMotion('camera')} onPlayTouch={() => startMotion('touch')} />}
+      </AdaptiveOverlay>
       {/* ADAPTIVE OVERLAY: KID NAME, AGE & AVATAR PICKER */}
       <AdaptiveOverlay
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
-        title="👋 Welcome! Kid Profile"
-        compact={isCompact}
+        title="Profile & age"
+
       >
         <div className="flex flex-col gap-4">
           <p className="text-xs opacity-75">
@@ -712,7 +510,7 @@ export default function App() {
             onClick={handleSaveProfile}
             className="min-h-[48px] w-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
           >
-            Let&apos;s Play! 🚀
+            Save profile
           </button>
         </div>
       </AdaptiveOverlay>
@@ -720,11 +518,22 @@ export default function App() {
       {/* ADAPTIVE OVERLAY: CONTEXTUAL HELP */}
       <AdaptiveOverlay
         open={Boolean(helpOverlay)}
-        onClose={() => setHelpOverlay(null)}
-        title={helpOverlay?.data.title ?? '❓ Quick Help'}
-        compact={isCompact}
+        onClose={closeHelp}
+        title={inGameRules ? 'Rules and controls' : helpOverlay?.data.title ?? '❓ Quick Help'}
+
       >
-        {helpOverlay && (
+        {inGameRules ? (
+          <div className="ps-motion-guide">
+            <MotionRules guide={inGameRules} />
+            <div className="ps-motion-actions">
+              <button type="button" className="ps-motion-primary" onClick={closeHelp}>Keep playing</button>
+              <button type="button" className="ps-listen" onClick={() => hearRules(inGameRules)}>Hear rules</button>
+              <button type="button" className="ps-listen" onClick={toggleSound} aria-label="Game sound" aria-pressed={!muted}>
+                {muted ? 'Sound off' : 'Sound on'}
+              </button>
+            </div>
+          </div>
+        ) : helpOverlay && (
           <div className="flex flex-col gap-4">
             <div
               className="text-sm leading-relaxed [&_li]:mb-2 [&_ul]:list-disc [&_ul]:pl-5"
@@ -752,6 +561,6 @@ export default function App() {
           </div>
         )}
       </AdaptiveOverlay>
-    </>
+    </div>
   );
 }

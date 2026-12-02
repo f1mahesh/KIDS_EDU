@@ -368,6 +368,7 @@
 
     async start(tier = 'all', speedKey = 'slow', clueMode = 'clue') {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.tier = normalizeTier(tier);
       this.speed = SPEED_PRESETS[speedKey] ? speedKey : 'slow';
@@ -400,10 +401,11 @@
 
       this.onStatus('📷 Starting AR Bubble Pop Camera...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this._loadNextSound(true);
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         this.timeLeft -= 1;
         this.onScore({
           score: this.score,
@@ -427,38 +429,47 @@
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.hasCamera = false;
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
+        app.stopMotionCamera(this);
         this.onStatus('🫧 Touch Pop Mode! Listen to the phonic sound & tap the matching letter bubble!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
         this.onStatus('🫧 Wave your hand or tap a floating letter bubble to POP the phonic sound!');
         this._initMediaPipeHands();
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('🫧 Touch Pop Mode (Camera off)! Listen & tap the matching letter bubble!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -476,11 +487,7 @@
         clearTimeout(this.nextRoundTimer);
         this.nextRoundTimer = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _getPoolForTier() {

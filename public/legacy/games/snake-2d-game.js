@@ -165,14 +165,12 @@
 
     async toggleARBackdrop() {
       this.showCamera = !this.showCamera;
+      this.cameraInput = this.showCamera;
       if (this.showCamera && !this.hasCamera && this.running) {
         await this._startCamera();
         if (this.hasCamera) this._initMediaPipeHands();
-      } else if (!this.showCamera && this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-        this.hasCamera = false;
-        this.video.srcObject = null;
+      } else if (!this.showCamera) {
+        app.stopMotionCamera(this);
         this.onStatus('🕹️ 2D Board Mode — Drag anywhere, tap arrows, or use Arrow Keys!');
       }
       return this.showCamera;
@@ -221,22 +219,25 @@
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
         this.hasCamera = false;
         this.showCamera = false;
         this.onStatus('🕹️ 2D Touch & Key Mode — Drag anywhere or use Arrow Keys!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
         this.onStatus('📷 AR Camera Overlay On — Point hand to steer in 2D!');
       } catch (_) {
+        if (this.motionCapture !== request) return;
         this.hasCamera = false;
         this.showCamera = false;
         this.onStatus('🕹️ 2D Touch Mode — Drag anywhere, tap D-Pad, or use Arrow Keys!');
@@ -250,6 +251,7 @@
       playMode = this.playMode
     ) {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.speed = SNAKE_SPEED_PRESETS[speedKey] ? speedKey : 'slow';
       this.skinKey = SNAKE_CREATURES[skinKey] ? skinKey : 'steam';
@@ -303,7 +305,7 @@
         this.video.setAttribute('playsinline', '');
         this.video.setAttribute('webkit-playsinline', '');
         await this._startCamera();
-        if (!this.running) return;
+        if (this.motionRound !== round) return;
         if (this.hasCamera) this._initMediaPipeHands();
       } else {
         const creature = SNAKE_CREATURES[this.skinKey] || SNAKE_CREATURES.steam;
@@ -313,7 +315,7 @@
       this._emitScore();
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         if (this.playMode === 'timed') {
           this.timeLeft -= 1;
           this._emitScore();
@@ -323,16 +325,22 @@
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -342,12 +350,7 @@
         clearInterval(this.timerId);
         this.timerId = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.hasCamera = false;
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _finishGame(reason = '🏁 Great Run!') {

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface AdaptiveOverlayProps {
   open: boolean;
@@ -15,20 +15,43 @@ export function AdaptiveOverlay({
   compact = false,
   children
 }: AdaptiveOverlayProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!open) return;
+    const focusBefore = document.activeElement;
+    panel.current?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
+      if (e.key !== 'Tab' || !panel.current) return;
+      const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+      )).filter((item) => item.getClientRects().length > 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === panel.current || document.activeElement === first)) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (focusBefore instanceof HTMLElement && focusBefore.isConnected) focusBefore.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center bg-black/40 backdrop-blur-sm ${
+      ref={panel}
+      tabIndex={-1}
+      className={`ps-dialog fixed inset-0 flex justify-center bg-black/40 backdrop-blur-sm ${
         compact ? 'items-end' : 'items-end md:items-center md:p-4'
       }`}
       onClick={onClose}

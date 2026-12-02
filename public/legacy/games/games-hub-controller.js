@@ -4,6 +4,7 @@
   'use strict';
 
   const { AudioEngine, $, launchConfetti, MagicMixerGame, NumberRunnerGame, RockBlasterGame, SnowClapGame, SquirrelBridgeGame, CarRacerGame, Snake3DGame, Snake2DGame, PicturePuzzleGame } = app;
+  const { BirdRallyGame } = app;
 
 class GamesHubController {
   constructor({ profileStore, showView, goBack, refreshHeader, stopMathTimer, closeArcadeSettings }) {
@@ -19,6 +20,7 @@ class GamesHubController {
     this.rockGame = null;
     this.runnerGame = null;
     this.racerGame = null;
+    this.birdGame = null;
     this.snakeGame = null;
     this.snake2dGame = null;
     this.magicMixer = new MagicMixerGame({
@@ -71,6 +73,7 @@ class GamesHubController {
     if (exceptView !== 'rock' && this.rockGame) this.rockGame.stop();
     if (exceptView !== 'runner' && this.runnerGame) this.runnerGame.stop();
     if (exceptView !== 'funRacer' && this.racerGame) this.racerGame.stop();
+    if (exceptView !== 'funBirds') this.birdGame?.stop();
     if (exceptView !== 'funSnake' && this.snakeGame) this.snakeGame.stop();
     if (exceptView !== 'funSnake2d' && this.snake2dGame) this.snake2dGame.stop();
     if (exceptView !== 'puzzle' && this.picturePuzzle) this.picturePuzzle.stop();
@@ -117,6 +120,7 @@ class GamesHubController {
     this._bindRockEvents();
     this._bindRunnerEvents();
     this._bindRacerEvents();
+    this._bindBirdEvents();
     this._bindSnakeEvents();
     this._bindSnake2dEvents();
     this._bindPuzzleEvents();
@@ -166,12 +170,13 @@ class GamesHubController {
     return this.snowGame;
   }
 
-  openSnow() {
+  openSnow(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('snow-finish-banner').classList.add('hidden');
     const game = this._initSnowGame();
+    game.cameraInput = input !== 'touch';
     $('snow-score').textContent = '0';
     $('snow-combo').textContent = 'x1';
     $('snow-timer').textContent = this.snowSpeed === 'slow' ? '90' : '60';
@@ -261,11 +266,12 @@ class GamesHubController {
     return this.squirrelGame;
   }
 
-  openSquirrel() {
+  openSquirrel(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     const game = this._initSquirrelGame();
+    game.cameraInput = input !== 'touch';
     $('sq-score').textContent = '0';
     $('sq-crossed').textContent = '0';
     $('sq-stars').textContent = '0';
@@ -365,12 +371,13 @@ class GamesHubController {
     return this.rockGame;
   }
 
-  openRock() {
+  openRock(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('rock-finish-banner').classList.add('hidden');
     const game = this._initRockGame();
+    game.cameraInput = input !== 'touch';
     $('rock-score').textContent = '0';
     $('rock-blasted').textContent = '0';
     $('rock-timer').textContent = this.rockSpeed === 'slow' ? '90' : '60';
@@ -463,12 +470,13 @@ class GamesHubController {
     return this.runnerGame;
   }
 
-  openRunner() {
+  openRunner(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('runner-finish-banner').classList.add('hidden');
     const game = this._initRunnerGame();
+    game.cameraInput = input !== 'touch';
     $('runner-score').textContent = '0';
     $('runner-streak').textContent = '0';
     $('runner-timer').textContent = this.runnerSpeed === 'slow' ? '90' : '60';
@@ -543,19 +551,61 @@ class GamesHubController {
     });
   }
 
-  // --- Turbo Hand Racer AR (Fun Games) ---
+  // --- Apex Hand Racer ---
   _initRacerGame() {
     if (this.racerGame) return this.racerGame;
-    this.racerGame = new CarRacerGame({
-      canvas: $('racer-canvas'),
-      onStatus: (msg) => {
-        $('racer-status').textContent = msg;
+    const cabinet = $('racer-cabinet');
+    const canvas = $('racer-canvas');
+    const preview = $('racer-preview');
+    const palms = preview.querySelectorAll('.racer-palm');
+    const handButton = $('btn-racer-hands');
+    const countdown = $('racer-countdown');
+    const pushHint = $('racer-push-hint');
+    const nitroButton = $('btn-racer-boost');
+    const timeLabel = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const game = new CarRacerGame({
+      canvas,
+      video: $('racer-video'),
+      onStatus: (state, message) => {
+        const active = state !== 'off' && state !== 'error';
+        handButton.setAttribute('aria-pressed', String(active));
+        handButton.textContent = active ? 'Turn off hand steering' : 'Enable hand steering';
+        $('racer-status').textContent = message;
+      },
+      onPhase: (phase) => {
+        cabinet.dataset.phase = phase;
+        $('racer-ready').classList.toggle('hidden', phase !== 'ready');
+        countdown.classList.toggle('hidden', phase !== 'countdown');
+        $('racer-finish-banner').classList.toggle('hidden', phase !== 'finish');
+        if (phase === 'countdown') canvas.focus({ preventScroll: true });
       },
       onScore: (info) => {
         $('racer-score').textContent = info.score;
         $('racer-mph').textContent = info.mph;
-        $('racer-timer').textContent = info.timeLeft;
+        $('racer-timer').textContent = timeLabel(info.timeLeft);
         $('racer-stars').textContent = info.stars;
+        $('racer-progress').value = info.progress;
+        $('racer-nitro').value = info.nitro;
+        cabinet.classList.toggle('racer-boosting', info.boosting);
+        nitroButton.disabled = !info.boostReady;
+        const pushState = game.hands.pushState;
+        const hint = pushState === 'return' ? 'Pull hands back to reset'
+          : info.boostReady && pushState === 'pushing' ? 'Keep pushing forward'
+          : info.boostReady && pushState === 'ready' ? 'Push both hands to boost'
+          : '';
+        if (pushHint.textContent !== hint) pushHint.textContent = hint;
+        pushHint.classList.toggle('hidden', !hint);
+        countdown.textContent = info.count;
+        $('racer-notice').textContent = info.notice;
+        preview.classList.toggle('hidden', !game.hands.visible || !game.hands.stream || game.hands.video.readyState < 2);
+        palms.forEach((dot, index) => {
+          const palm = game.hands.hands[index];
+          dot.classList.toggle('hidden', !palm);
+          if (palm) {
+            dot.style.left = `${palm.x * 100}%`;
+            dot.style.top = `${palm.y * 100}%`;
+          }
+        });
         if (info.collectedMaterial) {
           this.profileStore.awardTreasure(info.collectedMaterial, true);
           this.refreshHeader();
@@ -567,29 +617,36 @@ class GamesHubController {
         }
       },
       onFinish: (res) => {
-        AudioEngine.fanfare();
-        launchConfetti(40);
-        const msg = `🏁 Finish Line! ${res.score} pts • +${res.stars} ⭐`;
-        $('racer-status').textContent = msg;
-        $('racer-finish-text').textContent = msg;
-        $('racer-finish-banner').classList.remove('hidden');
+        if (res.completed) {
+          AudioEngine.fanfare();
+          launchConfetti(40);
+        }
+        $('racer-finish-title').textContent = res.completed ? 'Finish line' : 'Time’s up';
+        $('racer-finish-text').textContent = `${res.score} points · ${res.stars} stars · ${res.elapsed.toFixed(1)}s`;
+        $('btn-racer-play-again').focus({ preventScroll: true });
       }
     });
-    return this.racerGame;
+    this.racerGame = game;
+    return game;
   }
 
-  openRacer() {
+  openRacer(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
-    $('racer-finish-banner').classList.add('hidden');
     const game = this._initRacerGame();
-    $('racer-score').textContent = '0';
-    $('racer-mph').textContent = this.racerSpeed === 'slow' ? '45' : this.racerSpeed === 'medium' ? '75' : '105';
-    $('racer-timer').textContent = this.racerSpeed === 'slow' ? '90' : this.racerSpeed === 'medium' ? '75' : '60';
-    $('racer-stars').textContent = '0';
     this.showView('funRacer');
-    game.start(this.racerSpeed, this.racerCar, this.racerTrack);
+    game.stage(this.racerSpeed, this.racerCar, this.racerTrack);
+    $('racer-track-name').textContent = game.setTrack(this.racerTrack);
+    if (input === 'camera' && !game.hands.active) game.toggleCamera();
+    this.syncRacerSound();
+  }
+
+  syncRacerSound() {
+    const soundButton = $('btn-racer-sound');
+    const enabled = !AudioEngine.isMuted();
+    soundButton.setAttribute('aria-pressed', String(enabled));
+    soundButton.textContent = enabled ? 'Sound on' : 'Sound off';
   }
 
   _bindRacerEvents() {
@@ -601,63 +658,159 @@ class GamesHubController {
       this.closeArcadeSettings();
       this.goBack('funGames');
     });
-    const restart = () => {
+    const start = () => {
       AudioEngine.pop();
       this.closeArcadeSettings();
-      $('racer-finish-banner').classList.add('hidden');
-      if (this.racerGame) this.racerGame.start(this.racerSpeed, this.racerCar, this.racerTrack);
+      this.racerGame?.start();
     };
-    $('btn-racer-restart').addEventListener('click', restart);
-    $('btn-racer-play-again').addEventListener('click', restart);
-    $('btn-racer-cam').addEventListener('click', () => {
+    $('btn-racer-start').addEventListener('click', start);
+    $('btn-racer-restart').addEventListener('click', start);
+    $('btn-racer-play-again').addEventListener('click', start);
+    $('btn-racer-hands').addEventListener('click', () => this.racerGame?.toggleCamera());
+    $('btn-racer-sound').addEventListener('click', () => {
+      AudioEngine.toggleMute();
+      if (AudioEngine.isMuted()) {
+        AudioEngine.stopSpeech();
+      } else if (['countdown', 'race'].includes(this.racerGame?.phase)) {
+        this.racerGame.startEngine();
+      }
+      this.syncRacerSound();
+    });
+    $('btn-racer-cam').addEventListener('click', (event) => {
       if (!this.racerGame) return;
-      const on = this.racerGame.toggleCameraView();
-      $('btn-racer-cam').textContent = on ? '📷 Cam + Road' : '🛣️ Full Road';
+      const visible = this.racerGame.toggleCameraView();
+      event.currentTarget.setAttribute('aria-pressed', String(visible));
       AudioEngine.pop();
     });
-    $('btn-racer-boost').addEventListener('click', () => {
-      if (this.racerGame) this.racerGame.triggerBoost();
-    });
+    $('btn-racer-boost').addEventListener('click', () => this.racerGame?.triggerBoost());
 
-    const bindSteerHold = (btn, dir) => {
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (this.racerGame) this.racerGame.setManualSteer(dir);
+    for (const action of ['left', 'right', 'brake']) {
+      const button = $(`btn-racer-${action}`);
+      button.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        button.setPointerCapture(event.pointerId);
+        this.racerGame?.setControl(action, true);
       });
-      const stopSteer = () => {
-        if (this.racerGame) this.racerGame.setManualSteer(0);
-      };
-      btn.addEventListener('pointerup', stopSteer);
-      btn.addEventListener('pointercancel', stopSteer);
-      btn.addEventListener('pointerleave', stopSteer);
+      button.addEventListener('lostpointercapture', () => this.racerGame?.setControl(action, false));
+      for (const type of ['keydown', 'keyup']) {
+        button.addEventListener(type, (event) => {
+          if (event.key !== ' ' && event.key !== 'Enter') return;
+          event.preventDefault();
+          event.stopPropagation();
+          this.racerGame?.setControl(action, type === 'keydown');
+        });
+      }
+      button.addEventListener('blur', () => this.racerGame?.setControl(action, false));
+    }
+
+    const bindChoice = (name, choose) => {
+      const buttons = document.querySelectorAll(`[data-racer-${name}]`);
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        for (const choice of buttons) {
+          choice.classList.toggle('active', choice === button);
+          choice.setAttribute('aria-pressed', String(choice === button));
+        }
+        AudioEngine.pop();
+        choose(button.dataset[`racer${name[0].toUpperCase()}${name.slice(1)}`]);
+      }));
     };
-    bindSteerHold($('btn-racer-left'), -1);
-    bindSteerHold($('btn-racer-right'), 1);
+    bindChoice('speed', (speed) => {
+      this.racerSpeed = speed;
+      this.racerGame?.setSpeed(speed);
+    });
+    bindChoice('car', (car) => {
+      this.racerCar = car;
+      this.racerGame?.setCar(car);
+    });
+    bindChoice('track', (track) => {
+      this.racerTrack = track;
+      if (this.racerGame) $('racer-track-name').textContent = this.racerGame.setTrack(track);
+    });
+  }
 
-    document.querySelectorAll('[data-racer-speed]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.racerSpeed = btn.dataset.racerSpeed;
-        document.querySelectorAll('[data-racer-speed]').forEach((b) => b.classList.toggle('active', b === btn));
-        AudioEngine.pop();
-        if (this.racerGame) this.racerGame.setSpeed(this.racerSpeed);
-      });
+  openBirds(input) {
+    AudioEngine.pop();
+    this.stopMathTimer();
+    this.closeArcadeSettings();
+    this.showView('funBirds');
+    this._initBirdGame().open(input === 'camera');
+  }
+
+  _initBirdGame() {
+    if (this.birdGame) return this.birdGame;
+    const stage = $('birds-cabinet');
+    const video = $('birds-video');
+    const progress = $('birds-progress');
+    this.birdGame = new BirdRallyGame({
+      canvas: $('birds-canvas'),
+      video,
+      onPhase: (phase) => {
+        stage.dataset.phase = phase;
+        $('birds-ready').classList.toggle('hidden', phase !== 'ready');
+        $('birds-finish').classList.toggle('hidden', phase !== 'finish');
+        if (phase === 'finish') $('btn-birds-replay').focus({ preventScroll: true });
+      },
+      onStatus: (message) => {
+        $('birds-status').textContent = message;
+        video.classList.toggle('hidden', !video.srcObject);
+      },
+      onScore: (info) => {
+        stage.style.setProperty('--bird-mark', info.target.body);
+        $('birds-target-icon').textContent = info.target.glyph;
+        $('birds-target-name').textContent = info.target.name;
+        $('birds-wave').textContent = info.waves ? `Flock ${info.wave} of ${info.waves}` : `Flock ${info.wave}`;
+        $('birds-progress-text').textContent = `${info.matched} of ${info.goal}`;
+        progress.max = info.goal;
+        progress.value = info.matched;
+        $('birds-score').textContent = info.score;
+        $('birds-streak').textContent = info.streak;
+        $('birds-time').textContent = info.seconds === null
+          ? '∞'
+          : `${Math.floor(info.seconds / 60)}:${String(info.seconds % 60).padStart(2, '0')}`;
+      },
+      onNotice: (notice) => {
+        $('birds-notice').textContent = notice;
+      },
+      onFinish: ({ completed, stars, hits, score, bestStreak }) => {
+        $('birds-result-title').textContent = completed ? 'All flocks matched!' : 'Time’s up';
+        const reward = stars ? ` · ${stars} ${stars === 1 ? 'star' : 'stars'} earned` : '';
+        $('birds-result').textContent = `${hits} matched · ${score} points · Best streak ${bestStreak}${reward}`;
+        if (stars) {
+          this.profileStore.profile.stars += stars;
+          this.profileStore.save();
+          this.refreshHeader();
+        }
+        if (completed) {
+          AudioEngine.fanfare();
+          if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) launchConfetti(34);
+        }
+      }
     });
-    document.querySelectorAll('[data-racer-car]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.racerCar = btn.dataset.racerCar;
-        document.querySelectorAll('[data-racer-car]').forEach((b) => b.classList.toggle('active', b === btn));
-        AudioEngine.pop();
-        if (this.racerGame) this.racerGame.setCar(this.racerCar);
-      });
+    return this.birdGame;
+  }
+
+  _bindBirdEvents() {
+    document.querySelectorAll('[data-action="open-fun-birds"]').forEach((el) => {
+      el.addEventListener('click', () => this.openBirds());
     });
-    document.querySelectorAll('[data-racer-track]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.racerTrack = btn.dataset.racerTrack;
-        document.querySelectorAll('[data-racer-track]').forEach((b) => b.classList.toggle('active', b === btn));
-        AudioEngine.pop();
-        if (this.racerGame) this.racerGame.setTrack(this.racerTrack);
+    $('btn-birds-back').addEventListener('click', () => this.goBack('funGames'));
+    for (const id of ['btn-birds-start', 'btn-birds-replay', 'btn-birds-restart']) {
+      $(id).addEventListener('click', () => {
+        this.closeArcadeSettings();
+        this.birdGame?.startRound();
       });
-    });
+    }
+    const modes = document.querySelectorAll('[data-birds-mode]');
+    for (const button of modes) {
+      button.addEventListener('click', () => {
+        this.birdGame?.setMode(button.dataset.birdsMode);
+        for (const choice of modes) {
+          choice.classList.toggle('active', choice === button);
+          choice.setAttribute('aria-pressed', String(choice === button));
+        }
+        AudioEngine.pop();
+      });
+    }
   }
 
   _handleSnakeScore(prefix, info) {
@@ -715,12 +868,13 @@ class GamesHubController {
     return this.snakeGame;
   }
 
-  openSnake() {
+  openSnake(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('snake-finish-banner').classList.add('hidden');
     const game = this._initSnakeGame();
+    game.cameraInput = input !== 'touch';
     $('snake-score').textContent = '0';
     $('snake-length').textContent = '7';
     $('snake-combo').textContent = 'x1';
@@ -835,12 +989,14 @@ class GamesHubController {
     return this.snake2dGame;
   }
 
-  openSnake2d() {
+  openSnake2d(input) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     $('snake2d-finish-banner').classList.add('hidden');
     const game = this._initSnake2dGame();
+    game.cameraInput = input !== 'touch';
+    if (input) game.showCamera = input === 'camera';
     $('snake2d-score').textContent = '0';
     $('snake2d-length').textContent = '7';
     $('snake2d-combo').textContent = 'x1';
@@ -852,6 +1008,7 @@ class GamesHubController {
       $('snake2d-mode-icon').textContent = '🏆';
       $('snake2d-mode-stat').textContent = this.profileStore.profile.snakeBest || 0;
     }
+    $('btn-snake2d-ar').textContent = game.showCamera ? '📷 AR Cam On' : '📷 AR Cam Off';
     this.showView('funSnake2d');
     game.start(this.snake2dSpeed, this.snake2dSkin, this.snake2dWorld, this.snake2dMode);
   }
@@ -938,13 +1095,18 @@ class GamesHubController {
   }
 
   // --- Picture Puzzle ---
-  openPuzzle(fromView = 'funGames') {
+  openPuzzle(fromView = 'funGames', quick = false) {
     AudioEngine.pop();
     this.stopMathTimer();
     this.closeArcadeSettings();
     this.puzzleReturnView = fromView || 'funGames';
     this.showView('puzzle');
     this.picturePuzzle.open();
+    if (quick) {
+      this.picturePuzzle.setDifficulty('easy');
+      this.picturePuzzle.setMode('jigsaw');
+      this.picturePuzzle.startPuzzlePlay();
+    }
   }
 
   _bindPuzzleEvents() {

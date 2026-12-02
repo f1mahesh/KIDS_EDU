@@ -127,6 +127,7 @@ export interface KidAppBridge {
     giggle: () => void;
     chomp: () => void;
     speak: (text: string, mood?: string) => void;
+    stopSpeech: () => void;
     toggleMute: () => boolean;
     toggleVoice: () => boolean;
     isMuted: () => boolean;
@@ -160,8 +161,9 @@ export interface KidAppBridge {
       resetCurrent: () => KidProfile;
       replaceStore: (nextStore: ProfilesStoreData) => KidProfile;
     };
+    goHome: () => void;
     showView: (name: string) => void;
-    launchActivity: (activityId: string) => void;
+    launchActivity: (activityId: string, quick?: boolean, input?: 'camera' | 'touch') => void;
     openLearn: (subject: 'math' | 'english') => void;
     openWorld: (world: 'math' | 'english' | 'funGames') => void;
     quickMath: () => void;

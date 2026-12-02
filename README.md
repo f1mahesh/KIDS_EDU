@@ -2,7 +2,18 @@
 
 An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for kids featuring **Math** (3D blocks & Times Tables), **English** (K–5 Phonics & Air-Trace writing), **Learning Guides**, and **AR Camera Motion Games**.
 
-## Features
+## Playroom (ages 4 and up)
+
+- The home screen starts with four picture tiles: Count Apples, Match Letters, Match Pictures, and Story Time. No profile form is required before play.
+- Starter games use five untimed turns with large touch targets, visual cues, and a replayable read-aloud prompt. If a device has no speech voice or sound is turned off, the same questions can be played using pictures, letters, and numbers.
+- More Games keeps the original games in picture-based categories. In the default ages 4–6 profile, Add/Take Away Blocks, Build a Word, and Jigsaw skip setup and start with beginner defaults. Age settings, learning guides, and progress live under Grown-ups.
+- The Move & Play category asks for grown-up help before launching a camera or microphone game from the Playroom. The math check is a nudge, not an account or security control. The device still handles media permissions.
+
+### Phone checks
+
+On a fresh visit, try opening each home tile without creating a profile, completing a starter round, muting sound, and returning via the house button. In More Games, try a beginner 2×2 puzzle and verify that declining the grown-up prompt does not request camera or microphone access. To test live story speech and media capture, use a real device on HTTPS.
+
+## Original game collection
 - **Interactive 3D Math Blocks**: Drag to rotate 3D cubes on touch or mouse; tap **Animate** to watch addition groups merge, subtraction cubes lift away, or multiplication grids form row-by-row.
 - **Adventure Quests**: Starter, Explorer, and Master levels for `+`, `−`, `×`, or Mixed mode, with either 4-choice buttons or a Number Pad.
 - **Times Tables Playground (1–12)**: CSS 3D flip flashcards paired with a live 3D cube array explorer and a per-table quiz.

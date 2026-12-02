@@ -1,0 +1,239 @@
+/* Apex Hand Racer interface */
+#racer-cabinet {
+  --race-ink: #0b1119;
+  --race-paper: #f5f8ff;
+  --race-cyan: #a2f5f7;
+  --race-amber: #ffc168;
+  --race-edge: #d3ebff55;
+  --racer-glass-alpha: var(--motion-glass-alpha, 0.45);
+  --racer-glass-fill: linear-gradient(152deg, #d8f5ff32 0%, #a5c5ff0b 37%, #0b162d22 64%, #b1f4ff19 100%),
+    rgb(8 16 29 / var(--racer-glass-alpha));
+  --racer-glass-shadow: inset 0 1px 0 #f0fbff60, inset 0 -1px 0 #adc5ff29, 0 8px 26px #050a1752;
+  color: var(--race-paper);
+  background: #192634;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+#racer-canvas { touch-action: none; }
+
+.racer-top,
+.racer-telemetry,
+.racer-camera,
+.racer-controls,
+.racer-countdown,
+.racer-notice,
+.racer-card {
+  position: absolute;
+  z-index: 2;
+}
+
+.racer-top {
+  z-index: 8;
+  inset: max(14px, env(safe-area-inset-top)) clamp(12px, 3vw, 48px) auto;
+  display: grid;
+  grid-template-columns: 1fr minmax(100px, 310px) 1fr;
+  align-items: start;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.racer-top > * { pointer-events: auto; }
+#btn-racer-back { justify-self: start; }
+#btn-racer-settings { justify-self: end; padding-inline: 12px; font-size: 1.2rem; }
+
+.racer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--race-edge);
+  border-radius: 13px;
+  background: #152139;
+  color: var(--race-paper);
+  font: 750 0.82rem/1.1 Inter, system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.racer-button:hover, .racer-button:active { border-color: #d9f4ffa0; filter: brightness(1.12); }
+.racer-button:focus-visible { outline: 3px solid var(--race-cyan); outline-offset: 3px; }
+.racer-route, .racer-speed, .racer-stats, .racer-camera-control, .racer-nitro, .racer-card, .racer-button {
+  border: 1px solid var(--race-edge);
+  background: var(--racer-glass-fill);
+  box-shadow: var(--racer-glass-shadow);
+  text-shadow: 0 1px 3px #030911, 0 0 10px #091522;
+}
+.racer-route, .racer-speed, .racer-stats, .racer-camera-control, .racer-nitro, .racer-card, .racer-top > .racer-button,
+.racer-control-group > .racer-button {
+  -webkit-backdrop-filter: blur(15px) saturate(1.45);
+  backdrop-filter: blur(15px) saturate(1.45);
+}
+.racer-route, .racer-speed, .racer-stats, .racer-camera-control, .racer-nitro {
+  border-radius: 14px;
+}
+.racer-route { padding: 8px 12px; text-align: center; line-height: 1.05; }
+.racer-route strong { font-size: clamp(0.69rem, 2.5vw, 0.9rem); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.racer-route progress, .racer-nitro meter {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff29;
+  appearance: none;
+}
+.racer-route progress::-webkit-progress-bar, .racer-nitro meter::-webkit-meter-bar { background: #07101c76; border: 0; border-radius: 10px; }
+.racer-route progress::-moz-progress-bar { background: var(--race-amber); border-radius: 10px; }
+.racer-route progress::-webkit-progress-value { background: var(--race-amber); border-radius: 10px; }
+.racer-nitro meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #5b9cf8, var(--race-cyan)); border-radius: 10px; }
+.racer-nitro meter::-moz-meter-bar { background: linear-gradient(90deg, #5b9cf8, var(--race-cyan)); border-radius: 10px; }
+
+.racer-telemetry {
+  top: calc(max(14px, env(safe-area-inset-top)) + 59px);
+  left: clamp(12px, 3vw, 48px);
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  pointer-events: none;
+}
+.racer-speed { display: flex; gap: 6px; align-items: baseline; padding: 5px 13px; }
+.racer-speed strong { font-size: clamp(1.6rem, 5vw, 2.9rem); line-height: 1; font-style: italic; font-variant-numeric: tabular-nums; }
+.racer-speed span, .racer-stats dt, .racer-nitro span { color: #bfccd7; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; }
+.racer-stats { display: flex; padding: 6px 12px; gap: clamp(10px, 2vw, 22px); align-items: center; margin: 0; }
+.racer-stats dd { margin: 2px 0 0; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+
+.racer-card {
+  top: 34%;
+  left: clamp(18px, 7vw, 132px);
+  width: min(358px, 46vw);
+  padding: clamp(16px, 3vw, 34px);
+  border-radius: clamp(18px, 3vw, 32px);
+  background: radial-gradient(ellipse at top left, #99dbff3b, transparent 55%), var(--racer-glass-fill);
+}
+.racer-card h1, .racer-card h2 {
+  margin: 0;
+  color: var(--race-paper);
+  font-size: clamp(2.1rem, 5.3vw, 4.25rem);
+  line-height: 0.88;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.055em;
+}
+.racer-card p { margin: 13px 0 17px; font-size: clamp(0.81rem, 1.7vw, 0.98rem); line-height: 1.45; color: #dde4eb; }
+.racer-primary, .racer-button.racer-primary:hover {
+  background: linear-gradient(145deg, #f8fbff, #bcd7f4 75%, #9cb9dd);
+  color: var(--race-ink);
+  border-color: #fff9;
+  text-shadow: none;
+}
+.racer-primary:hover { filter: brightness(1.12); }
+.racer-primary { gap: 18px; font-size: 0.9rem; }
+
+.racer-camera {
+  right: clamp(12px, 3vw, 48px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  width: min(185px, 45vw);
+}
+.racer-camera-control { padding: 4px; width: 100%; text-align: center; }
+.racer-camera-control button { width: 100%; min-height: 38px; }
+.racer-camera-control button[aria-pressed="true"] { border-color: #8ef5ec70; color: var(--race-cyan); }
+#racer-status { line-height: 1.25; font-size: 0.71rem; margin: 4px 3px 1px; color: #dce6f0; }
+.racer-push-hint { margin: 4px 2px 0; color: var(--race-cyan); font-size: 0.72rem; font-weight: 800; line-height: 1.25; }
+.racer-preview {
+  position: relative;
+  width: min(150px, 100%);
+  border: 1px solid var(--race-edge);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--race-ink);
+}
+.racer-preview video { width: 100%; height: auto; display: block; transform: scaleX(-1); }
+.racer-palm { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%); border: 2px solid var(--race-ink); background: var(--race-cyan); border-radius: 50%; }
+
+.racer-controls {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: clamp(12px, 3vw, 48px);
+  right: clamp(12px, 3vw, 48px);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.racer-controls .racer-button { pointer-events: auto; min-height: 48px; min-width: 46px; touch-action: none; }
+.racer-control-group { display: flex; gap: 5px; }
+.racer-control-group:first-child button { font-size: 1.2rem; }
+.racer-nitro { width: min(170px, 22vw); padding: 6px 10px 10px; text-align: center; line-height: 1; }
+.racer-boost { border-color: #8ef5ec99; color: var(--race-cyan); }
+.racer-boost:disabled { color: #ced9eb; cursor: default; filter: none; }
+.racer-boosting .racer-nitro, .racer-boosting .racer-speed {
+  border-color: #a2f5f7;
+  box-shadow: var(--racer-glass-shadow), 0 0 24px #73eaff5f;
+}
+.racer-boosting .racer-speed strong, .racer-boosting .racer-notice { color: var(--race-cyan); }
+.racer-countdown, .racer-notice {
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--race-amber);
+  text-align: center;
+  text-shadow: 0 3px 1px #12151c, 0 6px 18px #111820;
+  font-weight: 900;
+  font-style: italic;
+}
+.racer-countdown { top: 37%; font-size: clamp(4rem, 13vw, 8rem); line-height: 1; }
+.racer-notice { top: 49%; font-size: clamp(1.05rem, 3vw, 1.7rem); white-space: nowrap; text-transform: uppercase; }
+.racer-finish h2 { font-size: clamp(2rem, 5vw, 3.6rem); }
+#racer-cabinet[data-phase="ready"] .racer-telemetry,
+#racer-cabinet[data-phase="ready"] .racer-controls,
+#racer-cabinet[data-phase="finish"] .racer-controls,
+#racer-cabinet[data-phase="finish"] .racer-notice { display: none; }
+#racer-cabinet[data-phase="ready"] .racer-camera { bottom: max(14px, env(safe-area-inset-bottom)); }
+
+#racer-settings-panel {
+  width: min(380px, 100%);
+  max-height: min(640px, calc(100dvh - 73px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px;
+  border-color: var(--race-edge);
+  background: linear-gradient(160deg, #b4ddff31, #7394c00c 66%, #aad6ff21),
+    rgb(9 17 31 / max(0.70, var(--racer-glass-alpha)));
+  box-shadow: var(--racer-glass-shadow);
+  -webkit-backdrop-filter: blur(25px) saturate(1.45);
+  backdrop-filter: blur(25px) saturate(1.45);
+}
+#racer-settings-panel .arcade-settings-head { color: var(--race-paper); }
+#racer-settings-panel .magic-pill.active { background: #d3e8ff; color: var(--race-ink); border-color: #eff7ff; }
+.racer-glass-setting {
+  padding: 9px 12px;
+  border: 1px solid var(--race-edge);
+  border-radius: 12px;
+  background: var(--racer-glass-fill);
+  font-size: 0.79rem;
+  font-weight: 750;
+}
+.racer-glass-setting > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.racer-glass-setting output { color: var(--race-cyan); font-variant-numeric: tabular-nums; }
+.racer-glass-setting input { display: block; width: 100%; min-height: 28px; margin: 2px 0 0; accent-color: var(--race-cyan); cursor: pointer; }
+
+@media (max-width: 600px) {
+  .racer-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .racer-card { top: 19%; left: 12px; width: min(330px, calc(100% - 24px)); padding: 16px; }
+  .racer-card h1 br { display: none; }
+  .racer-camera { width: min(153px, 44vw); }
+  .racer-preview { width: min(98px, 100%); }
+  .racer-controls .racer-button { padding-inline: 8px; min-width: 43px; }
+  .racer-stats dt { letter-spacing: 0.07em; }
+}
+@media (max-height: 470px) and (min-width: 601px) {
+  .racer-card { top: 22%; }
+  .racer-card h1 { font-size: 2.35rem; }
+  .racer-preview { width: min(115px, 100%); }
+}

@@ -5,9 +5,9 @@
   const { AudioEngine, TREASURE_BY_ID, drawTreasureCanvasItem } = app;
 
 const ROCK_SPEED_PRESETS = {
-    slow:   { label: '🐢 Slow (Ages 4–6)',   fallSpeed: 0.90, duration: 90, hardThreshold: 16, maxRocks: 3 },
-    medium: { label: '🚀 Medium (Ages 6–8)', fallSpeed: 1.45, duration: 60, hardThreshold: 22, maxRocks: 4 },
-    fast:   { label: '⚡ Fast (Ages 8–10)',  fallSpeed: 2.15, duration: 60, hardThreshold: 28, maxRocks: 5 }
+    slow:   { label: '🐢 Slow (Ages 4–6)',   fallSpeed: 0.90, duration: 90, swipeThreshold: 12, maxRocks: 3 },
+    medium: { label: '🚀 Medium (Ages 6–8)', fallSpeed: 1.45, duration: 60, swipeThreshold: 16, maxRocks: 4 },
+    fast:   { label: '⚡ Fast (Ages 8–10)',  fallSpeed: 2.15, duration: 60, swipeThreshold: 20, maxRocks: 5 }
   };
 
   const TARGET_VARIETIES = [
@@ -165,7 +165,7 @@ const ROCK_SPEED_PRESETS = {
     setSpeed(speedKey) {
       this.speed = ROCK_SPEED_PRESETS[speedKey] ? speedKey : 'slow';
       const preset = ROCK_SPEED_PRESETS[this.speed];
-      this.onStatus(`🥊 ${preset.label} — Punch & Kick HARD to blast one target at a time!`);
+      this.onStatus(`🥊 ${preset.label} — Swipe or tap one target at a time.`);
     }
 
     setPack(packKey) {
@@ -181,11 +181,12 @@ const ROCK_SPEED_PRESETS = {
         snow: '❄️ Snow & Flakes',
         fruits: '🍉 Juicy Fruits'
       };
-      this.onStatus(`Pack: ${labels[this.pack]} — Punch & Kick HARD, skip negative numbers!`);
+      this.onStatus(`Pack: ${labels[this.pack]} — Swipe or tap targets. Skip negative numbers.`);
     }
 
     async start(speedKey = this.speed, packKey = this.pack) {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.speed = ROCK_SPEED_PRESETS[speedKey] ? speedKey : 'slow';
       this.pack = Object.prototype.hasOwnProperty.call(PACK_TYPES, packKey) ? packKey : 'mix';
@@ -204,12 +205,13 @@ const ROCK_SPEED_PRESETS = {
       this.video.setAttribute('playsinline', '');
       this.video.setAttribute('webkit-playsinline', '');
 
-      this.onStatus('📷 Starting Punch & Kick Camera...');
+      this.onStatus('📷 Starting Hand Swipe Camera...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this._ensureRocks();
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         this.timeLeft -= 1;
         this.onScore({
           score: this.score,
@@ -222,37 +224,46 @@ const ROCK_SPEED_PRESETS = {
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.hasCamera = false;
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
+        app.stopMotionCamera(this);
         this.onStatus('💥 Touch Smash Mode! Tap Rocks, Lava, Snow & Christmas Balls for points!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
-        this.onStatus('🥊 PUNCH upper & 🦶 KICK lower targets HARD — 1 fist blasts 1 target!');
+        this.onStatus('✋ Make a quick, small hand swipe at a target, or tap it.');
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('💥 Touch Smash Mode (Camera off)! Tap targets to BLAST them!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -262,11 +273,7 @@ const ROCK_SPEED_PRESETS = {
         clearInterval(this.timerId);
         this.timerId = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _makePolygon(r, sides = 9, variance = 0.24) {
@@ -440,17 +447,17 @@ const ROCK_SPEED_PRESETS = {
               Math.abs(data[idx] - this.prevFrame[idx]) +
               Math.abs(data[idx + 1] - this.prevFrame[idx + 1]) +
               Math.abs(data[idx + 2] - this.prevFrame[idx + 2]);
-            if (diff > 95) hardPixels += 2;
-            else if (diff > 55) softPixels += 1;
+            if (diff > 78) hardPixels += 2;
+            else if (diff > 46) softPixels += 1;
           }
         }
 
         const impactEnergy = hardPixels + softPixels * 0.35;
-        if (impactEnergy >= preset.hardThreshold && impactEnergy > bestEnergy) {
+        if (impactEnergy >= preset.swipeThreshold && impactEnergy > bestEnergy) {
           bestEnergy = impactEnergy;
           bestIdx = i;
-        } else if (impactEnergy >= preset.hardThreshold * 0.5) {
-          rk.wobble = 6; // Too gentle — hit harder!
+        } else if (impactEnergy >= preset.swipeThreshold * 0.5) {
+          rk.wobble = 6;
         }
       }
 
@@ -778,14 +785,14 @@ const ROCK_SPEED_PRESETS = {
       ctx.fillText(String(rk.points), 0, -2);
 
       // Dynamic Punch / Kick / Skip tag pill
-      const inKickZone = rk.y >= this.canvas.height * 0.64;
-      ctx.fillStyle = rk.isHazard ? '#dc2626' : inKickZone ? '#ec4899' : '#f97316';
+      const lower = rk.y >= this.canvas.height * 0.64;
+      ctx.fillStyle = rk.isHazard ? '#dc2626' : lower ? '#ec4899' : '#f97316';
       ctx.beginPath();
       ctx.roundRect(-30, rk.r - 12, 60, 19, 9);
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.font = '900 10.5px system-ui, sans-serif';
-      ctx.fillText(rk.isHazard ? '🚫 SKIP!' : inKickZone ? '🦶 KICK' : '🥊 PUNCH', 0, rk.r - 2);
+      ctx.fillText(rk.isHazard ? '🚫 SKIP!' : lower ? '✋ SWIPE' : '✋ SWIPE', 0, rk.r - 2);
 
       ctx.restore();
     }
@@ -887,8 +894,8 @@ const ROCK_SPEED_PRESETS = {
       ctx.stroke();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.font = '800 11px system-ui, sans-serif';
-      ctx.fillText('🥊 PUNCH ZONE', 14, h * 0.64 - 8);
-      ctx.fillText('🦶 KICK ZONE', 14, h * 0.64 + 16);
+      ctx.fillText('HIGH TARGETS', 14, h * 0.64 - 8);
+      ctx.fillText('LOW TARGETS', 14, h * 0.64 + 16);
       ctx.restore();
 
       for (const rk of this.rocks) {

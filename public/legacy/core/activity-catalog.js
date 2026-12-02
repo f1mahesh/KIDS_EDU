@@ -66,13 +66,13 @@
     {
       id: 'en-blaster',
       title: 'Letter Blaster',
-      shortDesc: 'Smash letters in spelling order',
+      shortDesc: 'Swipe or tap letters in spelling order',
       emoji: '🥊',
       category: 'english',
       group: 'action',
       style: 'ar',
       ages: ['6-8', '8-10'],
-      badge: 'Punch AR',
+      badge: 'Hand Swipe AR',
       cardClass: 'mode-en-blaster',
       action: 'open-en-blaster'
     },
@@ -201,13 +201,13 @@
     {
       id: 'math-rock',
       title: 'Rock Blaster AR',
-      shortDesc: 'Punch targets & collect gems',
+      shortDesc: 'Swipe or tap targets and collect gems',
       emoji: '🥊',
       category: 'math',
       group: 'ar',
       style: 'ar',
       ages: ['4-6', '6-8', '8-10'],
-      badge: 'Punch AR',
+      badge: 'Hand Swipe AR',
       cardClass: 'mode-rock',
       action: 'open-rock'
     },
@@ -241,8 +241,8 @@
     },
     {
       id: 'fun-racer',
-      title: 'Turbo Hand Racer',
-      shortDesc: 'Steer with hands & grab gems',
+      title: 'Apex Hand Racer',
+      shortDesc: 'Tilt your hands to steer and race to the finish',
       emoji: '🏎️',
       category: 'fun',
       group: 'play',
@@ -251,6 +251,19 @@
       badge: 'Hand Steer',
       cardClass: 'mode-racer',
       action: 'open-fun-racer'
+    },
+    {
+      id: 'fun-birds',
+      title: 'Bird Bubble Rally',
+      shortDesc: 'Aim and pinch to send bubbles to the matching flock',
+      emoji: '🐦',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Hand Gesture',
+      cardClass: 'mode-bird-rally',
+      action: 'open-fun-birds'
     },
     {
       id: 'fun-snake',

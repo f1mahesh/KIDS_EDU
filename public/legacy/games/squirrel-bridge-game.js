@@ -189,6 +189,7 @@ const SQ_SPEED_PRESETS = {
 
     async start(op = 'add', speedKey = this.speed) {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.op = op;
       this.speed = SQ_SPEED_PRESETS[speedKey] ? speedKey : 'slow';
@@ -204,52 +205,59 @@ const SQ_SPEED_PRESETS = {
 
       this.onStatus('📷 Starting Park Camera...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this.nextRound();
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.hasCamera = false;
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
+        app.stopMotionCamera(this);
         this.onStatus('🌴 No camera found — tap Point A & Point B (or Connect Bridge) so Squirrel crosses!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
         this.onStatus('🙌 Stretch BOTH arms wide across the park! Squirrel will walk right over your real hands & shoulders!');
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('🌴 Camera off — tap Point A & Point B (or Connect Bridge) to help Squirrel cross!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     nextRound() {
+      this.roundAdvanceAt = null;
       const w = this.canvas.width;
       const h = this.canvas.height;
       this.pointA.connected = false;
@@ -376,8 +384,9 @@ const SQ_SPEED_PRESETS = {
 
       // Native browser FaceDetector boost if available (runs every ~10 frames)
       if (this.faceDetector && this.tick % 10 === 0) {
+        const round = this.motionRound;
         this.faceDetector.detect(this.motionCanvas).then((faces) => {
-          if (faces && faces.length > 0) {
+          if (this.motionRound === round && !app.isMotionPaused(this) && faces?.length) {
             const f = faces[0].boundingBox;
             this.nativeFaceAt = this.tick;
             this.faceCenter = {
@@ -578,6 +587,7 @@ const SQ_SPEED_PRESETS = {
     }
 
     _update() {
+      if (this.roundAdvanceAt !== null && performance.now() >= this.roundAdvanceAt) this.nextRound();
       this.tick += 1;
       if (this.roundGrace > 0) this.roundGrace -= 1;
       const w = this.canvas.width;
@@ -664,9 +674,7 @@ const SQ_SPEED_PRESETS = {
             bridgeBuilt: true,
             completedRound: true
           });
-          setTimeout(() => {
-            if (this.running) this.nextRound();
-          }, 1350);
+          this.roundAdvanceAt = performance.now() + 1350;
         }
       }
 

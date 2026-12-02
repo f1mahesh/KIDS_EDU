@@ -74,6 +74,7 @@
       enBuilder: $('view-en-builder'),
       funGames: $('view-fun-games'),
       funRacer: $('view-fun-racer'),
+      funBirds: $('view-fun-birds'),
       funSnake: $('view-fun-snake'),
       funSnake2d: $('view-fun-snake-2d'),
       puzzle: $('view-puzzle')
@@ -202,9 +203,23 @@
       showView
     });
 
-    function launchActivity(activityId) {
+    function requestMotionGuide(activity) {
+      if (!activity || (activity.style !== 'ar' && !['en-trace', 'fun-snake-2d'].includes(activity.id))) return false;
+      const hasGuide = !window.dispatchEvent(new CustomEvent('kidapp:motion-guide', {
+        detail: activity, cancelable: true
+      }));
+      return hasGuide;
+    }
+
+    document.addEventListener('click', (event) => {
+      const card = event.target.closest?.('[data-action][data-activity-id]');
+      if (!card || event.target.closest?.('[data-fav-id]')) return;
+      if (requestMotionGuide(ACTIVITY_BY_ID[card.dataset.activityId])) event.stopImmediatePropagation();
+    }, true);
+
+    function launchActivity(activityId, quick = false, input) {
       const act = ACTIVITY_BY_ID[activityId];
-      if (!act) return;
+      if (!act || (!input && requestMotionGuide(act))) return;
       profileStore.recordRecent(activityId);
       emitStateChange();
       const ageMeta =
@@ -212,25 +227,30 @@
 
       switch (act.action) {
         case 'open-en-trace':
-          englishHub.openTrace();
+          englishHub.openTrace(input);
           break;
         case 'open-en-builder':
-          englishHub.openBuilder();
+          englishHub.openBuilder(quick);
           break;
         case 'open-en-pop':
-          englishHub.openPop();
+          englishHub.openPop(input);
           break;
         case 'open-en-clap':
-          englishHub.openClap();
+          englishHub.openClap(input);
           break;
         case 'open-en-blaster':
-          englishHub.openBlaster();
+          englishHub.openBlaster(input);
           break;
         case 'open-en-runner':
-          englishHub.openRunner();
+          englishHub.openRunner(input);
           break;
         case 'start-setup':
-          mathQuest.openSetup(act.op || 'add');
+          if (quick) {
+            if ($('opt-keypad')) $('opt-keypad').checked = false;
+            mathQuest.startQuest(ageMeta.mathLevel, act.op || 'add', false);
+          } else {
+            mathQuest.openSetup(act.op || 'add');
+          }
           break;
         case 'open-tables':
           timesTables.open(2);
@@ -242,30 +262,34 @@
           mathQuest.startArcade();
           break;
         case 'open-runner':
-          gamesHub.openRunner();
+          gamesHub.openRunner(input);
           break;
         case 'open-snow':
-          gamesHub.openSnow();
+          gamesHub.openSnow(input);
           break;
         case 'open-rock':
-          gamesHub.openRock();
+          gamesHub.openRock(input);
           break;
         case 'open-squirrel':
-          gamesHub.openSquirrel();
+          gamesHub.openSquirrel(input);
           break;
         case 'open-puzzle':
           gamesHub.openPuzzle(
-            currentView === 'games' ? 'games' : currentView === 'home' ? 'home' : 'funGames'
+            currentView === 'games' ? 'games' : currentView === 'home' ? 'home' : 'funGames',
+            quick
           );
           break;
         case 'open-fun-racer':
-          gamesHub.openRacer();
+          gamesHub.openRacer(input);
+          break;
+        case 'open-fun-birds':
+          gamesHub.openBirds(input);
           break;
         case 'open-fun-snake':
-          gamesHub.openSnake();
+          gamesHub.openSnake(input);
           break;
         case 'open-fun-snake-2d':
-          gamesHub.openSnake2d();
+          gamesHub.openSnake2d(input);
           break;
         case 'open-story':
           mathQuest.stopTimer();
@@ -415,6 +439,7 @@
       const btn = $(btnId);
       const panel = $(panelId);
       if (!btn || !panel) return;
+      app.bindMotionGlass(panel);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const willOpen = panel.classList.contains('hidden');
@@ -438,6 +463,7 @@
       ['btn-en-runner-settings', 'en-runner-settings-panel'],
       ['btn-en-trace-settings', 'en-trace-settings-panel'],
       ['btn-racer-settings', 'racer-settings-panel'],
+      ['btn-birds-settings', 'birds-settings-panel'],
       ['btn-snake-settings', 'snake-settings-panel'],
       ['btn-snake2d-settings', 'snake2d-settings-panel']
     ].forEach(([btnId, panelId]) => bindArcadeSettings(btnId, panelId));
@@ -477,6 +503,7 @@
       ['btn-help-en-builder', 'en-builder'],
       ['btn-help-en-builder-play', 'en-builder'],
       ['btn-help-racer', 'fun-racer'],
+      ['btn-help-birds', 'fun-birds'],
       ['btn-help-snake', 'fun-snake'],
       ['btn-help-snake-2d', 'fun-snake-2d'],
       ['btn-help-puzzle', 'puzzle']
@@ -484,6 +511,7 @@
     HELP_BINDINGS.forEach(([id, topic]) => {
       const el = $(id);
       if (el) {
+        if (el.closest('.arcade-fullscreen')) el.textContent = 'Rules';
         el.addEventListener('click', () => {
           closeArcadeSettings();
           openHelpModal(topic);
@@ -502,18 +530,13 @@
           target.isContentEditable);
       if (isTyping) return;
 
+      const motionStage = document.querySelector('#legacy-views-host .view.active .arcade-fullscreen');
+      if (motionStage && (document.hidden || document.body.classList.contains('motion-rules-open') ||
+        motionStage.querySelector('.motion-ready-stage, .arcade-settings-panel:not(.hidden)'))) return;
+
       const activeRacer = gamesHub.getActiveRacer();
       if (activeRacer) {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-          e.preventDefault();
-          activeRacer.setManualSteer(-1);
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-          e.preventDefault();
-          activeRacer.setManualSteer(1);
-        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
-          e.preventDefault();
-          activeRacer.triggerBoost();
-        }
+        activeRacer.key(e, true);
         return;
       }
 
@@ -600,12 +623,7 @@
 
     window.addEventListener('keyup', (e) => {
       const activeRacer = gamesHub.getActiveRacer();
-      if (
-        activeRacer &&
-        ['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)
-      ) {
-        activeRacer.setManualSteer(0);
-      }
+      if (activeRacer) activeRacer.key(e, false);
       const activeSnake = gamesHub.getActiveSnake() || gamesHub.getActiveSnake2d();
       if (activeSnake) {
         if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) {
@@ -619,6 +637,11 @@
 
     app.bridge = {
       profileStore,
+      goHome: () => {
+        closeArcadeSettings();
+        mathQuest.stopTimer();
+        showView('home');
+      },
       showView,
       launchActivity,
       openLearn: (subject) =>

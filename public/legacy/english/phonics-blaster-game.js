@@ -5,9 +5,9 @@
   const { AudioEngine, TREASURE_BY_ID, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics } = app;
 
 const PHONICS_SPEED_PRESETS = {
-    slow:   { label: '🐢 Slow (Ages 4–6)',   fallSpeed: 0.78, duration: 90, hardThreshold: 15, maxOrbs: 4 },
-    medium: { label: '🚀 Medium (Ages 6–8)', fallSpeed: 1.25, duration: 75, hardThreshold: 21, maxOrbs: 5 },
-    fast:   { label: '⚡ Fast (Ages 8–10)',  fallSpeed: 1.85, duration: 60, hardThreshold: 27, maxOrbs: 6 }
+    slow:   { label: '🐢 Slow (Ages 4–6)',   fallSpeed: 0.78, duration: 90, swipeThreshold: 11, maxOrbs: 4 },
+    medium: { label: '🚀 Medium (Ages 6–8)', fallSpeed: 1.25, duration: 75, swipeThreshold: 15, maxOrbs: 5 },
+    fast:   { label: '⚡ Fast (Ages 8–10)',  fallSpeed: 1.85, duration: 60, swipeThreshold: 19, maxOrbs: 6 }
   };
 
   const TIER_LABELS = {
@@ -246,7 +246,7 @@ const PHONICS_SPEED_PRESETS = {
         }
         this._loadNextWord();
       }
-      this.onStatus(`📚 ${TIER_LABELS[this.tier]} — Spell left-to-right by punching, kicking, or tapping!`);
+      this.onStatus(`📚 ${TIER_LABELS[this.tier]} — Spell left-to-right by swiping or tapping!`);
     }
 
     setSpeed(speedKey) {
@@ -263,6 +263,7 @@ const PHONICS_SPEED_PRESETS = {
 
     async start(tier = 'all', speedKey = 'slow') {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.tier = normalizeTier(tier);
       this.speed = PHONICS_SPEED_PRESETS[speedKey] ? speedKey : 'slow';
@@ -287,10 +288,11 @@ const PHONICS_SPEED_PRESETS = {
 
       this.onStatus('📷 Starting Letter Blaster AR Camera...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this._loadNextWord();
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         this.timeLeft -= 1;
         this.onScore({
           score: this.score,
@@ -313,37 +315,46 @@ const PHONICS_SPEED_PRESETS = {
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.hasCamera = false;
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
+        app.stopMotionCamera(this);
         this.onStatus('💥 Touch Smash Mode! Tap the matching letter orbs in order!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
-        this.onStatus('🥊 PUNCH & 🦶 KICK matching letter orbs left-to-right to spell!');
+        this.onStatus('✋ Make a small hand swipe or tap the matching letters in order.');
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('💥 Touch Smash Mode (Camera off)! Tap letters in order to spell!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -357,11 +368,7 @@ const PHONICS_SPEED_PRESETS = {
         clearTimeout(this.nextWordTimer);
         this.nextWordTimer = null;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _usePhonicsTilesMode() {
@@ -844,16 +851,16 @@ const PHONICS_SPEED_PRESETS = {
               Math.abs(data[idx] - this.prevFrame[idx]) +
               Math.abs(data[idx + 1] - this.prevFrame[idx + 1]) +
               Math.abs(data[idx + 2] - this.prevFrame[idx + 2]);
-            if (diff > 95) hardPixels += 2;
-            else if (diff > 55) softPixels += 1;
+            if (diff > 78) hardPixels += 2;
+            else if (diff > 46) softPixels += 1;
           }
         }
 
         const impactEnergy = hardPixels + softPixels * 0.35;
-        if (impactEnergy >= preset.hardThreshold && impactEnergy > bestEnergy) {
+        if (impactEnergy >= preset.swipeThreshold && impactEnergy > bestEnergy) {
           bestEnergy = impactEnergy;
           bestIdx = i;
-        } else if (impactEnergy >= preset.hardThreshold * 0.5) {
+        } else if (impactEnergy >= preset.swipeThreshold * 0.5) {
           orb.wobble = Math.max(orb.wobble, 6);
         }
       }
@@ -1080,13 +1087,13 @@ const PHONICS_SPEED_PRESETS = {
       }
 
       // Dynamic Punch / Kick / Skip / Bonus tag pill
-      const inKickZone = orb.y >= this.canvas.height * 0.64;
+      const lower = orb.y >= this.canvas.height * 0.64;
       ctx.shadowBlur = 0;
       ctx.fillStyle = orb.isHazard
         ? '#dc2626'
         : orb.isTreasure
         ? '#d97706'
-        : inKickZone
+        : lower
         ? '#ec4899'
         : '#f97316';
       drawRoundedRectPath(ctx, -30, orb.r - 12, 60, 19, 9);
@@ -1096,7 +1103,7 @@ const PHONICS_SPEED_PRESETS = {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        orb.isHazard ? '🚫 SKIP!' : orb.isTreasure ? '💎 BONUS' : inKickZone ? '🦶 KICK' : '🥊 PUNCH',
+        orb.isHazard ? '🚫 SKIP!' : orb.isTreasure ? '💎 BONUS' : lower ? '✋ SWIPE' : '✋ SWIPE',
         0,
         orb.r - 2
       );
@@ -1295,8 +1302,8 @@ const PHONICS_SPEED_PRESETS = {
       ctx.stroke();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.font = '800 11px system-ui, sans-serif';
-      ctx.fillText('🥊 PUNCH ZONE', 14, h * 0.64 - 8);
-      ctx.fillText('🦶 KICK ZONE', 14, h * 0.64 + 16);
+      ctx.fillText('HIGH TARGETS', 14, h * 0.64 - 8);
+      ctx.fillText('LOW TARGETS', 14, h * 0.64 + 16);
       ctx.restore();
 
       for (const orb of this.orbs) {

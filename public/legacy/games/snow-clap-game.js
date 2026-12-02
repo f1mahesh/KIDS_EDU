@@ -188,6 +188,7 @@ const SPEED_PRESETS = {
 
     async start(op = 'add', speedKey = this.speed, themeKey = this.theme) {
       this.stop();
+      const round = this.motionRound = {};
       this._syncCanvasSize();
       this.op = op;
       this.speed = SPEED_PRESETS[speedKey] ? speedKey : 'slow';
@@ -213,7 +214,7 @@ const SPEED_PRESETS = {
 
       // Unlock AudioContext synchronously inside user click/tap for iOS Safari!
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
+      if (this.cameraInput !== false && AudioCtx) {
         try {
           this.audioCtx = new AudioCtx();
           if (this.audioCtx.state === 'suspended') {
@@ -229,10 +230,11 @@ const SPEED_PRESETS = {
 
       this.onStatus('📷 Starting Snow Camera & Clap Mic...');
       await this._startCamera();
+      if (this.motionRound !== round) return;
       this._spawnWave();
 
       this.timerId = setInterval(() => {
-        if (!this.running) return;
+        if (!this.running || app.isMotionPaused(this)) return;
         this.timeLeft -= 1;
         this.onScore({
           score: this.score,
@@ -248,10 +250,14 @@ const SPEED_PRESETS = {
         }
       }, 1000);
 
-      const loop = () => {
+      app.beginMotionCountdown(this);
+      this._render();
+      const loop = (now) => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this, now)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
@@ -285,28 +291,31 @@ const SPEED_PRESETS = {
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
         this.hasCamera = false;
         this.hasMic = false;
         this.onStatus('❄️ Touch Snow Mode! Tap 2 snow numbers into your palms & tap CLAP!');
         return;
       }
+      const request = this.motionCapture = {};
       try {
         // Use simple audio: true (most reliable across iOS Safari, Android Chrome & Desktop)
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: true
-        });
+        }) || this.motionCapture !== request) return;
         this._setupMic(this.stream);
       } catch (_) {
+        if (this.motionCapture !== request) return;
         // Fallback: try video-only if mic was denied
         try {
-          this.stream = await navigator.mediaDevices.getUserMedia({
+          if (!await app.captureMotionStream(this, request, {
             video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
             audio: false
-          });
+          }) || this.motionCapture !== request) return;
           this.hasMic = false;
         } catch (__) {
+          if (this.motionCapture !== request) return;
           this.hasCamera = false;
           this.hasMic = false;
           this.onStatus('❄️ Touch Snow Mode (Camera off)! Tap 2 snow numbers into your palms & tap CLAP!');
@@ -317,6 +326,7 @@ const SPEED_PRESETS = {
       try {
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
         this.onStatus(
           this.hasMic
@@ -324,12 +334,15 @@ const SPEED_PRESETS = {
             : '🙌 Hold 2 snow numbers in open palms, then 👏 bring palms together to CLAP!'
         );
       } catch (_) {
-        this.hasCamera = false;
+        if (this.motionCapture !== request) return;
+        app.stopMotionCamera(this);
         this.onStatus('❄️ Touch Snow Mode! Tap 2 snow numbers & tap CLAP!');
       }
     }
 
     stop() {
+      app.endMotionCountdown(this);
+      this.motionRound = null;
       this.running = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -345,11 +358,7 @@ const SPEED_PRESETS = {
         this.analyser = null;
         this.hasMic = false;
       }
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
     }
 
     _spawnWave() {

@@ -160,7 +160,7 @@ const FALLBACK_WORDS = {
       // Game state
       this.running = false;
       this.rafId = null;
-      this.advanceTimeoutId = null;
+      this.advanceAt = null;
       this.tier = 'all';
       this.mode = 'trace';
       this.score = 0;
@@ -642,9 +642,7 @@ const FALLBACK_WORDS = {
       if (AudioEngine && typeof AudioEngine.magic === 'function') {
         AudioEngine.magic();
       }
-      setTimeout(() => {
-        if (this.running) this.speakCurrentWord();
-      }, 420);
+      this.speakAt = performance.now() + 420;
 
       // Celebration sparkles across all boxes
       for (const box of this.boxRects) {
@@ -668,13 +666,7 @@ const FALLBACK_WORDS = {
       this._emitScore(collectedMaterial, word);
       this.onStatus(`🌟 Great job spelling "${word.toUpperCase()}"! +100 pts`);
 
-      if (this.advanceTimeoutId) clearTimeout(this.advanceTimeoutId);
-      this.advanceTimeoutId = setTimeout(() => {
-        this.advanceTimeoutId = null;
-        if (this.running) {
-          this.nextWord();
-        }
-      }, 1300);
+      this.advanceAt = performance.now() + 1300;
     }
 
     _emitScore(collectedMaterial = null, solvedWord = null) {
@@ -769,10 +761,8 @@ const FALLBACK_WORDS = {
     }
 
     _loadNextWord(announce = true) {
-      if (this.advanceTimeoutId) {
-        clearTimeout(this.advanceTimeoutId);
-        this.advanceTimeoutId = null;
-      }
+      this.advanceAt = null;
+      this.speakAt = null;
 
       this.currentEntry = this._pickWordEntry();
       this.letters = this.currentEntry.word.split('');
@@ -835,8 +825,10 @@ const FALLBACK_WORDS = {
 
       const loop = () => {
         if (!this.running) return;
-        this._update();
-        this._render();
+        if (!app.isMotionPaused(this)) {
+          this._update();
+          this._render();
+        }
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
@@ -848,10 +840,8 @@ const FALLBACK_WORDS = {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-      if (this.advanceTimeoutId) {
-        clearTimeout(this.advanceTimeoutId);
-        this.advanceTimeoutId = null;
-      }
+      this.advanceAt = null;
+      this.speakAt = null;
       this._stopCamera();
       this.pointerDown = false;
       this.activePointerId = null;
@@ -874,6 +864,7 @@ const FALLBACK_WORDS = {
 
     async toggleCameraView() {
       this.showCamera = !this.showCamera;
+      this.cameraInput = this.showCamera;
       if (this.showCamera) {
         await this._startCamera();
       } else {
@@ -935,9 +926,9 @@ const FALLBACK_WORDS = {
     }
 
     async _startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (this.cameraInput === false || !navigator.mediaDevices?.getUserMedia) {
         this.showCamera = false;
-        this.hasCamera = false;
+        app.stopMotionCamera(this);
         this.onStatus('✨ Camera unavailable — trace right on the Glow Pad with touch or mouse!');
         return;
       }
@@ -945,31 +936,30 @@ const FALLBACK_WORDS = {
         this._updateModeStatus();
         return;
       }
+      const request = this.motionCapture = {};
       try {
         this.onStatus('📷 Starting Air-Cam...');
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        if (!await app.captureMotionStream(this, request, {
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        });
+        }) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
+        if (this.motionCapture !== request) return;
         this.hasCamera = true;
         this.prevFrame = null;
         this.airCursor.hasPrev = false;
         this._updateModeStatus();
       } catch (_) {
+        if (this.motionCapture !== request) return;
         this.showCamera = false;
-        this.hasCamera = false;
+        app.stopMotionCamera(this);
         this.onStatus('✨ Camera permission off — trace right on the Glow Pad with touch or mouse!');
       }
     }
 
     _stopCamera() {
-      if (this.stream) {
-        this.stream.getTracks().forEach((t) => t.stop());
-        this.stream = null;
-      }
-      this.video.srcObject = null;
+      app.stopMotionCamera(this);
       this.hasCamera = false;
       this.prevFrame = null;
       this.airCursor.active = false;
@@ -1111,6 +1101,13 @@ const FALLBACK_WORDS = {
     }
 
     _update() {
+      const now = performance.now();
+      if (this.advanceAt !== null && now >= this.advanceAt) {
+        this.nextWord();
+      } else if (this.speakAt !== null && now >= this.speakAt) {
+        this.speakAt = null;
+        this.speakCurrentWord();
+      }
       this.tick++;
       this._analyzeAirMotion();
 
