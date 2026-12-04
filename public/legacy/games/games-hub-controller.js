@@ -21,6 +21,7 @@ class GamesHubController {
     this.runnerGame = null;
     this.racerGame = null;
     this.birdGame = null;
+    this.jungleSession = null;
     this.snakeGame = null;
     this.snake2dGame = null;
     this.magicMixer = new MagicMixerGame({
@@ -74,6 +75,10 @@ class GamesHubController {
     if (exceptView !== 'runner' && this.runnerGame) this.runnerGame.stop();
     if (exceptView !== 'funRacer' && this.racerGame) this.racerGame.stop();
     if (exceptView !== 'funBirds') this.birdGame?.stop();
+    if (exceptView !== 'jungleExplorer') {
+      this.jungleSession?.abort();
+      this.jungleSession = null;
+    }
     if (exceptView !== 'funSnake' && this.snakeGame) this.snakeGame.stop();
     if (exceptView !== 'funSnake2d' && this.snake2dGame) this.snake2dGame.stop();
     if (exceptView !== 'puzzle' && this.picturePuzzle) this.picturePuzzle.stop();
@@ -731,6 +736,21 @@ class GamesHubController {
     bindChoice('track', (track) => {
       this.racerTrack = track;
       if (this.racerGame) $('racer-track-name').textContent = this.racerGame.setTrack(track);
+    });
+  }
+
+  openJungleExplorer(input) {
+    this.showView('jungleExplorer');
+    this.jungleSession?.abort();
+    const session = new AbortController();
+    this.jungleSession = session;
+    const mount = $('jungle-explorer-mount');
+    mount.textContent = 'Loading the rainforest…';
+    app.loadJungleExplorer(mount, input === 'camera', this.profileStore, session.signal).catch((error) => {
+      if (!session.signal.aborted) {
+        console.error(error);
+        mount.textContent = 'The rainforest could not open. Go home and try again.';
+      }
     });
   }
 

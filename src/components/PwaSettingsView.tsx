@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HardRefreshResult, PwaStatus } from '../pwa/usePwaSetup';
+import { OfflineProgress, OfflineStatus, offlineCommand } from '../pwa/offlinePlay';
 import { DeviceStorageStatus, KidProfile, ProfilesStoreData, getKidApp } from '../types/kidapp';
 
 interface PwaSettingsViewProps {
   pwaStatus: PwaStatus;
   onTriggerInstall: () => Promise<boolean>;
-  onCheckAndHardRefresh: () => Promise<HardRefreshResult>;
+  onCheckAndHardRefresh: (onProgress: (progress: OfflineProgress) => void) => Promise<HardRefreshResult>;
   isDark: boolean;
   onToggleTheme: () => void;
   transparencyPct: number;
@@ -53,13 +54,52 @@ export function PwaSettingsView({
   const [storageStatus, setStorageStatus] = useState<DeviceStorageStatus | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+  const [offlineStatus, setOfflineStatus] = useState<OfflineStatus | null>(null);
+  const [offlineProgress, setOfflineProgress] = useState<OfflineProgress | null>(null);
+  const [offlineMessage, setOfflineMessage] = useState('');
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || pwaStatus.swStatus !== 'active') return;
+    let active = true;
+    void offlineCommand('offline-status').then(
+      (status) => { if (active) setOfflineStatus(status); },
+      () => { if (active) setOfflineStatus({ ready: false, bytes: null }); }
+    );
+    return () => { active = false; };
+  }, [pwaStatus.swStatus]);
+
+  const handleOfflineDownload = async () => {
+    if (downloading || checkingUpdate) return;
+    if (!navigator.onLine) {
+      setOfflineMessage('Connect to the internet to download games.');
+      return;
+    }
+    setDownloading(true);
+    setOfflineMessage('Preparing the download…');
+    setOfflineProgress(null);
+    // Persistence is optional. The browser can decline or omit this API.
+    void navigator.storage?.persist?.().catch(() => undefined);
+    try {
+      const status = await offlineCommand('offline-download', setOfflineProgress);
+      setOfflineStatus(status);
+      setOfflineMessage('Ready offline. You can play without an internet connection.');
+    } catch (error) {
+      setOfflineMessage(error instanceof Error ? error.message : 'Download failed. Try again when online.');
+    } finally {
+      setDownloading(false);
+      setOfflineProgress(null);
+    }
+  };
 
   const handleCheckUpdate = async () => {
-    if (checkingUpdate) return;
+    if (checkingUpdate || downloading) return;
     app?.AudioEngine.pop();
     setCheckingUpdate(true);
-    setUpdateMessage('⏳ Checking server & refreshing saved app files...');
-    const res = await onCheckAndHardRefresh();
+    setUpdateMessage('Checking the server…');
+    const res = await onCheckAndHardRefresh(({ received, total }) => {
+      setUpdateMessage(`Downloading the update. ${formatBytes(received)} of ${formatBytes(total)} saved.`);
+    });
     if (!res.ok) {
       setCheckingUpdate(false);
       setUpdateMessage(res.message);
@@ -319,7 +359,38 @@ export function PwaSettingsView({
             </div>
           )}
 
-          {/* Check for Updates & Hard Refresh (Phone PWA) */}
+          <div className="mt-4 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-extrabold">Offline Play</h3>
+                <p className="mt-0.5 text-xs opacity-80">
+                  {offlineStatus?.ready ? 'Ready offline on this device.' : 'Save every game and its camera controls to this device.'}
+                  {offlineStatus?.bytes ? ` Download size: ${formatBytes(offlineStatus.bytes)}.` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={downloading || checkingUpdate || !offlineStatus || !import.meta.env.PROD}
+                onClick={() => void handleOfflineDownload()}
+                className="min-h-[44px] shrink-0 rounded-full bg-indigo-600 px-4 text-xs font-extrabold text-white shadow transition hover:brightness-105 disabled:opacity-60"
+              >
+                {downloading ? 'Downloading…' : offlineStatus?.ready ? 'Check download' : 'Download all games'}
+              </button>
+            </div>
+            {offlineProgress && (
+              <div className="mt-2 text-xs tabular-nums">
+                <progress aria-label="Game download progress" className="block w-full" value={offlineProgress.received} max={offlineProgress.total} />
+                {formatBytes(offlineProgress.received)} of {formatBytes(offlineProgress.total)}
+              </div>
+            )}
+            <p role="status" className="text-xs font-bold">
+              {!offlineProgress && offlineMessage}
+              {!offlineMessage && !import.meta.env.PROD && 'Offline downloads are available in the production build.'}
+              {import.meta.env.PROD && pwaStatus.swStatus === 'sandboxed' && 'Offline storage is unavailable in this browser session.'}
+            </p>
+            <p className="mt-1 text-xs opacity-80">Read-aloud uses voices available on your device.</p>
+          </div>
+
           <div className="mt-4 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
@@ -332,13 +403,13 @@ export function PwaSettingsView({
                   )}
                 </div>
                 <p className="mt-0.5 text-xs opacity-80">
-                  Clear cached app files and download the newest games cleanly. Stars, treasures &amp;
-                  kid progress stay safely saved.
+                  Check the server and reload PlaySpark. If you saved games for offline play,
+                  the new download replaces them when it is ready.
                 </p>
               </div>
               <button
                 type="button"
-                disabled={checkingUpdate}
+                disabled={checkingUpdate || downloading || !import.meta.env.PROD}
                 onClick={() => void handleCheckUpdate()}
                 className="min-h-[44px] shrink-0 rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-xs font-extrabold text-white shadow transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
               >
@@ -346,7 +417,7 @@ export function PwaSettingsView({
               </button>
             </div>
             {updateMessage && (
-              <div className="mt-2.5 rounded-xl bg-black/5 px-3 py-2 text-xs font-bold dark:bg-white/10">
+              <div role="status" className="mt-2.5 rounded-xl bg-black/5 px-3 py-2 text-xs font-bold dark:bg-white/10">
                 {updateMessage}
               </div>
             )}

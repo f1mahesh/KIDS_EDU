@@ -75,6 +75,7 @@
       funGames: $('view-fun-games'),
       funRacer: $('view-fun-racer'),
       funBirds: $('view-fun-birds'),
+      jungleExplorer: $('view-jungle-explorer'),
       funSnake: $('view-fun-snake'),
       funSnake2d: $('view-fun-snake-2d'),
       puzzle: $('view-puzzle')
@@ -289,6 +290,9 @@
           break;
         case 'open-fun-birds':
           gamesHub.openBirds(input);
+          break;
+        case 'open-jungle-explorer':
+          gamesHub.openJungleExplorer(input);
           break;
         case 'open-fun-snake':
           gamesHub.openSnake(input);

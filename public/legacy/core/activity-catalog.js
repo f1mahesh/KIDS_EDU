@@ -279,6 +279,19 @@
       action: 'open-fun-racer'
     },
     {
+      id: 'fun-jungle-explorer',
+      title: 'Jungle Explorer',
+      shortDesc: 'Walk the rainforest trail and photograph five animals',
+      emoji: '🌿',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Camera or Touch',
+      cardClass: 'mode-squirrel',
+      action: 'open-jungle-explorer'
+    },
+    {
       id: 'fun-birds',
       title: 'Skywing Hunt',
       shortDesc: 'Aim with a finger gun and shoot the matching flock',

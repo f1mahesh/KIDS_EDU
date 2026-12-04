@@ -1,0 +1,42 @@
+{
+  "macaw": {
+    "file": "macaw.mp3",
+    "author": "Richard Borrmann",
+    "source": "https://xeno-canto.org/1005554",
+    "license": "CC BY",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Mono MP3 provided by BirdSound"
+  },
+  "howler": {
+    "file": "howler.mp3",
+    "author": "Paul Prior",
+    "source": "https://www.inaturalist.org/observations/193973687",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Excerpt level-adjusted and converted to mono MP3"
+  },
+  "capybara": {
+    "file": "capybara.mp3",
+    "author": "Sávio Freire Bruno",
+    "source": "https://commons.wikimedia.org/wiki/File:Capivara_nadando_e_vocalizando.ogv",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "edits": "Audio extracted from the original video and converted to mono MP3"
+  },
+  "tapir": {
+    "file": "tapir.mp3",
+    "author": "Günter Tembrock, Tierstimmenarchiv, Museum für Naturkunde Berlin",
+    "source": "https://suche.tierstimmenarchiv.de/search/showdetails.html?unique_identifier=TSA:Tapirus_terrestris_V_2063_9_1&language=english",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "edits": "Archive preview excerpt converted to mono MP3"
+  },
+  "jaguar": {
+    "file": "jaguar.mp3",
+    "author": "Günter Tembrock, Tierstimmenarchiv, Museum für Naturkunde Berlin",
+    "source": "https://suche.tierstimmenarchiv.de/search/showdetails.html?unique_identifier=TSA:Panthera_onca_V_2117_2_1&language=english",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "edits": "Archive preview excerpt converted to mono MP3"
+  }
+}

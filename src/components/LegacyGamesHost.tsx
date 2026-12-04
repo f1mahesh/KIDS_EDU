@@ -1,6 +1,12 @@
 import React from 'react';
 import { LEGACY_VIEWS_HTML } from './legacyViewsHtml';
 
+const gameViews = LEGACY_VIEWS_HTML + `
+  <section id="view-jungle-explorer" class="view" aria-label="Jungle Explorer">
+    <button type="button" class="back-btn" data-action="go-home">← Home</button>
+    <div id="jungle-explorer-mount"></div>
+  </section>`;
+
 interface LegacyGamesHostProps {
   visible: boolean;
 }
@@ -11,7 +17,7 @@ export const LegacyGamesHost = React.memo(
       <div
         id="legacy-views-host"
         className={visible ? 'block' : 'hidden'}
-        dangerouslySetInnerHTML={{ __html: LEGACY_VIEWS_HTML }}
+        dangerouslySetInnerHTML={{ __html: gameViews }}
       />
     );
   },

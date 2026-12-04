@@ -17,11 +17,11 @@
   const SEG_SPACING = 22.0;
 
   const MEDIAPIPE_CDN =
-    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+    new URL('../../vision/vision_bundle.mjs', document.currentScript.src).href;
   const MEDIAPIPE_WASM =
-    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+    new URL('../../vision/wasm', document.currentScript.src).href;
   const MEDIAPIPE_MODEL =
-    'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+    new URL('../../vision/hand_landmarker.task', document.currentScript.src).href;
 
   class Snake2DGame {
     constructor(options) {

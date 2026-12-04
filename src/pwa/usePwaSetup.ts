@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OfflineProgress, offlineCommand } from './offlinePlay';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -352,71 +353,25 @@ export function usePwaSetup(isDark: boolean, config: PwaAppConfig) {
     return choice?.outcome === 'accepted';
   };
 
-  const checkAndHardRefresh = async (): Promise<HardRefreshResult> => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return {
-        ok: false,
-        status: 'offline',
-        message: '⚠️ You are offline. Connect to Wi-Fi or cellular data to download updates.'
-      };
+  const checkAndHardRefresh = async (onProgress?: (progress: OfflineProgress) => void): Promise<HardRefreshResult> => {
+    if (!navigator.onLine) {
+      return { ok: false, status: 'offline', message: 'Connect to the internet to check for updates.' };
     }
 
     try {
-      // Confirm server is actually reachable before clearing offline caches
-      const probeUrl = `./index.html?_cb=${Date.now()}`;
-      const probe = await fetch(probeUrl, { cache: 'no-store' });
-      if (!probe.ok) {
-        return {
-          ok: false,
-          status: 'offline',
-          message: '⚠️ Could not reach update server. Keeping your saved offline app.'
-        };
-      }
-    } catch {
-      return {
-        ok: false,
-        status: 'offline',
-        message: '⚠️ Network unreachable. Connect to the internet to check for updates.'
-      };
-    }
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await registration?.update().catch(() => undefined);
+      await offlineCommand('offline-update', onProgress);
 
-    try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(
-          regs.map(async (reg) => {
-            try {
-              reg.active?.postMessage({ type: 'FORCE_HARD_REFRESH' });
-              reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
-              await reg.update();
-              await reg.unregister();
-            } catch {
-              // continue clearing caches even if individual unregister fails
-            }
-          })
-        );
-      }
-
-      if ('caches' in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((key) => window.caches.delete(key)));
-      }
-
-      // Cache-busted navigation forces iOS Home Screen WebApps & Android PWAs to fetch fresh HTML/JS
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.set('_refresh', String(Date.now()));
       window.location.replace(nextUrl.toString());
-
-      return {
-        ok: true,
-        status: 'reloading',
-        message: '🔄 Updating & reloading PlaySpark...'
-      };
-    } catch (err) {
+      return { ok: true, status: 'reloading', message: 'Reloading PlaySpark...' };
+    } catch (error) {
       return {
         ok: false,
         status: 'error',
-        message: `⚠️ Update check failed: ${err instanceof Error ? err.message : 'Unknown error'}`
+        message: `Update failed. ${error instanceof Error ? error.message : 'Try again when online.'}`
       };
     }
   };

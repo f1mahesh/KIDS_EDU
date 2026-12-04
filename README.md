@@ -19,7 +19,11 @@ On a fresh visit, use the category links on Home, open a starter game, complete 
 - **Times Tables Playground (1–12)**: CSS 3D flip flashcards paired with a live 3D cube array explorer and a per-table quiz.
 - **60s Speed Blitz**: Fast-paced arcade mode with personal high-score tracking.
 - **Trophy Room & Ranks**: Earn stars, build streaks, unlock badges, and level up from *Number Sprout* to *3D Math Wizard* (saved in `localStorage`).
-- **Offline PWA & Zero External Dependencies**: Works 100% offline with a Service Worker (`sw.js`), Web App Manifest (`manifest.webmanifest`), and built-in Web Audio API sound effects.
+- **Offline PWA**: Open **Grown-ups → Offline Play → Download all games** on the device you want to use offline. The download includes the production app, game assets, and the MediaPipe runtime and hand model. Camera access still uses device permission. Read-aloud depends on the voices available offline on that device.
+
+### Offline play and updates
+
+Use **Check Update & Hard Refresh** in Settings to check the server and reload. A saved offline download stays usable if the replacement download fails. Test this on the production build or GitHub Pages. Download once, close the app, enable airplane mode, then reopen it and try a touch game and a camera game.
 
 ## Hosting on GitHub Pages
 All asset, bundle, and service-worker paths are relative (`./` with `base: './'` in `vite.config.ts`), so it works out of the box on both root domains and repository subpaths (e.g. `https://<username>.github.io/<repo>/`):

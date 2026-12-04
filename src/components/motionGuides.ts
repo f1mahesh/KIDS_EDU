@@ -64,6 +64,13 @@ export const MOTION_GUIDES = {
     motion: `Move one hand to place the pointer on Start race and hold it there for ${RACER_START_HOLD_SECONDS} seconds. Then tilt both hands like a wheel, or slide one hand sideways to steer.`,
     touch: 'Drag the road or use the arrows. Use Brake or Nitro, or press Down or Space.'
   },
+  'fun-jungle-explorer': {
+    view: 'jungleExplorer', help: 'fun-jungle-explorer', color: '#316847',
+    goal: 'Find five rainforest animals and take their pictures.',
+    rules: ['Prop up the camera so it can see your whole body, including both feet.', 'Walk in place until the trail stops. Follow the sound or the picture clue.', 'Frame the animal, take its photo, then continue down the trail.'],
+    motion: 'Walk in place. Move one hand sideways to look. Pinch to take a photo and show an open palm to continue.',
+    touch: 'Hold Walk or Up. Drag or use Left and Right to look. Tap Photo or press Space.'
+  },
   'fun-birds': {
     view: 'funBirds', help: 'fun-birds', color: '#287fa3',
     goal: 'Shoot the birds with the matching symbol.',

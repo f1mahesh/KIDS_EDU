@@ -1,0 +1,87 @@
+#view-jungle-explorer.active {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: .65rem;
+  max-height: calc(100dvh - .75rem - env(safe-area-inset-bottom));
+  padding-block-start: env(safe-area-inset-top);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#view-jungle-explorer > .back-btn { justify-self: start; position: sticky; top: 0; z-index: 2; }
+.safari {
+  color: #f7f1d9;
+  background: #14271d;
+  border: 1px solid #5b745a;
+  border-radius: 1rem;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: Georgia, serif;
+}
+.safari [hidden] { display: none !important; }
+.safari button {
+  padding: .45rem .75rem;
+  min-height: 44px;
+  border: 1px solid #9ba981;
+  border-radius: .55rem;
+  background: #284637;
+  color: #fff8dd;
+  cursor: pointer;
+  font: 700 .95rem system-ui, sans-serif;
+}
+.safari button:hover { background: #365a45; }
+.safari button:focus-visible { outline: 3px solid #f1d77c; outline-offset: 2px; }
+.safari button:disabled { opacity: .55; cursor: default; }
+.safari-header, .safari-controls, .safari-journal header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .8rem;
+  flex-wrap: wrap;
+}
+.safari-header h2, .safari-journal h3 { margin: 0 auto 0 0; font-size: 1.28rem; }
+.safari-count { color: #f0d588; font-weight: bold; }
+.safari-stage { position: relative; background: #536f5a; }
+.safari canvas { display: block; width: 100%; height: clamp(245px, 52dvh, 580px); touch-action: none; }
+.safari-video {
+  position: absolute;
+  bottom: .5rem;
+  right: .5rem;
+  width: clamp(56px, 16%, 150px);
+  border: 2px solid #f1e5bf;
+  border-radius: .45rem;
+  transform: scaleX(-1);
+}
+.safari-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 29%;
+  height: 35%;
+  transform: translate(-50%, -50%);
+  border: 2px dashed #fff4c9;
+  border-radius: .65rem;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px #19302095;
+}
+.safari-reticle[data-framed='true'] { border: 3px solid #e9f28c; }
+.safari-status {
+  min-height: 1.6em;
+  margin: 0;
+  padding: .65rem .8rem 0;
+  color: #f6e7ab;
+}
+.safari-controls { justify-content: center; }
+.safari-controls [data-walk] { touch-action: none; }
+.safari-controls [data-primary] { color: #172719; background: #ead17b; border-color: #f7e5ab; }
+.safari-controls [data-primary]:hover { background: #f1dc96; }
+.safari-journal { padding: .6rem; }
+.safari-journal h4, .safari-journal p { margin: .35rem 0; }
+.safari-entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: .7rem; }
+.safari-entry { padding: .7rem; border-radius: .6rem; background: #203b2b; }
+.safari-entry img { display: block; width: 100%; border-radius: .38rem; aspect-ratio: 3/2; object-fit: cover; }
+.safari-entry button { margin: .25rem .3rem 0 0; }
+.safari-credits { padding: .35rem .8rem .7rem; color: #e1dbb9; }
+.safari-credits a { color: #f3dfa4; text-decoration: underline; }
+@media (max-height: 600px) and (orientation: landscape) {
+  .safari canvas { height: clamp(140px, 45dvh, 290px); }
+}

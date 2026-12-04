@@ -85,6 +85,7 @@ function createEmptyProfile(name = '', avatar = '🦁', ageBand = '4-6') {
     favorites: [],
     recent: [],
     puzzleCompleted: [],
+    jungleDiscoveries: [],
     treasures: createEmptyTreasures(),
     stats: {
       add: { attempts: 0, correct: 0, hints: 0 },
@@ -104,6 +105,7 @@ function ensureProfileShape(p) {
     favorites: Array.isArray(p.favorites) ? p.favorites : [],
     recent: Array.isArray(p.recent) ? p.recent : [],
     puzzleCompleted: Array.isArray(p.puzzleCompleted) ? p.puzzleCompleted : [],
+    jungleDiscoveries: Array.isArray(p.jungleDiscoveries) ? [...new Set(p.jungleDiscoveries.filter(id => typeof id === 'string'))] : [],
     treasures: { ...base.treasures, ...(p.treasures || {}) },
     stats: {
       add: { ...base.stats.add, ...(p.stats && p.stats.add) },

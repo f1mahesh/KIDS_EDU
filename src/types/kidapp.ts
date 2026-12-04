@@ -53,6 +53,7 @@ export interface KidProfile {
   favorites: string[];
   recent: Array<{ id: string; ts: number }>;
   puzzleCompleted: string[];
+  jungleDiscoveries?: string[];
   treasures: TreasuresMap;
   stats: {
     add: TopicStat;

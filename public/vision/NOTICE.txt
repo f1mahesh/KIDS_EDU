@@ -1,0 +1,10 @@
+MediaPipe Tasks Vision 0.10.14 and the MediaPipe Hand Landmarker (Full, FP16)
+are distributed here under the accompanying Apache License 2.0.
+
+Runtime source: https://github.com/google-ai-edge/mediapipe/tree/v0.10.14
+Model card: https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
+Model SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+
+The MediaPipe Pose Landmarker (Lite, FP16) is also distributed under that license.
+Model card: https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite
+Model SHA-256: 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
