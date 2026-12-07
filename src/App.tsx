@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AiStudio } from './ai/AiStudio';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
 import { LegacyGamesHost } from './components/LegacyGamesHost';
@@ -12,7 +13,7 @@ import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, getKidApp } from '.
 import { FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
 import './playroom.css';
 
-type NavTab = 'home' | 'charts' | 'settings';
+type NavTab = 'home' | 'charts' | 'settings' | 'ai';
 
 const THEME_STORAGE_KEY = 'playspark_glass_theme';
 const TRANSPARENCY_STORAGE_KEY = 'playspark_glass_transparency';
@@ -259,6 +260,7 @@ export default function App() {
     setLegacyGame(null);
     bridge?.goHome();
     setActiveTab(tab);
+    if (tab === 'ai') window.scrollTo(0, 0);
     if (tab === 'home') requestAnimationFrame(() => homeFocus.current?.focus({ preventScroll: true }));
   };
 
@@ -369,7 +371,7 @@ export default function App() {
 
       <main className={`ps-content ${isLegacyActive ? 'ps-legacy' : ''}`}>
         {showPlayroom && <Playroom age={profile.ageBand} activities={activities}
-          onStart={startStarter} onActivity={pickActivity} speak={speak} />}
+          onStart={startStarter} onActivity={pickActivity} onAskAi={() => switchToTab('ai')} speak={speak} />}
         {starter && <StarterGame key={starter} game={starter} speak={speak}
           sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
           onWin={awardStar} />}
@@ -398,6 +400,7 @@ export default function App() {
             isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} transparencyPct={transparencyPct}
             onChangeTransparency={setTransparencyPct} profile={profile} onStoreUpdated={syncFromBridge} />
         </section>}
+        {activeTab === 'ai' && !isLegacyActive && <AiStudio />}
         {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
           onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
         <LegacyGamesHost visible={isLegacyActive && !DrawingGame} />

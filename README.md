@@ -48,6 +48,10 @@ npm run build
 npx vite preview --port 8080 --host
 ```
 
+### AI Activity Studio
+
+Open **Ask AI → Image generation** from the Playroom to create A4 colouring and finish-the-drawing worksheets. See the [AI service setup](./ai-service/README.md) to start the backend, use your own API key, or enable Cognizant nsDeploy.
+
 ### Testing on Your Phone (Same Wi-Fi)
 1. Start the local server on port `8080`:
    ```powershell

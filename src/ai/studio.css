@@ -1,0 +1,108 @@
+.ai-studio { max-width: 760px; margin: 0 auto 2rem; }
+.ai-intro { margin-bottom: 1.5rem; }
+.ai-intro h1 { margin: .5rem 0; }
+.ai-service-picker { display: flex; flex-wrap: wrap; gap: 0 1.25rem; min-width: 0; }
+.ai-service-picker legend { color: var(--soft-ink); font-weight: 750; }
+.ai-service-picker label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.ai-service-picker input { accent-color: var(--purple); }
+#ai-embedded-panel { container-type: inline-size; }
+.ai-embedded-frame { display: block; width: 100%; height: 60rem; border: 0; }
+/* Match the hosted form's stacked layout and leave room for the expanded prompt. */
+@container (max-width: 440px) {
+  .ai-embedded-frame { height: 74rem; }
+}
+.ai-image-intro, .ai-key p, .ai-privacy { color: var(--soft-ink); }
+.ai-image-intro { margin: 0 0 1rem; }
+.ai-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.ai-tab {
+  min-height: 44px; padding: .6rem .95rem; border-radius: 12px 12px 0 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--soft-ink); font-weight: 800;
+}
+.ai-tab[aria-selected="true"] { border-color: var(--purple); background: var(--tag); color: var(--purple); }
+.ai-card { background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: clamp(1rem, 4vw, 2rem); }
+.ai-card h2, .ai-results h2 { font-weight: 850; font-size: 1.35rem; }
+.ai-shared-settings { margin-bottom: 1rem; padding-block: .75rem; }
+.ai-shared-settings > summary { min-height: 44px; align-content: center; color: var(--purple); font-weight: 850; cursor: pointer; }
+.ai-shared-settings .ai-fields { display: block; }
+.ai-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 0; min-width: 0; }
+.ai-full { grid-column: 1 / -1; }
+.ai-fields label { display: block; margin-bottom: .375rem; font-weight: 750; }
+.ai-fields :is(input, select, textarea) {
+  width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink); padding: .6rem .75rem;
+}
+.ai-fields textarea { display: block; resize: vertical; }
+.ai-studio :focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ai-key summary { width: fit-content; min-height: 44px; align-content: center; color: var(--purple); font-weight: 750; cursor: pointer; }
+.ai-key p, .ai-privacy { font-size: .875rem; margin-top: .75rem; }
+.ai-engine-settings, .ai-provider-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.ai-provider-settings { padding-top: .5rem; }
+.ai-provider-settings > div { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+.ai-provider-settings label:not(:first-child) { margin-top: .75rem; }
+.ai-model-filters { display: flex; flex-wrap: wrap; gap: .375rem; margin-bottom: .6rem; }
+.ai-model-filters button {
+  min-height: 44px; padding: 0 .65rem; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper); color: var(--ink); font-size: .85rem; font-weight: 750; cursor: pointer;
+}
+.ai-model-filters button[aria-pressed="true"] { background: var(--tag); color: var(--purple); border-color: var(--purple); }
+.ai-verify { width: 100%; margin-top: .5rem; }
+.ai-primary { background: #5639a0; color: white; border-radius: 13px; min-height: 48px; font-weight: 850; cursor: pointer; }
+.ai-studio :disabled { opacity: .65; cursor: default; }
+.ai-progress { margin-top: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ai-progress:has(> span:empty) { display: none; }
+.ai-error { border-radius: 12px; background: #fff0eb; color: #812d24; padding: .75rem; margin-top: .75rem; }
+.ai-results { margin-top: 1.75rem; }
+.ai-request-review { margin-top: 1rem; }
+.ai-request-review > p, .ai-request-review details p, .ai-token-summary p { margin: .5rem 0; }
+.ai-request-review details { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.ai-request-review summary { cursor: pointer; font-weight: 750; overflow-wrap: anywhere; }
+.ai-request-url { font-size: .85rem; color: var(--soft-ink); overflow-wrap: anywhere; }
+.ai-request-json { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: .75rem; margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+.ai-approve { display: block; margin-top: .75rem; padding: .5rem 1rem; }
+.ai-next-request { margin-top: 1rem; padding: .75rem; border-radius: 12px; background: var(--tag); }
+.ai-next-request p { font-weight: 750; }
+.ai-generation-progress { display: grid; gap: .4rem; margin-top: 1rem; font-weight: 750; }
+.ai-generation-progress progress { width: 100%; height: .75rem; accent-color: var(--purple); }
+.ai-token-summary { margin-top: 1rem; }
+.ai-token-summary h3 { font-weight: 850; }
+.ai-results-bar, .ai-sheet figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.ai-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
+.ai-sheet { background: var(--white); border: 1px solid var(--line); border-radius: 14px; margin: 0; overflow: hidden; }
+.ai-sheet img { display: block; width: 100%; height: auto; background: white; }
+.ai-sheet figcaption { padding: .75rem; }
+.ai-route-note { flex-basis: 100%; color: var(--soft-ink); overflow-wrap: anywhere; }
+.ai-math-results { background: var(--white); border: 1px solid var(--line); border-radius: 20px; padding: clamp(1rem, 4vw, 2rem); }
+.ai-math-results > p { margin-top: .75rem; }
+.ai-math-questions, .ai-math-answers ol { list-style: decimal; padding-left: 1.6rem; margin: 1rem 0; }
+.ai-math-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .85rem 2rem; }
+.ai-math-questions li { padding: .45rem 0; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.ai-math-blank { display: inline-block; width: 2.75em; border-bottom: 1px solid currentColor; }
+.ai-math-answers summary { cursor: pointer; font-weight: 750; }
+.neighbors-card { display: grid; gap: .85rem; }
+.neighbors-card > .ps-listen { justify-self: start; }
+.neighbors-card ul { list-style: disc; padding-left: 1.4rem; }
+.neighbors-equation { font-size: clamp(1.75rem, 7vw, 3rem); font-weight: 850; color: var(--purple); }
+.neighbors-choices, .neighbors-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.neighbors-choices button { min-width: 3rem; min-height: 48px; font-size: 1.2rem; }
+.neighbors-choices button[aria-pressed="true"] { background: #5639a0; color: white; }
+.neighbors-actions .ai-primary { padding-inline: 1rem; }
+.neighbors-frame { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; width: min(100%, 16rem); }
+.neighbors-frame span { aspect-ratio: 1; background: var(--paper); border: 2px dashed var(--soft-ink); border-radius: .5rem; }
+.neighbors-frame .neighbors-filled { background: var(--purple); border: 2px solid var(--purple); }
+.neighbors-feedback { min-height: 1.5em; }
+@media (max-width: 540px) { .ai-fields, .ai-engine-settings, .ai-provider-settings { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body:has(.ai-byok:not([hidden]) .ai-sheet) :is(.ps-top, .ai-intro, .ai-image-intro, .ai-card, .ai-results-bar, .ai-sheet figcaption) { display: none !important; }
+  body:has(.ai-byok:not([hidden]) .ai-sheet) :is(.ps-app, .ps-content, .ai-studio, .ai-results, .ai-images) {
+    display: block; background: white; margin: 0; padding: 0; min-height: 0; max-width: none;
+  }
+  .ai-sheet { display: flex; align-items: center; justify-content: center; height: 276mm; border: 0; border-radius: 0; break-inside: avoid; }
+  .ai-sheet + .ai-sheet { break-before: page; }
+  .ai-sheet img { width: 100%; height: 100%; object-fit: contain; }
+  body:has(.ai-byok:not([hidden]) .ai-math-results) :is(.ps-top, .ai-intro, .ai-image-intro, .ai-card, .ai-error, .ai-results-bar button, .ai-math-answers) { display: none !important; }
+  body:has(.ai-byok:not([hidden]) .ai-math-results) :is(.ps-app, .ps-content, .ai-studio, .ai-math-results) {
+    background: white; color: black; margin: 0; padding: 0; min-height: 0; max-width: none; border: 0;
+  }
+  .ai-math-questions { grid-template-columns: 1fr 1fr; row-gap: 1.5rem; }
+}

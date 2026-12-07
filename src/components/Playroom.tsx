@@ -81,15 +81,19 @@ interface PlayroomProps {
   activities: ActivityItem[];
   onStart: (game: FirstGame) => void;
   onActivity: (act: ActivityItem) => void;
+  onAskAi: () => void;
   speak: (text: string) => void;
 }
-export function Playroom({ age, activities, onStart, onActivity, speak }: PlayroomProps) {
+export function Playroom({ age, activities, onStart, onActivity, onAskAi, speak }: PlayroomProps) {
   return <>
     <section className="ps-hero">
       <div className="ps-hero-text">
         <p className="ps-kicker">✦ THE PLAYROOM</p>
         <h1>Let’s play!</h1>
-        <button className="ps-listen" onClick={() => speak('Pick a picture to play! Explore games, letters, numbers, or games you can play by moving.')} type="button"><span aria-hidden="true">🔊</span> Pick a picture</button>
+        <div className="ps-hero-actions">
+          <button className="ps-listen" onClick={() => speak('Pick a picture to play! Explore games, letters, numbers, or games you can play by moving.')} type="button"><span aria-hidden="true">🔊</span> Pick a picture</button>
+          <button className="ps-listen ps-ask-ai" onClick={onAskAi} type="button"><span aria-hidden="true">✦</span> Ask AI</button>
+        </div>
       </div>
       <Fox />
     </section>

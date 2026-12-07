@@ -1,0 +1,23 @@
+{
+  "max_execution_seconds": 120,
+  "tools": [
+    {
+      "name": "math_coordinator",
+      "function": { "description": "Produce a checked, printable elementary-school arithmetic worksheet." },
+      "instructions": "The worksheet brief is JSON with topic, count, and max. First call math_problem_writer with the worksheet brief, then verify its draft. Return one JSON array of exactly count distinct problems. Each problem must have left, right, and operation. Use integer operands and results from zero through max. Addition uses +, subtraction uses -, and mixed uses both when count is at least two. Correct duplicates, negative results, or out-of-range entries before returning. Return the JSON array alone with no answers, headings, or Markdown.",
+      "tools": ["math_problem_writer"]
+    },
+    {
+      "name": "math_problem_writer",
+      "function": {
+        "description": "Draft the requested number of varied arithmetic problems for the selected topic and number range.",
+        "parameters": {
+          "type": "object",
+          "properties": { "request": { "type": "string", "description": "The worksheet brief with topic, count and max." } },
+          "required": ["request"]
+        }
+      },
+      "instructions": "Draft exactly count distinct elementary-school problems as a JSON array. Each entry has left, right and operation, for example {\"left\":3,\"right\":4,\"operation\":\"+\"}. Use nonnegative integers for operands and keep operands and results at or below max. Follow the requested topic. For mixed topics use both + and - when count is at least two. Return only the array."
+    }
+  ]
+}

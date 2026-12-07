@@ -42,6 +42,8 @@
 .ps-kicker { color: #604487; letter-spacing: .14em; font-size: clamp(.62rem, 1.7vw, .9rem); font-weight: 900; margin: 0 0 .25rem; }
 .ps-hero h1 { font-size: clamp(1.9rem, 8vw, 5rem); line-height: .98; letter-spacing: -.07em; font-weight: 950; margin: 0 0 clamp(10px, 2vw, 20px); }
 .ps-hero .ps-listen { --ink: #392455; --line: #decbee; --white: #fff9ff; min-height: 44px; white-space: nowrap; }
+.ps-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ps-hero .ps-ask-ai { --ink: #fff; --white: #5639a0; --line: #5639a0; }
 .ps-fox { width: 100%; max-height: 250px; align-self: center; overflow: visible; }
 .ps-category { margin-top: clamp(20px, 4vw, 36px); scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .ps-heading { display: flex; align-items: center; gap: .5em; font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: 0 0 10px; }
