@@ -464,6 +464,11 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   const shell = await fetch(origin);
   assert.equal(shell.status, 200);
   assert.match(await shell.text(), /legacy\/legacy-bridge.js/);
+  const worksheetPage = await fetch(new URL('./worksheet-maker.html', origin));
+  assert.equal(worksheetPage.status, 200);
+  const worksheetHtml = await worksheetPage.text();
+  assert.match(worksheetHtml, /<title>AI Worksheet Maker for Kids \| PlaySpark<\/title>/);
+  assert.match(worksheetHtml, /src="\/src\/ai\/worksheetPage\.tsx"/);
   const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }] = await Promise.all([
     vite.ssrLoadModule('/src/ai/AiStudio.tsx'), vite.ssrLoadModule('/src/components/Playroom.tsx'),
     vite.ssrLoadModule('/src/ai/RequestReview.tsx'), vite.ssrLoadModule('/src/ai/MathWorksheet.tsx')
@@ -472,6 +477,7 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
     age: '4-6', activities: [], onStart() {}, onActivity() {}, onAskAi() {}, speak() {}
   }));
   assert.match(home, /<button[^>]*class="ps-listen ps-ask-ai"[^>]*>.*?Ask AI<\/button>/);
+  assert.match(home, /<a[^>]*href="\.\/worksheet-maker\.html">Make a worksheet<\/a>/);
   const form = renderToStaticMarkup(createElement(AiStudio));
   assert.match(form, /id="ai-embedded-tab"[^>]*aria-selected="true"/);
   assert.match(form, /<div class="ai-byok" hidden="">/);

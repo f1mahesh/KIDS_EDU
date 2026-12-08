@@ -97,6 +97,13 @@ export function Playroom({ age, activities, onStart, onActivity, onAskAi, speak 
       </div>
       <Fox />
     </section>
+    <section className="ps-worksheet-promo" aria-labelledby="playroom-worksheet-heading">
+      <div>
+        <h2 id="playroom-worksheet-heading">AI Worksheet Maker</h2>
+        <p>Create printable colouring pages, puzzles, and practice sheets for home or the classroom.</p>
+      </div>
+      <a className="ps-go" href="./worksheet-maker.html">Make a worksheet</a>
+    </section>
     <nav className="ps-worlds" aria-label="Game categories">
       {categories.map(({ id, icon, label }) =>
         <a key={id} href={`#playroom-${id}`}><span aria-hidden="true">{icon}</span>{label}</a>)}

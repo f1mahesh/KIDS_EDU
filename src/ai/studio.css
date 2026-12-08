@@ -11,6 +11,11 @@
 @container (max-width: 440px) {
   .ai-embedded-frame { height: 74rem; }
 }
+.ai-worksheet-maker { margin-top: 1rem; }
+.ai-worksheet-draft { margin-top: 1rem; }
+.ai-worksheet-draft summary { cursor: pointer; color: var(--purple); font-weight: 750; }
+.ai-worksheet-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.ai-worksheet-draft [role="status"]:empty { display: none; }
 .ai-image-intro, .ai-key p, .ai-privacy { color: var(--soft-ink); }
 .ai-image-intro { margin: 0 0 1rem; }
 .ai-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }

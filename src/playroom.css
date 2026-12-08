@@ -45,6 +45,16 @@
 .ps-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ps-hero .ps-ask-ai { --ink: #fff; --white: #5639a0; --line: #5639a0; }
 .ps-fox { width: 100%; max-height: 250px; align-self: center; overflow: visible; }
+.ps-worksheet-promo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 14px 24px; margin-top: clamp(14px, 3vw, 24px); padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line); border-radius: 22px; background: var(--tag);
+}
+.ps-worksheet-promo > div { flex: 1 1 18rem; min-width: 0; }
+.ps-worksheet-promo h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 900; line-height: 1.15; }
+.ps-worksheet-promo p { margin-top: .3rem; color: var(--soft-ink); }
+.ps-worksheet-promo .ps-go { width: auto; min-height: 48px; padding-inline: 16px; font-size: 1rem; }
+.ps-worksheet-promo .ps-go:hover { background: #493087; }
 .ps-category { margin-top: clamp(20px, 4vw, 36px); scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .ps-heading { display: flex; align-items: center; gap: .5em; font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: 0 0 10px; }
 .ps-heading > span { display: grid; place-items: center; width: 2.1em; aspect-ratio: 1; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: .8em; }
@@ -89,7 +99,8 @@
 .ps-feedback { font-weight: 850; min-height: 2.65em; margin: 8px 0; }
 .ps-go { min-height: 56px; width: 100%; border-radius: 16px; background: #5b3ba8; padding: 0 12px; color: #fff; font-size: 1.1rem; }
 .ps-go:active, .ps-tile:active, .ps-control:active { transform: translateY(2px); }
-.ps-app button:focus-visible, .ps-app input:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+.ps-app button:focus-visible, .ps-app input:focus-visible,
+.ps-worksheet-promo a:focus-visible, .ps-top .ps-brand:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
 .ps-coach { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--tag); border-radius: 18px; padding: 8px; margin-bottom: 12px; }
 .ps-coach-icon { font-size: 1.6rem; justify-self: center; }
 .ps-coach p { font-weight: 900; line-height: 1.12; }
