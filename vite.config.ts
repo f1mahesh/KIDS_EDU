@@ -16,7 +16,10 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           home: fileURLToPath(new URL('./index.html', import.meta.url)),
-          worksheet: fileURLToPath(new URL('./worksheet-maker.html', import.meta.url))
+          worksheet: fileURLToPath(new URL('./worksheet-maker.html', import.meta.url)),
+          pictureCreation: fileURLToPath(new URL('./picture-creation.html', import.meta.url)),
+          schoolPractice: fileURLToPath(new URL('./puzzles-school-practice.html', import.meta.url)),
+          schoolProjects: fileURLToPath(new URL('./school-project-ideas.html', import.meta.url))
         }
       }
     },

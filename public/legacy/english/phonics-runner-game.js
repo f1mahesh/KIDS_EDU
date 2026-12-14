@@ -2,7 +2,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics } = app;
+  const { AudioEngine, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics, Vocabulary } = app;
 
 const SPEED_PRESETS = {
     slow:   { label: '🐢 Slow (Ages 4–6)',   zSpeed: 0.0052, duration: 90 },
@@ -575,23 +575,8 @@ const SPEED_PRESETS = {
     }
 
     _generateWordChallenge() {
-      let picked = null;
-      if (EnglishPhonics && typeof EnglishPhonics.pickWord === 'function') {
-        for (let attempt = 0; attempt < 4; attempt++) {
-          try {
-            const candidate = EnglishPhonics.pickWord(this.tier);
-            if (candidate && candidate.word) {
-              picked = candidate;
-              if (String(candidate.word).toLowerCase() !== this.lastWord) break;
-            }
-          } catch (_) {
-            break;
-          }
-        }
-      }
-      if (!picked || !picked.word) {
-        picked = this._pickFallbackWord();
-      }
+      const picked = Vocabulary.pick({ tier: this.tier, exclude: this.lastWord || '',
+        accepts: ({ word }) => word.length >= 3 && word.length <= 6 }) || this._pickFallbackWord();
 
       const target = String(picked.word).trim().toLowerCase();
       const emoji = picked.emoji || '📖';
@@ -612,14 +597,12 @@ const SPEED_PRESETS = {
 
       // Fill missing decoys safely from fallback bank
       if (decoyList.length < 2) {
-        const sameLen = FALLBACK_WORDS.filter((w) => w.word.length === target.length);
-        const fillPool = sameLen.length >= 2 ? sameLen : FALLBACK_WORDS;
-        for (const item of fillPool) {
+        const pool = Vocabulary.pool(this.tier).filter(({ word }) => !seen.has(word) && word.length <= 6);
+        const sameLength = pool.filter(({ word }) => word.length === target.length);
+        const fillPool = [...sameLength, ...pool, ...FALLBACK_WORDS];
+        for (const { word } of fillPool) {
           if (decoyList.length >= 2) break;
-          if (!seen.has(item.word)) {
-            seen.add(item.word);
-            decoyList.push(item.word);
-          }
+          if (!seen.has(word)) { seen.add(word); decoyList.push(word); }
         }
       }
 

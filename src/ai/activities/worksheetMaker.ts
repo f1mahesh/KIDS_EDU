@@ -1,6 +1,8 @@
 export const worksheetActivities = {
   colour: { label: 'Colour the picture', topic: 'A car on a road', notes: 'Use large shapes.',
     instruction: 'Draw a complete scene with clear, closed shapes and black outlines for colouring.' },
+  'colour-by-number': { label: 'Colour by number', topic: 'A fox playing soccer or a dinosaur on the Moon', notes: 'Include a soccer ball or a friendly sidekick.',
+    instruction: 'Divide a recognizable picture into separate closed regions with clear black outlines. Put one large, upright numeral fully inside each region and away from its outline. Reuse a numeral for regions that share a colour. Leave every region white for the child to colour.' },
   finish: { label: 'Finish the drawing', topic: 'A robot with one arm missing', notes: 'Leave space to design the other arm.',
     instruction: 'Draw part of the scene and leave a clear section or detail for the learner to complete.' },
   trace: { label: 'Tracing', topic: 'Circles, triangles, and squares', notes: 'Include three rows and a starting dot.',
@@ -30,7 +32,7 @@ export const worksheetActivities = {
 };
 
 export const worksheetActivityGroups = [
-  { label: 'Drawing and art', options: ['colour', 'finish', 'trace', 'dots', 'symmetry', 'grid', 'comic'] },
+  { label: 'Drawing and art', options: ['colour', 'colour-by-number', 'finish', 'trace', 'dots', 'symmetry', 'grid', 'comic'] },
   { label: 'Puzzles and school practice', options: ['maze', 'word-search', 'crossword', 'maths', 'diagram', 'reading', 'writing'] }
 ] as const;
 
@@ -54,10 +56,57 @@ export type WorksheetActivity = keyof typeof worksheetActivities;
 export type WorksheetPaper = keyof typeof worksheetPapers;
 export type WorksheetProvider = keyof typeof worksheetProviders;
 
-export function worksheetPage(paper: WorksheetPaper, landscape: boolean) {
+export const numberColours = {
+  Red: '#dc3545', Orange: '#ed7d22', Yellow: '#f2cf31', Green: '#31834b',
+  Blue: '#3177c1', Purple: '#8147aa', Pink: '#e86d9c', Brown: '#8a5436',
+  Teal: '#178982', Grey: '#737b86'
+} as const;
+
+export type NumberColour = keyof typeof numberColours;
+export const numberPalettes = [
+  { label: 'Rainbow', colours: ['Red', 'Yellow', 'Green', 'Blue'] },
+  { label: 'Ocean', colours: ['Blue', 'Teal', 'Purple', 'Grey'] },
+  { label: 'Garden', colours: ['Green', 'Yellow', 'Pink', 'Brown'] },
+  { label: 'Sunset', colours: ['Orange', 'Red', 'Pink', 'Purple'] }
+] as const satisfies readonly { label: string; colours: readonly NumberColour[] }[];
+
+const numberPictureDetail: Record<string, string> = {
+  large: 'Use about 8–12 large regions with simple shapes.',
+  medium: 'Use about 14–20 regions with clear, easy-to-colour shapes.',
+  detailed: 'Use about 22–30 regions with varied shapes.'
+};
+
+const numberPictureCharacter: Record<string, string> = {
+  girl: 'If the scene includes a child character, portray a girl.',
+  boy: 'If the scene includes a child character, portray a boy.',
+  nonbinary: 'If the scene includes a child character, portray a nonbinary child. Use they/them if the worksheet refers to the character.'
+};
+
+function numberedPictureInstructions(options?: { colours: readonly NumberColour[]; detail: string; gender: string }) {
+  const colours = options?.colours ?? numberPalettes[0].colours;
+  const key = colours.map((colour, index) => `${index + 1} = ${colour}`).join(', ');
+  return [
+    `Print this exact numbered colour key in large black text next to the picture: ${key}. Use only these numbers in the picture and use every number at least once.`,
+    numberPictureDetail[options?.detail ?? ''] ?? numberPictureDetail.large,
+    'Keep all numerals and the complete colour key readable inside the print-safe area. Merge tiny regions so they have room for a large number.',
+    numberPictureCharacter[options?.gender ?? '']
+  ];
+}
+
+export function worksheetPrintLayout(paper: WorksheetPaper, landscape: boolean) {
   const { label, dimensions: [shortEdge, longEdge], unit } = worksheetPapers[paper];
   const [width, height] = landscape ? [longEdge, shortEdge] : [shortEdge, longEdge];
-  return `${label} ${landscape ? 'landscape' : 'portrait'} page (${width} ${unit} wide × ${height} ${unit} high)`;
+  const page = `${label} ${landscape ? 'landscape' : 'portrait'} page (${width} ${unit} wide × ${height} ${unit} high)`;
+  const margin = unit === 'mm' ? 12 : 0.5;
+  const pixelsPerUnit = unit === 'mm' ? 300 / 25.4 : 300;
+  const pixels = `${Math.round(width * pixelsPerUnit)} × ${Math.round(height * pixelsPerUnit)} px`;
+
+  return [
+    `Use a single flat ${page}. Set the width-to-height aspect ratio to ${width}:${height}. Use ${pixels} at 300 ppi if the tool supports exact sizing.`,
+    `Leave at least ${margin} ${unit} of blank white margin on each of the four edges. Center the worksheet inside the ${width - 2 * margin} ${unit} wide × ${height - 2 * margin} ${unit} high safe area. Keep every heading, illustration, label, grid line, and answer space inside it.`,
+    'If the exact image ratio is unavailable, use the closest supported canvas in the same orientation. Fit the whole page inside it and add white padding to the sides or ends as needed. Preserve the page proportions and all margins, with no crop, stretch, or edge-to-edge artwork.',
+    'Check that all four margins are visible and every exercise is complete. Reflow or simplify the content if space is tight.'
+  ];
 }
 
 export function worksheetPromptLink(prompt: string, provider: WorksheetProvider) {
@@ -65,7 +114,7 @@ export function worksheetPromptLink(prompt: string, provider: WorksheetProvider)
   return { prompt, url: target.prefill ? `${target.url}?${new URLSearchParams({ q: prompt })}` : target.url };
 }
 
-export function prepareWorksheet({ age, activity, topic, notes, paper, landscape, provider }: {
+export function prepareWorksheet({ age, activity, topic, notes, paper, landscape, provider, practiceWords, numberedPicture }: {
   age: string;
   activity: WorksheetActivity;
   topic: string;
@@ -73,16 +122,20 @@ export function prepareWorksheet({ age, activity, topic, notes, paper, landscape
   paper: WorksheetPaper;
   landscape: boolean;
   provider: WorksheetProvider;
+  practiceWords?: string[];
+  numberedPicture?: { colours: readonly NumberColour[]; detail: string; gender: string };
 }) {
   const { label, instruction } = worksheetActivities[activity];
-  const page = worksheetPage(paper, landscape);
   const prompt = [
-    `Create one printable worksheet image. Match the aspect ratio of the ${page} and keep content within the printable margins.`,
+    'Create one printable worksheet image.',
+    ...worksheetPrintLayout(paper, landscape),
     'Generate the image directly from the worksheet instructions. Do not ask the user any follow-up questions.',
-    'Use a white background, black ink, generous margins, and a short instruction at the top. Match the vocabulary and difficulty to the learner’s age. Keep answers to unsolved exercises off the student page.',
+    'Use a white background, black ink, and a short instruction at the top. Match the vocabulary and difficulty to the learner’s age. Keep answers to unsolved exercises off the student page.',
     `Learner’s age: ${age}`,
     `Topic or subject: ${topic.trim()}`,
     `Activity: ${label}. ${instruction}`,
+    ...(activity === 'colour-by-number' ? numberedPictureInstructions(numberedPicture) : []),
+    practiceWords?.length && `Use exactly these ${practiceWords.length} words as the puzzle answers and word bank: ${practiceWords.join(', ')}. Adjust the grid to fit the words.`,
     notes.trim() && `Extra instructions: ${notes.trim()}`
   ].filter(Boolean).join('\n');
   return worksheetPromptLink(prompt, provider);

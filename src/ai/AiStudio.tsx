@@ -3,6 +3,7 @@ import type { Worksheet } from '../../ai-service/contracts/colouring';
 import type { MathProblem } from '../../ai-service/contracts/math';
 import type { RequestReviewEvent } from '../../ai-service/contracts/request-review';
 import { DynamicForm } from './DynamicForm';
+import { InventorLab } from './InventorLab';
 import { colouringFields } from './activities/colouring';
 import { mathFields } from './activities/math';
 import { approveRequest, reviewMathWorksheet, reviewWorksheets } from './client';
@@ -10,6 +11,7 @@ import { MathWorksheet } from './MathWorksheet';
 import { ModelSettings } from './ModelSettings';
 import { NumberNeighbors } from './NumberNeighbors';
 import { RequestReview, type ReviewState } from './RequestReview';
+import { WorksheetMaker } from './WorksheetMaker';
 import { readAiSettings } from './sessionSettings';
 import './studio.css';
 
@@ -20,8 +22,27 @@ const tabs = [
 ] as const;
 type StudioTab = typeof tabs[number]['id'];
 
+const embeddedTabs = [
+  { id: 'embedded', label: 'Kids’ Worksheet Maker' },
+  { id: 'inventor', label: 'STEM Inventor Lab' }
+] as const;
+type EmbeddedTab = typeof embeddedTabs[number]['id'];
+
+function navigateTabs<T extends string>(event: KeyboardEvent<HTMLDivElement>, options: readonly { id: T }[],
+  selected: T, select: (id: T) => void) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const current = options.findIndex(({ id }) => id === selected);
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+    : (current + (event.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length;
+  const next = options[index].id;
+  select(next);
+  event.currentTarget.querySelector<HTMLButtonElement>(`#ai-${next}-tab`)?.focus();
+}
+
 export function AiStudio() {
   const [service, setService] = useState<'byok' | 'embedded'>('embedded');
+  const [embeddedTab, setEmbeddedTab] = useState<EmbeddedTab>('embedded');
   const [tab, setTab] = useState<StudioTab>('image');
   const [runTab, setRunTab] = useState<StudioTab>('image');
   const [images, setImages] = useState<Worksheet[]>([]);
@@ -43,17 +64,6 @@ export function AiStudio() {
   const isMath = tab === 'math';
   const visibleReview = tab === runTab ? review : undefined;
   const visibleError = tab === runTab ? error : '';
-
-  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
-    if (busy || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const current = tabs.findIndex(({ id }) => id === tab);
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-      : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-    const next = tabs[index].id;
-    setTab(next);
-    event.currentTarget.querySelector<HTMLButtonElement>(`#ai-${next}-tab`)?.focus();
-  }
 
   async function generate(values: Record<string, string>) {
     if (pending.current) return;
@@ -158,13 +168,19 @@ export function AiStudio() {
       </fieldset>
     </div>
     {service === 'embedded' && <div>
-      <div className="ai-tabs" role="tablist" aria-label="Embedded AI activities">
-        <button id="ai-embedded-tab" className="ai-tab" type="button" role="tab" aria-selected="true"
-          aria-controls="ai-embedded-panel">Kids’ Worksheet Maker</button>
+      <div className="ai-tabs" role="tablist" aria-label="Embedded AI activities"
+        onKeyDown={(event) => navigateTabs(event, embeddedTabs, embeddedTab, setEmbeddedTab)}>
+        {embeddedTabs.map(({ id, label }) => <button key={id} id={`ai-${id}-tab`} className="ai-tab" type="button" role="tab"
+          aria-selected={id === embeddedTab} aria-controls={`ai-${id}-panel`} tabIndex={id === embeddedTab ? 0 : -1}
+          onClick={() => setEmbeddedTab(id)}>{label}</button>)}
       </div>
-      <div id="ai-embedded-panel" role="tabpanel" aria-labelledby="ai-embedded-tab">
-        <iframe className="ai-embedded-frame" src="https://kids-worksheet-maker-sahu.vivaciousmatch.chatgpt.site"
-          title="Kids’ Worksheet Maker" />
+      <div id="ai-embedded-panel" role="tabpanel" aria-labelledby="ai-embedded-tab" hidden={embeddedTab !== 'embedded'}>
+        {/* <iframe src="https://kids-worksheet-maker-sahu.vivaciousmatch.chatgpt.site"
+          title="Kids’ Worksheet Maker" style={{ width: '100%', height: '60rem', border: 0 }} /> */}
+        <WorksheetMaker />
+      </div>
+      <div id="ai-inventor-panel" role="tabpanel" aria-labelledby="ai-inventor-tab" hidden={embeddedTab !== 'inventor'}>
+        <InventorLab />
       </div>
     </div>}
     <div className="ai-byok" hidden={service !== 'byok'}>
@@ -178,7 +194,8 @@ export function AiStudio() {
             </fieldset>
           </form>
         </details>
-        <div className="ai-tabs" role="tablist" aria-label="BYOK activities" onKeyDown={navigateTabs}>
+        <div className="ai-tabs" role="tablist" aria-label="BYOK activities"
+          onKeyDown={(event) => { if (!busy) navigateTabs(event, tabs, tab, setTab); }}>
           {tabs.map(({ id, label }) => <button key={id} id={`ai-${id}-tab`} className="ai-tab" type="button" role="tab"
             aria-selected={id === tab} aria-controls={`ai-${id}-panel`} tabIndex={id === tab ? 0 : -1}
             disabled={busy && id !== tab} onClick={() => setTab(id)}>{label}</button>)}

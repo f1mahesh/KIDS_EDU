@@ -6,6 +6,7 @@
   const {
     AudioEngine,
     EnglishPhonics,
+    Vocabulary,
     pickRandomTreasure,
     $,
     launchConfetti,
@@ -22,8 +23,6 @@
     g7_8: '👑 Grades 7–8 (Ages 12–14)',
     all: '🎲 All (K–8)'
   };
-
-  const WB_DECK_STORAGE_KEY = 'playspark_wb_decks_v1';
 
   const PHONICS_DISTRACTORS = {
     a: ['e', 'o', 'u'],
@@ -83,78 +82,11 @@
       this.cheerTimer = null;
       this.nextTimer = null;
       this.hintTileId = null;
-      this.deckState = this._loadDeckState();
-
       this._bindEvents();
     }
 
-    _loadDeckState() {
-      try {
-        const raw = localStorage.getItem(WB_DECK_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            return {
-              decks: parsed.decks && typeof parsed.decks === 'object' ? parsed.decks : {},
-              recent: Array.isArray(parsed.recent) ? parsed.recent : []
-            };
-          }
-        }
-      } catch (_) {}
-      return { decks: {}, recent: [] };
-    }
-
-    _saveDeckState() {
-      try {
-        localStorage.setItem(WB_DECK_STORAGE_KEY, JSON.stringify(this.deckState));
-      } catch (_) {}
-    }
-
     _pickNextDeckWord(tier, excludeWord = '') {
-      const pool = typeof EnglishPhonics.getBuilderWords === 'function'
-        ? EnglishPhonics.getBuilderWords(tier)
-        : EnglishPhonics.getWords(tier);
-      if (!pool || pool.length === 0) {
-        return EnglishPhonics.pickWord(tier, excludeWord);
-      }
-
-      const poolMap = new Map();
-      pool.forEach((entry) => poolMap.set(entry.word, entry));
-
-      let deck = Array.isArray(this.deckState.decks[tier])
-        ? this.deckState.decks[tier].filter((w) => poolMap.has(w))
-        : [];
-
-      if (deck.length === 0) {
-        deck = shuffleArray(pool.map((e) => e.word));
-        const avoidCount = Math.min(20, Math.floor(pool.length / 2));
-        const recentAvoid = new Set(this.deckState.recent.slice(-avoidCount));
-        if (excludeWord) recentAvoid.add(excludeWord.toLowerCase());
-
-        // Push any recently seen words toward the back of the freshly shuffled deck
-        const freshFront = [];
-        const cooledBack = [];
-        for (const w of deck) {
-          if (recentAvoid.has(w)) cooledBack.push(w);
-          else freshFront.push(w);
-        }
-        deck = freshFront.concat(cooledBack);
-      }
-
-      let chosenWord = deck.shift();
-      if (chosenWord === excludeWord && deck.length > 0) {
-        deck.push(chosenWord);
-        chosenWord = deck.shift();
-      }
-
-      this.deckState.decks[tier] = deck;
-      this.deckState.recent.push(chosenWord);
-      if (this.deckState.recent.length > 60) {
-        this.deckState.recent = this.deckState.recent.slice(-60);
-      }
-      this._saveDeckState();
-
-      return poolMap.get(chosenWord) || pool[0];
+      return Vocabulary.pick({ tier, exclude: excludeWord }) || EnglishPhonics.pickWord(tier, excludeWord);
     }
 
     _bindEvents() {

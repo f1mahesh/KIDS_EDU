@@ -2,7 +2,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, TREASURE_BY_ID, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics } = app;
+  const { AudioEngine, TREASURE_BY_ID, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics, Vocabulary } = app;
 
   const SPEED_PRESETS = {
     slow:   { label: '🐢 Slow (Ages 4–6)',   floatSpeed: 0.72, duration: 90, maxBubbles: 5, bubbleR: 48, motionThresh: 14 },
@@ -585,6 +585,10 @@
         picked = pool[(idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
       }
 
+      const example = Vocabulary.pick({ tier: this.tier, candidates: EnglishPhonics.WORDS,
+        exclude: this.targetSound?.keyword || '', accepts: ({ tier, word, soundUnits, emoji }) =>
+          (this.tier === 'all' || this.tier === tier) && word.length <= 6 && emoji !== '📖' && soundUnits.includes(picked.soundKey) });
+      picked = example ? { ...picked, keyword: example.word, emoji: example.emoji } : picked;
       this.targetSound = picked;
       this.roundLocked = false;
       this.hintText = '';

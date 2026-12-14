@@ -750,6 +750,16 @@
     ['candle', '🕯️', 'g4_5', 'A wax cylinder with a wick that burns for light!'],
     ['tunnel', '🚇', 'g4_5', 'An underground passage dug through rock or earth!'],
     ['anchor', '⚓', 'g4_5', 'A heavy iron hook dropped to hold a ship still!'],
+    ['create', '🎨', 'g4_5', 'To make something new.'],
+    ['advice', '💬', 'g4_5', 'An idea about what someone could do.'],
+    ['express', '🗣️', 'g4_5', 'To show or tell what you think or feel.'],
+    ['imagine', '💭', 'g4_5', 'To picture something in your mind.'],
+    ['develop', '🌱', 'g4_5', 'To grow or change over time.'],
+    ['solution', '💡', 'g4_5', 'An answer that solves a problem.'],
+    ['organize', '🗂️', 'g4_5', 'To put things in order.'],
+    ['politely', '🤝', 'g4_5', 'In a way that shows good manners.'],
+    ['celebrate', '🎉', 'g4_5', 'To do something special for a happy event.'],
+    ['encourage', '👏', 'g4_5', 'To give someone confidence to keep trying.'],
 
     // Grade 6 ('g6') — Upper-elementary / 6th grade academic & everyday vocabulary
     ['galaxy', '🌌', 'g6', 'A gigantic spinning system of billions of stars and dust!'],
@@ -820,6 +830,13 @@
     ['meteor', '🌠', 'g6', 'A bright shooting streak burning up in the sky!'],
     ['cavern', '🦇', 'g6', 'A vast underground cave chamber!'],
     ['lagoon', '🏝️', 'g6', 'Shallow calm water separated from the sea by a reef!'],
+    ['maintain', '🧰', 'g6', 'To keep something in good condition.'],
+    ['assess', '📋', 'g6', 'To check how well something works or how much someone knows.'],
+    ['convince', '💬', 'g6', 'To help someone agree with an idea by giving reasons.'],
+    ['barrier', '🚧', 'g6', 'Something that blocks the way.'],
+    ['postpone', '📅', 'g6', 'To move an event to a later time.'],
+    ['generate', '⚡', 'g6', 'To produce something, such as heat or electricity.'],
+    ['proportion', '📏', 'g6', 'The size or amount of one part compared with the whole.'],
 
     // Grades 7–8 ('g7_8') — Middle school Grade 7–8 vocabulary
     ['atom', '⚛️', 'g7_8', 'The smallest basic building unit of chemical matter!'],

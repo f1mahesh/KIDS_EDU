@@ -2,7 +2,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, TREASURE_BY_ID, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics } = app;
+  const { AudioEngine, TREASURE_BY_ID, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics, Vocabulary } = app;
 
 const PHONICS_SPEED_PRESETS = {
     slow:   { label: '🐢 Slow (Ages 4–6)',   fallSpeed: 0.78, duration: 90, swipeThreshold: 11, maxOrbs: 4 },
@@ -407,22 +407,10 @@ const PHONICS_SPEED_PRESETS = {
     }
 
     _pickTargetWord() {
-      const ep = EnglishPhonics;
-      if (ep && typeof ep.pickWord === 'function') {
-        for (let attempt = 0; attempt < 8; attempt++) {
-          const candidate = ep.pickWord(this.tier, this.currentWordText);
-          if (!candidate) continue;
-          const text = String(candidate.word || candidate.text || '').trim().toUpperCase();
-          const seq = this._extractSequence(candidate);
-          if (seq.length >= 3 && seq.length <= 4 && text && text !== this.currentWordText) {
-            return candidate;
-          }
-          if (attempt === 7 && seq.length >= 2 && seq.length <= 5 && text) {
-            return candidate;
-          }
-        }
-      }
-      return this._pickWordFromBank();
+      return Vocabulary.pick({ tier: this.tier, exclude: this.currentWordText, accepts: (candidate) => {
+        const size = this._extractSequence(candidate).length;
+        return size >= 3 && size <= 4;
+      } }) || this._pickWordFromBank();
     }
 
     _loadNextWord() {

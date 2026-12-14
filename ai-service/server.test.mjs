@@ -469,17 +469,90 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   const worksheetHtml = await worksheetPage.text();
   assert.match(worksheetHtml, /<title>AI Worksheet Maker for Kids \| PlaySpark<\/title>/);
   assert.match(worksheetHtml, /src="\/src\/ai\/worksheetPage\.tsx"/);
-  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }] = await Promise.all([
+  const formPages = [
+    ['./picture-creation.html', 'pictures'], ['./puzzles-school-practice.html', 'practice'], ['./school-project-ideas.html', 'projects']
+  ];
+  await Promise.all(formPages.map(async ([path, page]) => {
+    const response = await fetch(new URL(path, origin));
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), new RegExp(`id="worksheet-form" data-page="${page}"`));
+  }));
+  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }, { prepareWorksheet },
+    { inventorMissions, prepareInventorChallenge }] = await Promise.all([
     vite.ssrLoadModule('/src/ai/AiStudio.tsx'), vite.ssrLoadModule('/src/components/Playroom.tsx'),
-    vite.ssrLoadModule('/src/ai/RequestReview.tsx'), vite.ssrLoadModule('/src/ai/MathWorksheet.tsx')
+    vite.ssrLoadModule('/src/ai/RequestReview.tsx'), vite.ssrLoadModule('/src/ai/MathWorksheet.tsx'),
+    vite.ssrLoadModule('/src/ai/activities/worksheetMaker.ts'), vite.ssrLoadModule('/src/ai/activities/inventorLab.ts')
   ]);
   const home = renderToStaticMarkup(createElement(Playroom, {
-    age: '4-6', activities: [], onStart() {}, onActivity() {}, onAskAi() {}, speak() {}
+    age: '4-6', favorites: ['en-token-train'],
+    activities: [{ id: 'en-token-train', title: 'Token Train', emoji: '🚂', category: 'english', style: 'touch', ages: ['4-6'] }],
+    onFavorite() {}, onStart() {}, onActivity() {}, speak() {}
   }));
-  assert.match(home, /<button[^>]*class="ps-listen ps-ask-ai"[^>]*>.*?Ask AI<\/button>/);
-  assert.match(home, /<a[^>]*href="\.\/worksheet-maker\.html">Make a worksheet<\/a>/);
+  assert.match(home, /<button[^>]*>.*?Count Apples<\/button>/);
+  assert.deepEqual([...home.matchAll(/class="ps-worksheet-tile [^"]+" href="([^"]+)"/g)].map((match) => match[1]),
+    formPages.map(([path]) => path));
+  assert.match(home, /href="#playroom-letters"/);
+  assert.match(home, /id="playroom-label-letters"[^>]*>.*?Letters<\/h2>/);
+  assert.match(home, /aria-label="Favorite Token Train" aria-pressed="true"/);
+  assert.match(home, /My Favorites<\/h2>/);
+  assert.doesNotMatch(home, /Ask AI|AI Studio/);
   const form = renderToStaticMarkup(createElement(AiStudio));
   assert.match(form, /id="ai-embedded-tab"[^>]*aria-selected="true"/);
+  assert.match(form, /id="ai-inventor-tab"[^>]*aria-selected="false"[^>]*>STEM Inventor Lab<\/button>/);
+  assert.match(form, /id="ai-inventor-panel"[^>]*hidden=""/);
+  assert.match(form, /<option value="bridge" selected="">Paper Bridge<\/option>/);
+  for (const { label } of Object.values(inventorMissions)) assert.ok(form.includes(label));
+  assert.match(form, /Create your own mission/);
+  assert.match(form, /Make a printable worksheet.*Continue to AI/);
+  assert.doesNotMatch(form, /<iframe/);
+  const worksheet = {
+    age: '7', activity: 'dots', topic: 'Stars & planets', notes: 'Use 1–15.',
+    paper: 'a4', landscape: true
+  };
+  const chatDraft = prepareWorksheet({ ...worksheet, provider: 'chatgpt' });
+  assert.equal(new URL(chatDraft.url).origin, 'https://chatgpt.com');
+  assert.equal(new URL(chatDraft.url).searchParams.get('q'), chatDraft.prompt);
+  assert.match(chatDraft.prompt, /297 mm wide × 210 mm high/);
+  assert.match(chatDraft.prompt, /aspect ratio to 297:210/);
+  assert.match(chatDraft.prompt, /3508 × 2480 px at 300 ppi/);
+  assert.match(chatDraft.prompt, /12 mm of blank white margin.*273 mm wide × 186 mm high safe area/);
+  assert.match(chatDraft.prompt, /Fit the whole page inside it and add white padding/);
+  const portraitDraft = prepareWorksheet({ ...worksheet, landscape: false, provider: 'chatgpt' });
+  assert.match(portraitDraft.prompt, /aspect ratio to 210:297/);
+  assert.match(portraitDraft.prompt, /2480 × 3508 px at 300 ppi/);
+  assert.match(portraitDraft.prompt, /186 mm wide × 273 mm high safe area/);
+  const colourByNumber = { ...worksheet, activity: 'colour-by-number', topic: 'A child playing soccer', provider: 'chatgpt' };
+  const numbered = prepareWorksheet({ ...colourByNumber,
+    numberedPicture: { colours: ['Teal', 'Orange', 'Purple', 'Pink'], detail: 'detailed', gender: 'girl' }
+  });
+  assert.match(numbered.prompt, /1 = Teal, 2 = Orange, 3 = Purple, 4 = Pink/);
+  assert.match(numbered.prompt, /one large, upright numeral fully inside each region/);
+  assert.match(numbered.prompt, /22–30 regions/);
+  assert.match(numbered.prompt, /If the scene includes a child character, portray a girl/);
+  assert.match(numbered.prompt, /12 mm of blank white margin/);
+  const numberedDefaults = prepareWorksheet(colourByNumber).prompt;
+  assert.match(numberedDefaults, /1 = Red, 2 = Yellow, 3 = Green, 4 = Blue/);
+  assert.doesNotMatch(numberedDefaults, /portray a/);
+  assert.match(chatDraft.prompt, /Stars & planets.*Dot-to-dot.*Use 1–15\./s);
+  assert.match(chatDraft.prompt, /Generate the image directly.*Do not ask the user any follow-up questions\./);
+  const claudeDraft = prepareWorksheet({ ...worksheet, provider: 'claude' });
+  const claudeUrl = new URL(claudeDraft.url);
+  assert.equal(claudeUrl.origin + claudeUrl.pathname, 'https://claude.ai/new');
+  assert.equal(claudeUrl.searchParams.get('q'), chatDraft.prompt);
+  for (const provider of ['gemini', 'copilot', 'other']) {
+    assert.equal(prepareWorksheet({ ...worksheet, provider }).prompt, chatDraft.prompt);
+  }
+  const bridge = inventorMissions.bridge;
+  const challenge = prepareInventorChallenge({
+    age: '8', mission: bridge.mission, materials: bridge.materials, minutes: String(bridge.minutes),
+    skill: bridge.skill, paper: 'letter', landscape: false, provider: 'claude'
+  });
+  assert.equal(new URL(challenge.url).searchParams.get('q'), challenge.prompt);
+  assert.match(challenge.prompt, /US Letter portrait page \(8\.5 in wide × 11 in high\)/);
+  assert.match(challenge.prompt, /0\.5 in of blank white margin.*7\.5 in wide × 10 in high safe area/);
+  assert.ok(challenge.prompt.includes(bridge.mission));
+  assert.ok(challenge.prompt.includes(bridge.materials));
+  assert.match(challenge.prompt, /Time available: 20 minutes.*Skill focus: Measuring and comparing.*change just one feature.*blank table/s);
   assert.match(form, /<div class="ai-byok" hidden="">/);
   assert.match(form, /role="tab" aria-selected="true" aria-controls="ai-image-panel"[^>]*>Image generation<\/button>/);
   assert.match(form, /role="tab" aria-selected="false" aria-controls="ai-math-panel"[^>]*>Math worksheet<\/button>/);

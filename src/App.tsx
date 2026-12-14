@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AiStudio } from './ai/AiStudio';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
@@ -12,6 +12,8 @@ import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, getKidApp } from './types/kidapp';
 import { FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
 import './playroom.css';
+
+const TokenTrain = lazy(() => import('./components/token-train/TokenTrain'));
 
 type NavTab = 'home' | 'charts' | 'settings' | 'ai';
 
@@ -157,6 +159,8 @@ export default function App() {
       if (detail.view === 'home') {
         setActiveTab('home');
         setLegacyGame(null);
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => homeFocus.current?.focus({ preventScroll: true }));
       } else if (detail.view === 'trophies') {
         setActiveTab('charts');
       }
@@ -227,6 +231,7 @@ export default function App() {
   void tick;
 
   const isLegacyActive = legacyView !== 'home' && legacyView !== 'trophies';
+  const isTokenTrain = legacyView === 'en-token-train';
   const DrawingGame = legacyView === 'en-precision-trace' ? LetterTracingGame
     : legacyView === 'fun-color-by-number' ? ColorByNumberGame : null;
 
@@ -260,7 +265,7 @@ export default function App() {
     setLegacyGame(null);
     bridge?.goHome();
     setActiveTab(tab);
-    if (tab === 'ai') window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     if (tab === 'home') requestAnimationFrame(() => homeFocus.current?.focus({ preventScroll: true }));
   };
 
@@ -274,7 +279,8 @@ export default function App() {
   const startLegacy = (activity: ActivityItem, input?: 'camera' | 'touch') => {
     if (!bridge) return;
     setLegacyGame(activity);
-    const quick = profile.ageBand === '4-6' && activity.style === 'touch';
+    const quick = activity.style === 'touch' && (activity.action === 'start-setup' || profile.ageBand === '4-6');
+    window.scrollTo(0, 0);
     bridge.launchActivity(activity.id, quick, input);
     const guide = input && getMotionGuide(activity.id);
     const target = appShell.current;
@@ -287,7 +293,7 @@ export default function App() {
       }, () => {});
     }
     // Let games with their own opening narration keep the floor.
-    if (!input && !['fun-story', 'en-builder', 'math-blitz'].includes(activity.id) &&
+    if (!input && !['fun-story', 'en-builder', 'math-blitz', 'en-token-train'].includes(activity.id) &&
       !(quick && activity.action === 'start-setup') && activity.style === 'touch') {
       speak(gamePrompt(activity));
     }
@@ -325,7 +331,7 @@ export default function App() {
   }, [activeGuide, cameraChoice, inGameRules]);
 
   const hearRules = (guide: NonNullable<typeof activeGuide>) => {
-    speak([guide.goal, ...guide.rules, `For motion, ${guide.motion}`, `For touch, ${guide.touch}`].join(' '));
+    speak([guide.goal, guide.touch, ...guide.rules].join(' '));
   };
 
   const closeMotionGuide = () => {
@@ -359,8 +365,8 @@ export default function App() {
           </button>
           <div className="ps-top-actions">
             {showPlayroom && profile.stars > 0 && <span className="ps-stars" aria-label={`${profile.stars} stars`}>⭐ {profile.stars}</span>}
-            <button type="button" className="ps-control" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
-              <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
+            <button type="button" className="ps-control ps-sound" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
+              <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span><span className="ps-sound-label" aria-hidden="true">{muted ? 'Sound off' : 'Sound on'}</span>
             </button>
             {showPlayroom && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
               <span aria-hidden="true">⚙</span><span className="ps-grown-label">Grown-ups</span>
@@ -370,13 +376,19 @@ export default function App() {
       </header>}
 
       <main className={`ps-content ${isLegacyActive ? 'ps-legacy' : ''}`}>
-        {showPlayroom && <Playroom age={profile.ageBand} activities={activities}
-          onStart={startStarter} onActivity={pickActivity} onAskAi={() => switchToTab('ai')} speak={speak} />}
+        {showPlayroom && <Playroom age={profile.ageBand} activities={activities} favorites={profile.favorites} onFavorite={(id) => {
+          bridge?.profileStore.toggleFavorite(id);
+          syncFromBridge();
+        }}
+          onStart={startStarter} onActivity={pickActivity} speak={speak} />}
         {starter && <StarterGame key={starter} game={starter} speak={speak}
           sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
           onWin={awardStar} />}
         {DrawingGame && <DrawingGame speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />}
-        {isLegacyActive && !DrawingGame && !fullscreen && legacyGame && <div className="ps-coach">
+        {isTokenTrain && <Suspense fallback={<p role="status">Opening Token Train…</p>}>
+          <TokenTrain speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />
+        </Suspense>}
+        {isLegacyActive && !DrawingGame && !isTokenTrain && !fullscreen && legacyGame && <div className="ps-coach">
           <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
           <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
           <button type="button" className="ps-control" aria-label="Hear how to play"
@@ -393,9 +405,18 @@ export default function App() {
             <button type="button" className="ps-listen" onClick={openProfileModal}>👤 Profile & age</button>
             <button type="button" className="ps-listen" onClick={() => switchToTab('charts')}>⭐ Progress</button>
             <button type="button" className="ps-listen" onClick={toggleVoice} aria-label="Read-aloud voice" aria-pressed={voiceOn}>🗣️ Voice {voiceOn ? 'on' : 'off'}</button>
+            <button type="button" className="ps-listen" onClick={() => switchToTab('ai')}>✦ AI Studio</button>
             <button type="button" className="ps-listen" onClick={() => bridge?.openLearn('math')}>📘 Math guides</button>
             <button type="button" className="ps-listen" onClick={() => bridge?.openLearn('english')}>📕 Letter guides</button>
           </div>
+          {app?.Vocabulary && <label className="ps-vocabulary-category">Practice words
+            <select value={app.Vocabulary.getCategory()} onChange={(event) => {
+              app.Vocabulary.setCategory(event.target.value);
+              syncFromBridge();
+            }}>
+              {app.Vocabulary.categories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>}
           <PwaSettingsView pwaStatus={pwaStatus} onTriggerInstall={triggerInstallPrompt} onCheckAndHardRefresh={checkAndHardRefresh}
             isDark={isDark} onToggleTheme={() => setIsDark(!isDark)} transparencyPct={transparencyPct}
             onChangeTransparency={setTransparencyPct} profile={profile} onStoreUpdated={syncFromBridge} />
@@ -403,7 +424,7 @@ export default function App() {
         {activeTab === 'ai' && !isLegacyActive && <AiStudio />}
         {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
           onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
-        <LegacyGamesHost visible={isLegacyActive && !DrawingGame} />
+        <LegacyGamesHost visible={isLegacyActive && !DrawingGame && !isTokenTrain} />
       </main>
 
       <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>

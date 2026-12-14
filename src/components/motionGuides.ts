@@ -67,16 +67,30 @@ export const MOTION_GUIDES = {
   'fun-jungle-explorer': {
     view: 'jungleExplorer', help: 'fun-jungle-explorer', color: '#316847',
     goal: 'Find five rainforest animals and take their pictures.',
-    rules: ['Prop up the camera so it can see your whole body, including both feet.', 'Walk in place until the trail stops. Follow the sound or the picture clue.', 'Frame the animal, take its photo, then continue down the trail.'],
-    motion: 'Walk in place. Move one hand sideways to look. Pinch to take a photo and show an open palm to continue.',
+    rules: ['Walk until the trail stops. Follow the sound or the picture clue.', 'Frame the animal, take its photo, then continue down the trail.'],
+    motion: 'Set up the camera so it can see your whole body. Walk in place, move a hand to look, and pinch for a photo.',
     touch: 'Hold Walk or Up. Drag or use Left and Right to look. Tap Photo or press Space.'
+  },
+  'fun-space-explorer': {
+    view: 'spaceExplorer', help: 'fun-space-explorer', color: '#454fb1',
+    goal: 'Pilot your spacecraft through the solar system at your own pace.',
+    rules: ['Your ship moves forward on its own. Steer around planets and through the asteroid belt.', 'Open Planets to set a destination and follow its marker.'],
+    motion: 'Hold one hand, or both hands together, near the center of the camera. Move wide left or right to turn, and up or down to climb or dive. Return to center to fly straight.',
+    touch: 'Drag the flight pad or use the arrow keys. Hold Boost or Space to speed up.'
+  },
+  'fun-rooftop-rescue': {
+    view: 'rooftopRescue', help: 'fun-rooftop-rescue', color: '#176b58',
+    goal: 'Bring at least 12 sunshine seeds to the rooftop garden.',
+    rules: ['The robot moves forward on its own. Switch lanes to collect gold seeds and avoid planters.', 'Duck under low arches. If you bump into something, keep going.'],
+    motion: 'Clear a little space. Stand centered with your shoulders and feet visible. Take a small step left or right to change lanes, and bend your knees to duck.',
+    touch: 'Tap a lane or use Left and Right. Hold Duck, Down, or Space to duck.'
   },
   'fun-birds': {
     view: 'funBirds', help: 'fun-birds', color: '#287fa3',
-    goal: 'Shoot the birds with the matching symbol.',
-    rules: ['Match the symbol on the bird’s chest to the flock card.', 'Only hits on the matching flock earn points. A miss or wrong bird ends your streak.', 'Clear three flocks before time runs out, or choose Untimed practice in settings.'],
-    motion: 'Move your hand to aim. Point your index finger and loosely curl the others. Raise your thumb, then tuck it in when the reticle turns gold.',
-    touch: 'Tap or click a bird to shoot. You can also aim with the arrow keys and fire with Space.'
+    goal: 'Take pictures of birds with the matching symbol.',
+    rules: ['Find a bird with the symbol shown on the flock card.', 'Each matching photo earns points. A check mark shows which birds you’ve photographed.', 'Photograph three flocks before time runs out, or choose Untimed practice in settings.'],
+    motion: 'Point your index finger to move the frame. Touch your thumb and index finger together to take a photo.',
+    touch: 'Tap or click a matching bird. You can also move the frame with the arrow keys and press Space for a photo.'
   },
   'fun-snake': {
     view: 'funSnake', help: 'fun-snake', color: '#4959c1',

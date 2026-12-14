@@ -26,7 +26,7 @@ export function AdaptiveOverlay({
       if (e.key === 'Escape') close.current();
       if (e.key !== 'Tab' || !panel.current) return;
       const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary'
       )).filter((item) => item.getClientRects().length > 0);
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -77,7 +77,7 @@ export function AdaptiveOverlay({
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] rounded-full px-3 text-sm font-semibold opacity-75 transition hover:opacity-100 active:scale-[0.98]"
           >
-            Done
+            Close
           </button>
         </div>
         {children}

@@ -2,11 +2,15 @@
 from math import cos, pi, sin, sqrt
 from pathlib import Path
 from random import Random
+import argparse
+import sys
 
 import bpy
 from mathutils import Vector
 
-OUT = Path(__file__).resolve().parents[1] / "public" / "jungle"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "artifacts" / "jungle-source")
+OUT = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []).output.resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -225,7 +229,7 @@ def export(name, build):
     bpy.context.scene.frame_end = 72
     bpy.context.scene.frame_set(1)
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format="GLB",
-                              export_animation_mode="SCENE")
+                              export_animation_mode="SCENE", export_tangents=True)
 
 
 BLACK = material("Charcoal", (.023, .012, .008))

@@ -39,7 +39,10 @@ export function MotionGameGuide({
     <section className="ps-motion-guide" style={{ '--motion-accent': guide.color } as CSSProperties}>
       <div className="ps-motion-intro">
         <span className="ps-motion-icon" aria-hidden="true">{activity.emoji}</span>
-        <div><MotionRules guide={guide} /></div>
+        <div>
+          <p className="ps-motion-goal">{guide.goal}</p>
+          <p className="ps-motion-touch">{guide.touch}</p>
+        </div>
       </div>
       {checking ? (
         <form className="ps-camera-form ps-motion-check" onSubmit={(event) => {
@@ -59,10 +62,17 @@ export function MotionGameGuide({
       ) : (
         <div className="ps-motion-actions">
           <button type="button" className="ps-motion-primary" onClick={onPlayTouch}>Play with touch</button>
-          <button type="button" className="ps-listen" onClick={onCheck}>Play with motion</button>
-          <button type="button" className="ps-listen" onClick={onListen}>Hear rules</button>
+          <button type="button" className="ps-listen" onClick={onListen}>🔊 Hear rules</button>
+          <button type="button" className="ps-listen" onClick={onCheck}>Use camera</button>
         </div>
       )}
+      <details className="ps-motion-details">
+        <summary>How to play</summary>
+        <ol className="ps-motion-rules">
+          {guide.rules.map((rule) => <li key={rule}>{rule}</li>)}
+        </ol>
+        <p><strong>With camera</strong> {guide.motion}</p>
+      </details>
     </section>
   );
 }

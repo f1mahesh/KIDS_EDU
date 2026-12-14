@@ -22,6 +22,8 @@ class GamesHubController {
     this.racerGame = null;
     this.birdGame = null;
     this.jungleSession = null;
+    this.spaceSession = null;
+    this.rooftopSession = null;
     this.snakeGame = null;
     this.snake2dGame = null;
     this.magicMixer = new MagicMixerGame({
@@ -80,6 +82,14 @@ class GamesHubController {
       this.jungleSession = null;
     }
     if (exceptView !== 'funSnake' && this.snakeGame) this.snakeGame.stop();
+    if (exceptView !== 'spaceExplorer') {
+      this.spaceSession?.abort();
+      this.spaceSession = null;
+    }
+    if (exceptView !== 'rooftopRescue') {
+      this.rooftopSession?.abort();
+      this.rooftopSession = null;
+    }
     if (exceptView !== 'funSnake2d' && this.snake2dGame) this.snake2dGame.stop();
     if (exceptView !== 'puzzle' && this.picturePuzzle) this.picturePuzzle.stop();
   }
@@ -754,6 +764,40 @@ class GamesHubController {
     });
   }
 
+  openRooftopRescue(input) {
+    this.showView('rooftopRescue');
+    this.rooftopSession?.abort();
+    const session = new AbortController();
+    this.rooftopSession = session;
+    const mount = $('rooftop-rescue-mount');
+    mount.innerHTML = '<div class="rr-loading"><button type="button" data-rooftop-exit>← Back</button> <span role="status">Opening Rooftop Rescue…</span></div>';
+    mount.addEventListener('click', (event) => {
+      if (event.target.closest('[data-rooftop-exit]')) this.goBack('home');
+    }, { signal: session.signal });
+    app.loadRooftopRescue(mount, input === 'camera', session.signal).catch((error) => {
+      if (session.signal.aborted) return;
+      console.error(error);
+      mount.querySelector('.rr-loading [role="status"]').textContent = 'The 3D game could not open. Go back and try again.';
+    });
+  }
+
+  openSpaceExplorer(input) {
+    this.showView('spaceExplorer');
+    this.spaceSession?.abort();
+    const session = new AbortController();
+    this.spaceSession = session;
+    const mount = $('space-explorer-mount');
+    mount.innerHTML = '<div class="sx-loading"><button type="button" class="back-btn" data-action="go-home">← Home</button> <span role="status">Preparing your spacecraft…</span></div>';
+    mount.addEventListener('click', (event) => {
+      if (event.target.closest('[data-action="go-home"]')) this.showView('home');
+    }, { signal: session.signal });
+    app.loadSpaceExplorer(mount, input === 'camera', session.signal).catch((error) => {
+      if (session.signal.aborted) return;
+      console.error(error);
+      mount.querySelector('[role="status"]').textContent = 'Space Explorer could not open. Go home and try again.';
+    });
+  }
+
   openBirds(input) {
     AudioEngine.pop();
     this.stopMathTimer();
@@ -798,9 +842,9 @@ class GamesHubController {
         $('birds-notice').textContent = notice;
       },
       onFinish: ({ completed, stars, hits, score, bestStreak }) => {
-        $('birds-result-title').textContent = completed ? 'All flocks cleared!' : 'Time’s up';
+        $('birds-result-title').textContent = completed ? 'All flocks photographed!' : 'Time’s up';
         const reward = stars ? ` · ${stars} ${stars === 1 ? 'star' : 'stars'} earned` : '';
-        $('birds-result').textContent = `${hits} hits · ${score} points · Best streak ${bestStreak}${reward}`;
+        $('birds-result').textContent = `${hits} photos · ${score} points · Best streak ${bestStreak}${reward}`;
         if (stars) {
           this.profileStore.profile.stars += stars;
           this.profileStore.save();

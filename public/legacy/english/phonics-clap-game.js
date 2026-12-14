@@ -2,7 +2,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics } = app;
+  const { AudioEngine, pickRandomTreasure, drawTreasureCanvasItem, EnglishPhonics, Vocabulary } = app;
 
 const SPEED_PRESETS = {
     slow:   { label: '🐢 Slow (Ages 4–6)',   vyMin: 0.52, vyRange: 0.28, duration: 90, fontSize: 38 },
@@ -498,7 +498,7 @@ const SPEED_PRESETS = {
 
       if (ep && typeof ep.getWords === 'function' && norm !== 'all') {
         try {
-          const list = ep.getWords(tier);
+          const list = Vocabulary.pool(tier).filter(({ word }) => word.length <= 7);
           if (Array.isArray(list) && list.length > 0) {
             const normalized = list
               .filter((r) => r && r.word)
@@ -1011,9 +1011,13 @@ const SPEED_PRESETS = {
 
       if (this.mode === 'magic-e') {
         const pairs = this._getMagicEPairs();
+        const available = pairs.filter((pair) => !this.fallingTiles.some((tile) => tile.side === 'left' && tile.val === pair.base));
         for (let i = 0; i < needLeft; i++) {
           const pos = this._findSpacedSpawnPos(true, leftCount + i, w);
-          const p = pairs[Math.floor(Math.random() * pairs.length)];
+          const next = Vocabulary.pick({ tier: this.tier, candidates: available.map((pair) => ({ ...pair, word: pair.result })),
+            exclude: this.lastWord || '', record: false });
+          const p = next || pairs[Math.floor(Math.random() * pairs.length)];
+          if (next) available.splice(available.findIndex((pair) => pair.base === p.base), 1);
           this.fallingTiles.push({
             x: pos.x,
             y: pos.y,
@@ -1057,7 +1061,8 @@ const SPEED_PRESETS = {
         const allOnsets = Array.from(new Set(tierWords.map((item) => item.onset)));
         const allRimes = Array.from(new Set(tierWords.map((item) => item.rime)));
 
-        const seedWord = tierWords[Math.floor(Math.random() * tierWords.length)];
+        const seedWord = Vocabulary.pick({ tier: this.tier, candidates: tierWords, exclude: this.lastSeedWord || '', record: false });
+        this.lastSeedWord = seedWord?.word;
         const matchingRimes = this.heldLeft
           ? tierWords.filter((item) => item.onset === this.heldLeft).map((item) => item.rime)
           : [];
@@ -1575,6 +1580,7 @@ const SPEED_PRESETS = {
       let clapBonus = null;
 
       if (wordMatch) {
+        Vocabulary.remember(wordMatch.word);
         pts = (magicPair ? 120 : 100) * this.combo;
         this.score += pts;
         this.stars += 2;

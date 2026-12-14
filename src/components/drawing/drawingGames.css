@@ -47,21 +47,80 @@
   user-select: none;
 }
 
-.ps-trace-board { cursor: crosshair; }
+.ps-case-picker {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 375px);
+}
+
+.ps-case-picker button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-height: 48px;
+  padding: 6px;
+  border: 1px solid var(--tile-line);
+  border-radius: 13px;
+  background: #fffdfa;
+  font-size: .9rem;
+  font-weight: 850;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.ps-case-picker button span { font-size: 1.35rem; }
+.ps-case-picker button[aria-pressed="true"] { background: #5639a0; color: #fff; }
+.ps-trace-theme-cat { --trace-lane: #f9d5e5; --trace-ink: #a03567; --trace-detail: #6e2448; }
+.ps-trace-theme-train { --trace-lane: #f7e1af; --trace-ink: #9b560a; --trace-detail: #714119; }
+.ps-trace-theme-bird { --trace-lane: #cdeeff; --trace-ink: #186b9b; --trace-detail: #17526f; }
+.ps-trace-themes button { font-size: .86rem; gap: .25em; }
+.ps-trace-themes button[aria-pressed="true"] { background: var(--trace-lane); color: var(--trace-detail); border-color: var(--trace-ink); box-shadow: inset 0 -3px var(--trace-ink); }
+.ps-drawing-picker select { font-size: 1.1rem; font-weight: 800; }
+
+.ps-trace-board { cursor: crosshair; width: min(100%, 400px); }
+.ps-trace-instructions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  width: min(100%, 400px);
+  text-align: left;
+}
+.ps-trace-instructions .ps-drawing-progress { color: #5639a0; white-space: nowrap; }
+.ps-trace-instructions .ps-drawing-status { display: grid; align-items: center; min-height: 2.7em; line-height: 1.3; }
 .ps-writing-rules { fill: none; stroke: #e2d8eb; stroke-dasharray: 4 4; }
 
-.ps-trace-track, .ps-trace-ink {
+.ps-trace-track {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-width: 20;
+  stroke: #ece5f4;
 }
 
-.ps-trace-track { stroke: #eae1ee; stroke-width: 18; }
-.ps-trace-track.is-active { stroke: #cab7ea; }
-.ps-trace-ink { stroke: #603db7; stroke-width: 5; }
-.ps-trace-start { fill: #259260; stroke: #fffdfa; stroke-width: 2; }
-.ps-trace-end { fill: none; stroke: #60449e; stroke-width: 2; }
-.ps-trace-arrow { fill: none; stroke: #60449e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ps-trace-track.is-active { stroke: var(--trace-lane); stroke-width: 34; }
+.ps-trace-track.is-done { stroke: var(--trace-ink); stroke-width: 13; }
+.ps-trace-track.ps-trace-dot { stroke: none; fill: #ece5f4; }
+.ps-trace-dot.is-done { fill: var(--trace-ink); }
+.ps-trace-rails, .ps-trace-rail-gap, .ps-trace-sleepers, .ps-trace-flight { fill: none; stroke: var(--trace-detail); stroke-linejoin: round; }
+.ps-trace-rails { stroke-width: 20; opacity: .6; }
+.ps-trace-rail-gap { stroke: var(--trace-lane); stroke-width: 15; }
+.ps-trace-sleepers { stroke-width: 27; stroke-dasharray: 2.5 8; opacity: .5; }
+.ps-trace-flight { stroke-width: 3; stroke-dasharray: 6 7; stroke-linecap: round; opacity: .65; }
+.ps-trace-print, .ps-trace-board g text {
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.ps-trace-print { font-size: 13px; opacity: .48; }
+.ps-trace-character circle { fill: var(--trace-lane); stroke: var(--trace-detail); stroke-width: 2; }
+.ps-trace-character text { font-size: 20px; }
+.ps-trace-destination circle { fill: #fffdfa; stroke: var(--trace-ink); stroke-width: 1.5; }
+.ps-trace-destination text { font-size: 14px; }
+.ps-trace-arrow { fill: none; stroke: var(--trace-detail); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .ps-drawing-progress, .ps-drawing-status {
   margin: 0;

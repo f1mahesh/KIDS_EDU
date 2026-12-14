@@ -130,8 +130,8 @@ const HELP_TOPICS = {
     `
   },
   'fun-birds': {
-    title: 'Skywing Hunt',
-    body: '<p>Match the symbol on the flock card. Point your index finger to aim, curl the other fingers, and raise your thumb. Tuck your thumb in to fire. You can also tap a bird to shoot.</p>'
+    title: 'Bird Photo Safari',
+    body: '<p>Find birds with the symbol on the flock card. Tap for a photo, or point and pinch when using the camera.</p>'
   },
   'fun-snake': {
     title: '🐍 How Neon Snake 3D AR Works',

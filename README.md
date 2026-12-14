@@ -25,7 +25,26 @@ On a fresh visit, use the category links on Home, open a starter game, complete 
 
 Use **Check Update & Hard Refresh** in Settings to check the server and reload. A saved offline download stays usable if the replacement download fails. Test this on the production build or GitHub Pages. Download once, close the app, enable airplane mode, then reopen it and try a touch game and a camera game.
 
+### Jungle Explorer art pipeline
+
+The trail uses prefiltered HDR lighting, a moving shadow volume, cell-culled vegetation, and KTX2 foliage textures. The optional **Place animal in room** button appears after entering camera mode on a browser that reports immersive AR support. It uses floor hit tests, optional light estimation and GPU depth, and touch controls when returning to the trail.
+
+Export replacements as meter-scale GLBs with an origin at the animal's contact point. Bake against the triangulated low-poly mesh with +Y tangent-space normals. Keep base color and emissive in sRGB, and normals and packed occlusion/roughness/metallic (R/G/B) in non-color space. Export tangents. Keep animated heroes near 25K triangles and author `Idle`, `Forage`, and `Alert` clips on the deform rig. The runtime recognizes an unkeyed `Aim` node and a `Breath` morph when present.
+
+The original Blender generator exports to a staging folder by default. To rebuild and compress the jaguar, run the following with Blender and glTF Transform 4.5.0 on `PATH`:
+
+```sh
+blender -b --python scripts/create-safari-assets.py -- --output artifacts/jungle-source
+gltf-transform weld artifacts/jungle-source/jaguar.glb artifacts/jungle-source/jaguar-welded.glb
+gltf-transform simplify artifacts/jungle-source/jaguar-welded.glb artifacts/jungle-source/jaguar-light.glb --ratio 0.19 --error 0.008
+gltf-transform draco artifacts/jungle-source/jaguar-light.glb public/jungle/jaguar.glb --method edgebreaker
+```
+
+Use UASTC for new normal, ORM, and cutout textures. Use ETC1S for opaque color textures. Install Khronos KTX-Software for the glTF Transform `uastc` and `etc1s` steps. Generate mipmaps and check the result at the game camera distance. Vite bundles the Draco and Basis decoders locally, and the production manifest includes them with the jungle assets. Source foliage, lighting, and ambient audio credits ship in `public/jungle/graphics-credits.txt`.
+
 ## Hosting on GitHub Pages
+
+PlaySpark’s word games share a practice library. Choose a category in **Grown-ups → Practice words**. Games prefer fresh words at the activity’s level, including matching words from Vocabulary Test, and use the bundled phonics curriculum when a category runs short. GitHub Pages refreshes the bundled samples on deployment. Run `npm run vocab:refresh` to refresh them locally before building.
 All asset, bundle, and service-worker paths are relative (`./` with `base: './'` in `vite.config.ts`), so it works out of the box on both root domains and repository subpaths (e.g. `https://<username>.github.io/<repo>/`):
 
 1. Push this repository to GitHub (`main` branch).

@@ -76,6 +76,8 @@
       funRacer: $('view-fun-racer'),
       funBirds: $('view-fun-birds'),
       jungleExplorer: $('view-jungle-explorer'),
+      spaceExplorer: $('view-space-explorer'),
+      rooftopRescue: $('view-rooftop-rescue'),
       funSnake: $('view-fun-snake'),
       funSnake2d: $('view-fun-snake-2d'),
       puzzle: $('view-puzzle')
@@ -135,7 +137,7 @@
 
       emitViewChange(name);
       emitStateChange();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
 
     function goBack(defaultFallback = 'home') {
@@ -229,6 +231,7 @@
       switch (act.action) {
         case 'open-precision-trace':
         case 'open-color-by-number':
+        case 'open-token-train':
           mathQuest.stopTimer();
           showView(act.id);
           break;
@@ -293,6 +296,12 @@
           break;
         case 'open-jungle-explorer':
           gamesHub.openJungleExplorer(input);
+          break;
+        case 'open-space-explorer':
+          gamesHub.openSpaceExplorer(input);
+          break;
+        case 'open-rooftop-rescue':
+          gamesHub.openRooftopRescue(input);
           break;
         case 'open-fun-snake':
           gamesHub.openSnake(input);

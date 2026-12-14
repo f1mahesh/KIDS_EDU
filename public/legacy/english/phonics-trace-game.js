@@ -2,7 +2,7 @@
 (function (app) {
   'use strict';
 
-  const { AudioEngine, pickRandomTreasure, EnglishPhonics } = app;
+  const { AudioEngine, pickRandomTreasure, EnglishPhonics, Vocabulary } = app;
 
 const FALLBACK_WORDS = {
     cvc: [
@@ -688,24 +688,8 @@ const FALLBACK_WORDS = {
 
     _pickWordEntry() {
       const prevWord = this.currentEntry ? this.currentEntry.word : '';
-      let chosen = null;
-
-      if (EnglishPhonics && typeof EnglishPhonics.pickWord === 'function') {
-        for (let attempt = 0; attempt < 12; attempt++) {
-          const raw = EnglishPhonics.pickWord(this.tier);
-          if (!raw) continue;
-          const wordStr = typeof raw === 'string' ? raw : (raw.word || raw.text || '');
-          const clean = String(wordStr).toLowerCase().replace(/[^a-z]/g, '');
-          if (clean.length === 3 || clean.length === 4) {
-            if (clean === prevWord && attempt < 9) continue;
-            chosen = {
-              word: clean,
-              emoji: (typeof raw === 'object' && (raw.emoji || raw.icon)) || '✨'
-            };
-            break;
-          }
-        }
-      }
+      let chosen = Vocabulary.pick({ tier: this.tier, exclude: prevWord,
+        accepts: ({ word }) => word.length === 3 || word.length === 4 });
 
       if (!chosen) {
         let pool;

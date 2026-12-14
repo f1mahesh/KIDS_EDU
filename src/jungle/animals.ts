@@ -7,3 +7,4 @@ export const animals = [
 ] as const;
 
 export const asset = (path: string) => `${import.meta.env.BASE_URL}jungle/${path}`;
+export const stopDistance = (index: number) => (index + 1) * 12;

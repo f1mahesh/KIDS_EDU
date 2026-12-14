@@ -1,6 +1,6 @@
-import { animals, asset } from './animals';
+import { animals, asset, stopDistance } from './animals';
 import { SafariCamera } from './camera';
-import { Forest, stopDistance } from './forest';
+import { Forest } from './forest';
 import type { SafariHost, SafariProfileStore } from './register';
 import './safari.css';
 
@@ -13,6 +13,9 @@ class Calls {
   private source?: AudioBufferSourceNode;
   private gain?: GainNode;
   private pending?: AbortController;
+  private ambience?: HTMLAudioElement;
+  private ambiencePan?: StereoPannerNode;
+  private ambienceGain?: GainNode;
   private bearing = 0;
 
   constructor(private context?: AudioContext) {}
@@ -23,6 +26,36 @@ class Calls {
       void this.context.resume().catch(() => {});
     } catch {
       // Play in mono through the audio element when Web Audio is unavailable.
+    }
+  }
+
+  background(enabled: boolean) {
+    if (!enabled) {
+      this.ambience?.pause();
+      return;
+    }
+    const context = this.context;
+    if (!context || context.state === 'closed') return;
+    if (!this.ambience) {
+      const ambience = new Audio(asset('rainforest-ambience.mp3'));
+      ambience.loop = true;
+      const source = context.createMediaElementSource(ambience);
+      const gain = context.createGain();
+      gain.gain.value = .17;
+      if (typeof context.createStereoPanner === 'function') {
+        this.ambiencePan = context.createStereoPanner();
+        source.connect(this.ambiencePan).connect(gain);
+      } else source.connect(gain);
+      gain.connect(context.destination);
+      this.ambienceGain = gain;
+      this.ambience = ambience;
+    }
+    if (this.ambience.paused) void this.ambience.play().catch(() => {});
+  }
+
+  ambienceDirection(look: number) {
+    if (this.context && this.ambiencePan) {
+      this.ambiencePan.pan.setTargetAtTime(Math.sin(-look) * .32, this.context.currentTime, .25);
     }
   }
 
@@ -90,6 +123,11 @@ class Calls {
 
   dispose() {
     this.stop();
+    this.background(false);
+    this.ambience?.removeAttribute('src');
+    this.ambience?.load();
+    this.ambiencePan?.disconnect();
+    this.ambienceGain?.disconnect();
     void this.context?.close().catch(() => {});
   }
 }
@@ -101,6 +139,7 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
       <header class="safari-header"><h2>Jungle Explorer</h2><span data-count class="safari-count">0 / 5</span>
         <button type="button" data-book>Field journal</button>
         <button type="button" data-sound aria-pressed="false">Sound on</button>
+        <button type="button" data-room hidden>Place animal in room</button>
       </header>
       <section data-trail aria-label="Rainforest trail">
         <div class="safari-stage">
@@ -125,7 +164,11 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
         <div class="safari-entries"></div>
       </section>
       <details class="safari-credits"><summary>Wildlife credits</summary>
-        <p>Rainforest and animal models made in Blender for PlaySpark. Ground and bark textures from <a href="https://polyhaven.com/license">Poly Haven (CC0)</a>.</p><ul></ul></details>
+        <p>Scarlet Macaw by <a href="https://vinish.dev/free-3d-models/birds">vinish.dev</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), simplified for PlaySpark. Rainforest lighting and ground textures from <a href="https://polyhaven.com/a/rainforest_trail">Poly Haven</a>. Photographed leaves from <a href="https://ambientcg.com/view?id=LeafSet023">ambientCG</a>. Rainforest ambience by <a href="https://commons.wikimedia.org/wiki/File:Walk_in_the_rainforest.ogg">ezwa</a>.</p><ul></ul></details>
+      <div class="safari-room" hidden>
+        <p data-room-status role="status"></p>
+        <div><button type="button" data-move-animal>Move animal</button><button type="button" data-exit-room>Exit room view</button></div>
+      </div>
     </div>`;
   const get = <T extends HTMLElement>(selector: string) => mount.querySelector<T>(selector)!;
   const button = (name: string) => get<HTMLButtonElement>(`[data-${name}]`);
@@ -152,6 +195,9 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
   let look = 0;
   let ready = false;
   let book = false;
+  let roomActive = false;
+
+  const refreshAmbience = () => calls.background(ready && !roomActive && !book && !document.hidden && !host.AudioEngine.isMuted());
 
   function announce(text: string) {
     if (status.textContent !== text) status.textContent = text;
@@ -166,6 +212,7 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
     button('sound').textContent = muted ? 'Sound off' : 'Sound on';
     button('sound').setAttribute('aria-pressed', String(muted));
     if (muted) calls.stop();
+    refreshAmbience();
     button('listen').disabled = muted || !recordings.has(animals[index].id);
   }
 
@@ -193,6 +240,7 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
     keys.clear();
     walkPointer = undefined;
     calls.stop();
+    refreshAmbience();
     if (!open) {
       camera?.reset();
       button('book').focus();
@@ -302,7 +350,7 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
     if (signal.aborted || !forest) return;
     const dt = lastTime ? Math.min(.10, (now - lastTime) / 1000) : 0;
     lastTime = now;
-    if (!book && !document.hidden) {
+    if (!book && !roomActive && !document.hidden) {
       if (phase !== 'complete') camera?.sample(now, phase, {
         step: () => move(.85), look: turn, photo: takePhoto, continue: advance
       });
@@ -319,6 +367,7 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
       if (keys.has('ArrowLeft')) turn(-dt * 1.38);
       if (keys.has('ArrowRight')) turn(dt * 1.38);
       forest.draw(visibleDistance, look, index, phase !== 'walk', dt);
+      calls.ambienceDirection(look);
       if (phase === 'search') {
         calls.direction(Math.max(-1, Math.min(1, forest.bearing(index) - look)));
         reticle.dataset.framed = String(forest.framed(index));
@@ -337,7 +386,27 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
     mount.replaceChildren();
   }, { once: true });
 
-  mount.addEventListener('pointerdown', () => calls.unlock(), on);
+  mount.addEventListener('pointerdown', () => { calls.unlock(); refreshAmbience(); }, on);
+  document.addEventListener('visibilitychange', refreshAmbience, on);
+  button('room').addEventListener('click', () => {
+    if (!forest || !ready || roomActive) return;
+    roomActive = true;
+    useTouch('Opening room view…');
+    keys.clear();
+    walkPointer = undefined;
+    calls.stop();
+    const overlay = get('.safari-room');
+    const roomStatus = get('[data-room-status]');
+    const room = forest.enterRoom(index, overlay, message => { roomStatus.textContent = message; }, signal);
+    void Promise.resolve(room).then(() => {
+      if (!signal.aborted) announce('Back on the trail. Touch controls are ready.');
+    }, () => {
+      if (!signal.aborted) announce('Room view is unavailable. You can keep playing on the trail.');
+    }).finally(() => {
+      roomActive = false;
+      if (!signal.aborted) refreshAmbience();
+    });
+  }, on);
   button('walk').addEventListener('pointerdown', event => {
     button('walk').setPointerCapture(event.pointerId);
     walkPointer = event.pointerId;
@@ -359,12 +428,13 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
   }, on);
   canvas.addEventListener('lostpointercapture', () => { drag = undefined; }, on);
   document.addEventListener('keydown', event => {
-    if (book || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof HTMLElement &&
+    if (book || roomActive || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof HTMLElement &&
       event.target.closest('input, textarea, select, [contenteditable], [role="dialog"]'))) return;
     if (!['ArrowUp', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) return;
     if (event.code === 'Space' && (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)) return;
     event.preventDefault();
     calls.unlock();
+    refreshAmbience();
     keys.add(event.code);
     if (event.code === 'Space' && !event.repeat) takePhoto();
   }, on);
@@ -414,6 +484,11 @@ export async function startSafari(mount: HTMLElement, wantsCamera: boolean, prof
       get('.safari-credits ul').append(item);
     }
     ready = true;
+    if (wantsCamera) {
+      void navigator.xr?.isSessionSupported('immersive-ar').then(supported => {
+        if (supported && !signal.aborted) button('room').hidden = false;
+      }).catch(() => undefined);
+    }
     if (wantsCamera) {
       video.hidden = false;
       camera = new SafariCamera(video, host, text => { if (phase === 'walk') announce(text); },

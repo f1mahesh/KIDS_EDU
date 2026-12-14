@@ -108,7 +108,42 @@ export interface HelpTopicData {
   body: string;
 }
 
+export interface PracticeWord {
+  word: string;
+  emoji: string;
+  tier: string;
+  onset: string;
+  rime: string;
+}
+
+export interface StoryWord {
+  word: string;
+  emoji: string;
+}
+
+export interface StoryAction extends StoryWord {
+  preposition: string;
+  place: StoryWord;
+}
+
+export interface StoryScene extends StoryWord {
+  actions: [StoryAction, StoryAction];
+}
+
+type WordQuery = { tier?: string; category?: string; accepts?: (word: PracticeWord) => boolean; record?: boolean; candidates?: PracticeWord[] };
+
 export interface KidAppBridge {
+  Vocabulary: {
+    ready: Promise<void>;
+    categories: { id: string; label: string }[];
+    getTier: () => string;
+    getCategory: () => string;
+    setCategory: (category: string) => void;
+    pool: (tier?: string) => PracticeWord[];
+    take: (count: number, options?: WordQuery) => PracticeWord[];
+    storyScene: (tier?: string) => StoryScene | undefined;
+    storyDetails: (count: number, exclude?: string[], tier?: string) => PracticeWord[];
+  };
   AGE_BANDS: AgeBandMeta[];
   AGE_BAND_BY_ID: Record<string, AgeBandMeta>;
   ACTIVITIES: ActivityItem[];
@@ -179,5 +214,6 @@ export interface KidAppBridge {
 }
 
 export function getKidApp(): KidAppBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
   return (window as unknown as { KidApp?: KidAppBridge }).KidApp;
 }

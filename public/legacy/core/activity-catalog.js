@@ -12,9 +12,22 @@
   const ACTIVITIES = [
     // --- ABC & Reading ---
     {
+      id: 'en-token-train',
+      title: 'Token Train',
+      shortDesc: 'Build words, link an action, and finish a tiny story.',
+      emoji: '🚂',
+      category: 'english',
+      group: 'build',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Touch',
+      cardClass: 'mode-en-builder',
+      action: 'open-token-train'
+    },
+    {
       id: 'en-precision-trace',
       title: 'Letter Tracing',
-      shortDesc: 'Start at the dot and stay inside each line.',
+      shortDesc: 'Follow the wide paths to draw big and small letters.',
       emoji: '✏️',
       category: 'english',
       group: 'build',
@@ -292,9 +305,35 @@
       action: 'open-jungle-explorer'
     },
     {
+      id: 'fun-space-explorer',
+      title: 'Space Explorer',
+      shortDesc: 'Steer a spacecraft through the solar system with wide hand movements',
+      emoji: '🚀',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Camera or Touch',
+      cardClass: 'mode-racer',
+      action: 'open-space-explorer'
+    },
+    {
+      id: 'fun-rooftop-rescue',
+      title: 'Rooftop Rescue',
+      shortDesc: 'Sidestep and duck to help a robot collect sunshine seeds',
+      emoji: '🤖',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Camera or Touch',
+      cardClass: 'mode-squirrel',
+      action: 'open-rooftop-rescue'
+    },
+    {
       id: 'fun-birds',
-      title: 'Skywing Hunt',
-      shortDesc: 'Aim with a finger gun and shoot the matching flock',
+      title: 'Bird Photo Safari',
+      shortDesc: 'Take pictures of birds with the matching symbol',
       emoji: '🐦',
       category: 'fun',
       group: 'play',
