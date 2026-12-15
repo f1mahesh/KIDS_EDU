@@ -1,4 +1,5 @@
 import type { FilesetResolver, NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision';
+import { getKidApp } from '../types/kidapp.ts';
 import { RooftopPose, type RooftopReading } from './pose';
 
 type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker };
@@ -34,10 +35,7 @@ export class RooftopCamera {
     this.opening = true;
     this.publish({ lane: 0, duck: false, status: 'calibrating' });
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
-      });
+      const stream = await getKidApp()!.openMotionCamera({ frameRate: 30 });
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop());
         return;

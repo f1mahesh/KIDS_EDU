@@ -1,4 +1,5 @@
 import type { FilesetResolver, HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
+import { getKidApp } from '../types/kidapp.ts';
 import { handAction, Steps } from './gestures';
 import type { SafariHost } from './register';
 
@@ -22,10 +23,7 @@ export class SafariCamera {
   async open() {
     this.status('Waiting for camera permission…');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
-      });
+      const stream = await getKidApp()!.openMotionCamera();
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop());
         return;

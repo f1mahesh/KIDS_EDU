@@ -14,7 +14,8 @@ const categories = [
 const worksheetTiles = [
   { href: './picture-creation.html', title: 'Picture Creation', icon: '🎨', color: 'coral', description: 'Colouring pages, drawing activities, and comics' },
   { href: './puzzles-school-practice.html', title: 'Puzzles & School Practice', icon: '🧩', color: 'violet', description: 'Mazes, word puzzles, maths, and more' },
-  { href: './school-project-ideas.html', title: 'School Project Ideas', icon: '💡', color: 'mint', description: 'Find a project to build, test, or present' }
+  { href: './school-project-ideas.html', title: 'School Project Ideas', icon: '💡', color: 'mint', description: 'Find a project to build, test, or present' },
+  { href: './story-studio.html', title: 'Story Studio', icon: '📖', color: 'sky', description: 'Write stories, poems, and sing-along songs' }
 ];
 
 export const firstGames = {
@@ -96,7 +97,7 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
       <div className="ps-hero-art"><img src={`${import.meta.env.BASE_URL}playroom-fox.jpg`} alt="" width={960} height={640} fetchPriority="high" /></div>
     </section>
     <section id="playroom-worksheets" className="ps-category ps-violet" aria-labelledby="playroom-worksheet-heading">
-      <h2 className="ps-heading" id="playroom-worksheet-heading"><span aria-hidden="true">✦</span>AI Worksheet Maker</h2>
+      <h2 className="ps-heading" id="playroom-worksheet-heading"><span aria-hidden="true">✦</span>AI Activity Maker</h2>
       <div className="ps-worksheet-grid">
         {worksheetTiles.map(({ href, title, icon, color, description }) =>
           <a className={`ps-worksheet-tile ps-${color}`} href={href} key={href}>

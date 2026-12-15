@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isIOS } from './device';
 import { OfflineProgress, offlineCommand } from './offlinePlay';
 
 export interface BeforeInstallPromptEvent extends Event {
@@ -135,11 +136,7 @@ function detectInstallTarget(
 
   const ua = navigator.userAgent;
   const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|CriOS|FxiOS/i.test(ua);
-  const isIOS =
-    /iPad|iPhone|iPod/i.test(ua) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-  if (isIOS) return 'ios-safari';
+  if (isIOS(navigator)) return 'ios-safari';
   if (isSafari) return 'macos-safari';
   return 'browser-manual';
 }

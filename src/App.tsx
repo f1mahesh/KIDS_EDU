@@ -9,7 +9,7 @@ import { PwaSettingsView } from './components/PwaSettingsView';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { usePwaSetup } from './pwa/usePwaSetup';
-import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, getKidApp } from './types/kidapp';
+import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, MotionCameraFacing, getKidApp } from './types/kidapp';
 import { FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
 import './playroom.css';
 
@@ -344,12 +344,13 @@ export default function App() {
     setHelpOverlay(null);
   };
 
-  const startMotion = (input: 'camera' | 'touch') => {
+  const startMotion = (input: 'camera' | 'touch', facing?: MotionCameraFacing) => {
     if (!cameraChoice) return;
     if (input === 'camera' && grownupAnswer.trim() !== '9') {
       setGrownupError(true);
       return;
     }
+    if (app && input === 'camera' && facing) app.motionCameraFacing = facing;
     closeMotionGuide();
     startLegacy(cameraChoice, input);
   };
@@ -433,7 +434,8 @@ export default function App() {
           onCheck={() => setCheckingMotion(true)}
           onAnswer={(answer) => { setGrownupAnswer(answer); setGrownupError(false); }}
           onListen={() => hearRules(selectedGuide)}
-          onPlayCamera={() => startMotion('camera')} onPlayTouch={() => startMotion('touch')} />}
+          initialFacing={app?.motionCameraFacing ?? 'user'}
+          onPlayCamera={(facing) => startMotion('camera', facing)} onPlayTouch={() => startMotion('touch')} />}
       </AdaptiveOverlay>
       {/* ADAPTIVE OVERLAY: KID NAME, AGE & AVATAR PICKER */}
       <AdaptiveOverlay

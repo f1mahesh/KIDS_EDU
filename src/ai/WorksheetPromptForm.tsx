@@ -3,57 +3,63 @@ import { worksheetPapers, worksheetProviders, type worksheetPrompts, type Worksh
 
 type Drafts = ReturnType<typeof worksheetPrompts>;
 
-export function WorksheetPromptForm({ title, description, activityField, prepare, children }: {
+type PromptBuilder = {
+  prepare: (data: FormData, options: WorksheetPromptOptions) => Drafts;
+  prepareText?: never;
+} | {
+  prepare?: never;
+  prepareText: (data: FormData, provider: WorksheetProvider) => Drafts;
+};
+
+export function WorksheetPromptForm({ title, description, activityField, audienceField, prepare, prepareText, children }: {
   title: string;
   description?: string;
   activityField?: ReactNode;
-  prepare: (data: FormData, options: WorksheetPromptOptions) => Drafts;
+  audienceField?: ReactNode;
   children: ReactNode;
-}) {
+} & PromptBuilder) {
   const id = useId();
   const [provider, setProvider] = useState<WorksheetProvider>('chatgpt');
-  const [submission, setSubmission] = useState<{ drafts: Drafts; format: keyof Drafts }>();
-  const draft = submission?.drafts[submission.format];
-  const [copyStatus, setCopyStatus] = useState('');
-  const promptField = useRef<HTMLTextAreaElement>(null);
+  const [customUrl, setCustomUrl] = useState('');
+  const [drafts, setDrafts] = useState<Drafts>();
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'manual'>();
   const formRevision = useRef(0);
-  const { label: providerLabel, prefill: opensChat } = worksheetProviders[provider];
+  const { label, url, prefill } = worksheetProviders[provider];
+  const chatName = provider === 'other' ? 'AI chat' : label;
+  const chatUrl = provider === 'other' ? customUrl.trim() : url;
+  const openUrl = drafts?.skill.url || chatUrl;
 
   function clearDraft() {
     formRevision.current++;
-    setSubmission(undefined);
-    setCopyStatus('');
+    setDrafts(undefined);
+    setCopyStatus(undefined);
   }
 
-  async function copyPrompt(prompt: string, selectOnFailure: boolean) {
+  async function copyPrompt(prompt: string) {
     const revision = formRevision.current;
     try {
       await navigator.clipboard.writeText(prompt);
-      if (revision === formRevision.current) setCopyStatus('Prompt copied. Paste it into your AI chat.');
+      if (revision === formRevision.current) setCopyStatus('copied');
     } catch {
-      if (revision !== formRevision.current) return;
-      if (selectOnFailure) {
-        promptField.current?.focus();
-        promptField.current?.select();
-      }
-      setCopyStatus('You can select and copy the prompt from the text box.');
+      if (revision === formRevision.current) setCopyStatus('manual');
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const format = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'full' ? 'full' : 'skill';
-    // Keep the same sampled word bank when switching to the fallback.
-    const drafts = submission?.drafts ?? prepare(data, {
-      age: String(data.get('age')), paper: data.get('paper') as WorksheetPromptOptions['paper'],
+    // Reuse the sampled word bank if the same worksheet is opened again.
+    const prompts = drafts ?? (prepareText ? prepareText(data, provider) : prepare(data, {
+      age: String(data.get('age') ?? ''), paper: data.get('paper') as WorksheetPromptOptions['paper'],
       landscape: data.get('orientation') === 'landscape', provider
-    });
+    }));
     formRevision.current++;
-    setCopyStatus('');
-    setSubmission({ drafts, format });
-    if (format === 'skill' && opensChat) window.open(drafts.skill.url, '_blank', 'noopener,noreferrer');
-    else void copyPrompt(drafts[format].prompt, false);
+    setCopyStatus(undefined);
+    setDrafts(prompts);
+    // Start both actions during the click, before opening the tab consumes user activation.
+    void copyPrompt(prompts.skill.prompt);
+    const destination = prompts.skill.url || chatUrl;
+    if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
   }
 
   const ageField = <div>
@@ -66,12 +72,12 @@ export function WorksheetPromptForm({ title, description, activityField, prepare
     {description && <p className="ai-privacy">{description}</p>}
     <form onSubmit={submit} onChange={clearDraft}>
       <div className="ai-fields">
-        {activityField ? <div className="ai-full ai-worksheet-pair ai-age-activity">
-          {ageField}
+        {activityField ? <div className={`ai-full ai-worksheet-pair${audienceField ? '' : ' ai-age-activity'}`}>
+          {audienceField ?? ageField}
           {activityField}
-        </div> : ageField}
+        </div> : audienceField ?? ageField}
         {children}
-        <div className="ai-full ai-worksheet-pair">
+        {prepare && <div className="ai-full ai-worksheet-pair">
           <div>
             <label htmlFor={`${id}-paper`}>Paper size</label>
             <select id={`${id}-paper`} name="paper" defaultValue="a4">
@@ -85,7 +91,7 @@ export function WorksheetPromptForm({ title, description, activityField, prepare
               <option value="landscape">Landscape</option>
             </select>
           </div>
-        </div>
+        </div>}
         <div className="ai-full">
           <label htmlFor={`${id}-provider`}>AI provider</label>
           <select id={`${id}-provider`} name="worksheetProvider" value={provider}
@@ -93,27 +99,31 @@ export function WorksheetPromptForm({ title, description, activityField, prepare
             {Object.entries(worksheetProviders).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        <button className="ai-primary" type="submit" value="skill" aria-describedby={`${id}-handoff`}>
-          {opensChat ? 'Continue to AI' : 'Prepare prompt'}
+        {provider === 'other' && <div className="ai-full">
+          <label htmlFor={`${id}-chat-url`}>AI chat URL (optional)</label>
+          <input id={`${id}-chat-url`} type="url" pattern="https?://.+" value={customUrl}
+            onChange={(event) => setCustomUrl(event.target.value)} placeholder="https://…" />
+        </div>}
+        <button className="ai-primary ai-full" type="submit" aria-describedby={`${id}-handoff`}>
+          {chatUrl ? `Copy prompt & open ${chatName}` : 'Copy prompt'}
         </button>
-        <button className="ps-listen" type="submit" value="full" aria-describedby={`${id}-handoff`}>Copy full prompt</button>
       </div>
-      <p id={`${id}-handoff`} className="ai-privacy">{opensChat
-        ? `Opens ${providerLabel} with the worksheet skill link and your choices.`
-        : 'Copies the worksheet skill link and your choices to paste into your AI chat.'} Use the full prompt if your chat can’t open the link.</p>
+      <p id={`${id}-handoff`} className="ai-privacy">{prefill
+        ? 'The prompt opens in a new tab and is copied in case you need to paste it.'
+        : chatUrl ? 'Paste the copied prompt into the chat that opens.' : 'Paste the copied prompt into your AI chat.'}</p>
     </form>
-    {draft && <details className="ai-worksheet-draft" open={!opensChat || submission?.format === 'full'}>
-      <summary>{submission?.format === 'full' ? 'View or copy the full prompt' : 'View or copy your skill prompt'}</summary>
-      <div className="ai-fields">
-        <textarea className="ai-full" ref={promptField} aria-label="Worksheet prompt" rows={6} readOnly value={draft.prompt} />
-      </div>
-      <div className="ai-worksheet-actions">
-        <button className="ps-listen" type="button" onClick={() => void copyPrompt(draft.prompt, true)}>Copy prompt</button>
-        {draft.url && <a className="ps-listen" href={draft.url} target="_blank" rel="noopener noreferrer">
-          Open {providerLabel} in a new tab
-        </a>}
-      </div>
-      <p className="ai-privacy" role="status">{copyStatus}</p>
-    </details>}
+    <p className="ai-privacy ai-copy-status" role="status">{copyStatus === 'copied' && 'Prompt copied.'}
+      {copyStatus === 'manual' && 'Automatic copy was unavailable. Select and copy the prompt below.'}</p>
+    {drafts && <>
+      {openUrl && <p className="ai-privacy">Chat didn’t open? <a className="ai-chat-link" href={openUrl}
+        target="_blank" rel="noopener noreferrer">Open {chatName} in a new tab</a>.</p>}
+      <details className="ai-worksheet-draft" open={copyStatus === 'manual'}>
+        <summary>View prompt</summary>
+        <div className="ai-fields">
+          <textarea className="ai-full" aria-label="Worksheet prompt" rows={6} readOnly value={drafts.skill.prompt}
+            onFocus={(event) => event.currentTarget.select()} />
+        </div>
+      </details>
+    </>}
   </section>;
 }

@@ -1,4 +1,5 @@
 import type { HandLandmarker } from '@mediapipe/tasks-vision';
+import { getKidApp } from '../types/kidapp.ts';
 import type { SpaceHost } from './register';
 
 export type Steering = { turn: number; climb: number };
@@ -82,9 +83,7 @@ export function startHandFlight(
   async function open() {
     status('Waiting for the camera. You can fly with the pad or arrow keys.');
     try {
-      const camera = await navigator.mediaDevices.getUserMedia({
-        audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
-      });
+      const camera = await getKidApp()!.openMotionCamera();
       if (closed) {
         camera.getTracks().forEach(track => track.stop());
         return;

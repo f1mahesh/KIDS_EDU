@@ -57,7 +57,8 @@
 .ps-worksheet-tile strong { display: block; font-weight: 900; line-height: 1.16; }
 .ps-worksheet-tile small { display: block; margin-top: .25rem; font-size: .82rem; line-height: 1.25; }
 .ps-worksheet-tile:hover { border-color: var(--purple); }
-@media (min-width: 720px) { .ps-worksheet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .ps-worksheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .ps-worksheet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ps-category { margin-top: clamp(20px, 4vw, 36px); scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .ps-heading { display: flex; align-items: center; gap: .5em; font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: 0 0 10px; }
 .ps-heading > span { display: grid; place-items: center; width: 2.1em; aspect-ratio: 1; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: .8em; }
@@ -128,8 +129,24 @@
 .ps-adult-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .ps-vocabulary-category { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; font-weight: 800; }
 .ps-vocabulary-category select { min-height: 44px; padding: 0.4rem; border: 1px solid var(--line); border-radius: 0.65rem; background: var(--white); color: var(--ink); }
-.ps-camera-form { display: grid; gap: 12px; }
-.ps-camera-form input { background: var(--white); border: 2px solid var(--line); min-height: 50px; border-radius: 12px; padding: 0 12px; }
+.ps-camera-form, .ps-camera-form > div { display: grid; gap: 12px; align-content: start; min-width: 0; }
+#ps-grownup-answer { background: var(--white); border: 2px solid var(--line); min-height: 50px; border-radius: 12px; padding: 0 12px; min-width: 0; }
+.ps-camera-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.ps-camera-choice label {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 8px;
+  border: 2px solid var(--line); border-radius: 14px; cursor: pointer; font-weight: 800; line-height: 1.15;
+}
+.ps-camera-choice input { width: 18px; height: 18px; flex: none; accent-color: var(--purple); }
+.ps-camera-choice label:has(:checked) { color: var(--purple); border-color: currentColor; background: var(--tag); }
+.ps-camera-choice label:has(:focus-visible) { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ps-camera-choice label:has(:focus-visible) input { outline: none; }
+.ps-camera-tip { color: var(--soft-ink); font-size: .94rem; line-height: 1.35; }
+@media (min-width: 640px) and (max-height: 520px) {
+  .ps-dialog > div:has(.ps-camera-choice) { max-width: 48rem; padding-block: 12px; }
+  .ps-motion-guide:has(.ps-camera-choice) .ps-motion-intro { display: none; }
+  .ps-camera-form:has(.ps-camera-choice) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .ps-camera-form:has(.ps-camera-choice) .ps-motion-actions button { padding-inline: 8px; }
+}
 .ps-app .ps-dialog { z-index: 800; }
 .ps-app .ps-dialog > div { background: var(--white); }
 .ps-motion-guide { --motion-accent: #6253a7; display: grid; gap: 16px; }

@@ -124,19 +124,34 @@ function worksheetPromptLink(prompt: string, provider: WorksheetProvider) {
   return { prompt, url: target.prefill ? `${target.url}?${new URLSearchParams({ q: prompt })}` : target.url };
 }
 
-const worksheetSkillUrl = import.meta.env.VITE_WORKSHEET_SKILL_URL
-  || 'https://raw.githubusercontent.com/f1mahesh/KIDS_EDU/main/skills/printable-worksheet/SKILL.md';
+const worksheetSkillsBaseUrl = (
+  import.meta.env.VITE_WORKSHEET_SKILL_BASE_URL
+  || import.meta.env.VITE_WORKSHEET_SKILL_URL?.replace(/\/[^/]+\/SKILL\.md$/, '')
+  || 'https://raw.githubusercontent.com/f1mahesh/KIDS_EDU/main/skills'
+).replace(/\/+$/, '');
 
-export function worksheetPrompts({ age, paper, landscape, provider }: WorksheetPromptOptions, activity: string, fields: string[], fullPrompt: string) {
+export function worksheetSkillName(activity: string) {
+  return activity.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export function worksheetSkillUrl(activity: string) {
+  return `${worksheetSkillsBaseUrl}/${worksheetSkillName(activity)}/SKILL.md`;
+}
+
+export function worksheetPrompts(options: WorksheetPromptOptions | { provider: WorksheetProvider }, activity: string, fields: string[], fullPrompt: string) {
+  const skillName = worksheetSkillName(activity);
+  const printFields = 'paper' in options ? [
+    options.age && `Learner’s age: ${options.age}`,
+    `Page: ${worksheetPapers[options.paper].label} ${options.landscape ? 'landscape' : 'portrait'}`
+  ] : [];
   const brief = [
-    `Read and follow the printable-worksheet skill at ${worksheetSkillUrl}`,
-    'Create the worksheet below. If you cannot read the skill, ask me to paste the full prompt.',
+    `Read and follow the ${skillName} skill at ${worksheetSkillUrl(activity)}`,
+    'Create the worksheet below.',
     `Activity: ${activity}`,
-    `Learner’s age: ${age}`,
-    `Page: ${worksheetPapers[paper].label} ${landscape ? 'landscape' : 'portrait'}`,
+    ...printFields,
     ...fields
   ].filter(Boolean).join('\n');
-  return { skill: worksheetPromptLink(brief, provider), full: worksheetPromptLink(fullPrompt, provider) };
+  return { skill: worksheetPromptLink(brief, options.provider), full: worksheetPromptLink(fullPrompt, options.provider) };
 }
 
 export function prepareWorksheet(options: WorksheetPromptOptions & {

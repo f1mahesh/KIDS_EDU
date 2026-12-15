@@ -8,8 +8,21 @@
 .ai-worksheet-maker { margin-top: 1rem; }
 .ai-worksheet-draft { margin-top: 1rem; }
 .ai-worksheet-draft summary { cursor: pointer; color: var(--purple); font-weight: 750; }
-.ai-worksheet-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
-.ai-worksheet-draft [role="status"]:empty { display: none; }
+.ai-chat-link { color: var(--purple); text-decoration: underline; }
+.ai-copy-status:empty { margin: 0; }
+.ai-story-seed { margin-top: .75rem; border-inline-start: 4px solid var(--purple); background: var(--tag); padding: .85rem 1rem; }
+.ai-story-seed p { font-family: Georgia, serif; font-size: 1.2rem; line-height: 1.4; }
+.ai-story-seed small { display: block; margin-top: .35rem; color: var(--soft-ink); font-size: .9rem; }
+.ai-story-details { border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
+.ai-story-details summary { min-height: 44px; align-content: center; font-weight: 750; cursor: pointer; color: var(--purple); }
+.ai-story-details .ai-fields { margin: .5rem 0 1rem; }
+.ai-writing-skills legend { font-weight: 750; }
+.ai-writing-skill { display: grid; grid-template-columns: 1.25rem 1fr; gap: .65rem; margin-top: .8rem; }
+.ai-writing-skill input[type="checkbox"] { width: 1.25rem; height: 1.25rem; min-height: 0; margin-top: .15rem; padding: 0; accent-color: var(--purple); cursor: pointer; }
+.ai-writing-skill label { cursor: pointer; }
+.ai-writing-skill p, .ai-writing-skill a { font-size: .9rem; }
+.ai-writing-skill p { color: var(--soft-ink); }
+.ai-writing-skill a { color: var(--purple); text-decoration: underline; }
 .ai-image-intro, .ai-key p, .ai-privacy { color: var(--soft-ink); }
 .ai-image-intro { margin: 0 0 1rem; }
 .ai-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }

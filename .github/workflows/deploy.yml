@@ -31,7 +31,7 @@ jobs:
         run: npm run vocab:refresh
       - name: Build production bundle
         env:
-          VITE_WORKSHEET_SKILL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/skills/printable-worksheet/SKILL.md
+          VITE_WORKSHEET_SKILL_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/skills
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

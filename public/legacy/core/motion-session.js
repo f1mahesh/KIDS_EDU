@@ -67,9 +67,21 @@
     if ('hasMic' in game) game.hasMic = false;
   }
 
-  async function captureMotionStream(game, request, constraints) {
+  // Both lenses face the player during motion play, so tracking stays mirrored.
+  // Require the rear lens when requested to avoid filming the TV instead.
+  function openMotionCamera({ audio = false, width = 640, height = 480, frameRate } = {}) {
+    const video = {
+      facingMode: app.motionCameraFacing === 'environment' ? { exact: 'environment' } : 'user',
+      width: { ideal: width },
+      height: { ideal: height }
+    };
+    if (frameRate) video.frameRate = { ideal: frameRate };
+    return navigator.mediaDevices.getUserMedia({ video, audio });
+  }
+
+  async function captureMotionStream(game, request, options) {
     if (game.motionCapture !== request) return false;
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    const stream = await openMotionCamera(options);
     if (game.motionCapture !== request) {
       stream.getTracks().forEach((track) => track.stop());
       return false;
@@ -122,6 +134,8 @@
     return paused || Boolean(game.motionReady);
   }
 
+  app.motionCameraFacing = 'user';
+  app.openMotionCamera = openMotionCamera;
   app.stopMotionCamera = stopMotionCamera;
   app.bindMotionGlass = bindMotionGlass;
   app.captureMotionStream = captureMotionStream;

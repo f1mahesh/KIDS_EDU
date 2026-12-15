@@ -1,4 +1,5 @@
 export type AgeBandId = '4-6' | '6-8' | '8-10';
+export type MotionCameraFacing = 'user' | 'environment';
 
 export interface AgeBandMeta {
   id: AgeBandId;
@@ -133,6 +134,8 @@ export interface StoryScene extends StoryWord {
 type WordQuery = { tier?: string; category?: string; accepts?: (word: PracticeWord) => boolean; record?: boolean; candidates?: PracticeWord[] };
 
 export interface KidAppBridge {
+  motionCameraFacing: MotionCameraFacing;
+  openMotionCamera: (options?: { audio?: boolean; width?: number; height?: number; frameRate?: number }) => Promise<MediaStream>;
   Vocabulary: {
     ready: Promise<void>;
     categories: { id: string; label: string }[];

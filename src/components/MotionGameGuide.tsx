@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react';
-import type { ActivityItem } from '../types/kidapp';
+import { useState, type CSSProperties } from 'react';
+import { isMobileDevice } from '../pwa/device';
+import type { ActivityItem, MotionCameraFacing } from '../types/kidapp';
 import { getMotionGuide } from './motionGuides';
 
 type Guide = NonNullable<ReturnType<typeof getMotionGuide>>;
@@ -28,13 +29,16 @@ interface MotionGameGuideProps {
   onCheck: () => void;
   onAnswer: (answer: string) => void;
   onListen: () => void;
-  onPlayCamera: () => void;
+  initialFacing: MotionCameraFacing;
+  onPlayCamera: (facing: MotionCameraFacing) => void;
   onPlayTouch: () => void;
 }
 
 export function MotionGameGuide({
-  activity, guide, checking, answer, error, onCheck, onAnswer, onListen, onPlayCamera, onPlayTouch
+  activity, guide, checking, answer, error, onCheck, onAnswer, onListen, initialFacing, onPlayCamera, onPlayTouch
 }: MotionGameGuideProps) {
+  const [facing, setFacing] = useState(initialFacing);
+  const showCameraChoice = isMobileDevice(navigator);
   return (
     <section className="ps-motion-guide" style={{ '--motion-accent': guide.color } as CSSProperties}>
       <div className="ps-motion-intro">
@@ -47,16 +51,41 @@ export function MotionGameGuide({
       {checking ? (
         <form className="ps-camera-form ps-motion-check" onSubmit={(event) => {
           event.preventDefault();
-          onPlayCamera();
+          onPlayCamera(showCameraChoice ? facing : 'user');
         }}>
-          <p>Ask a grown-up before using the {('microphone' in guide) ? 'camera and microphone' : 'camera'}. Leave space to move comfortably.</p>
-          <label htmlFor="ps-grownup-answer">Grown-up check. What is 4 + 5?</label>
-          <input id="ps-grownup-answer" inputMode="numeric" autoComplete="off" autoFocus value={answer} onChange={(event) => onAnswer(event.target.value)}
-            aria-invalid={error} aria-describedby={error ? 'ps-motion-error' : undefined} />
-          {error && <p id="ps-motion-error" role="alert">That isn’t quite right. Try again or play with touch.</p>}
-          <div className="ps-motion-actions">
-            <button type="submit" className="ps-motion-primary">Play with motion</button>
-            <button type="button" className="ps-listen" onClick={onPlayTouch}>Play with touch</button>
+          <div>
+            <p>Ask a grown-up before using the {('microphone' in guide) ? 'camera and microphone' : 'camera'}. Leave space to move comfortably.</p>
+            {showCameraChoice && <>
+              <fieldset className="ps-camera-choice">
+                <legend className="sr-only">Choose a camera</legend>
+                <label>
+                  <input type="radio" name="camera-facing" value="user" checked={facing === 'user'}
+                    autoFocus={initialFacing === 'user'} onChange={() => setFacing('user')} />
+                  Front camera
+                </label>
+                <label>
+                  <input type="radio" name="camera-facing" value="environment" checked={facing === 'environment'}
+                    autoFocus={initialFacing === 'environment'} onChange={() => setFacing('environment')} />
+                  Back camera
+                </label>
+              </fieldset>
+              <p className="ps-camera-tip" aria-live="polite">
+                {facing === 'environment'
+                  ? 'Mirror your screen. Place your device below the TV with the back camera facing the players.'
+                  : 'Playing on a TV? Choose the back camera when mirroring your screen.'}
+              </p>
+            </>}
+          </div>
+          <div>
+            <label htmlFor="ps-grownup-answer">Grown-up check. What is 4 + 5?</label>
+            <input id="ps-grownup-answer" inputMode="numeric" autoComplete="off" autoFocus={!showCameraChoice}
+              value={answer} onChange={(event) => onAnswer(event.target.value)}
+              aria-invalid={error} aria-describedby={error ? 'ps-motion-error' : undefined} />
+            {error && <p id="ps-motion-error" role="alert">That isn’t quite right. Try again or play with touch.</p>}
+            <div className="ps-motion-actions">
+              <button type="submit" className="ps-motion-primary">Play with motion</button>
+              <button type="button" className="ps-listen" onClick={onPlayTouch}>Play with touch</button>
+            </div>
           </div>
         </form>
       ) : (

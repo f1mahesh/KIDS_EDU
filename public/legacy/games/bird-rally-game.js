@@ -188,15 +188,7 @@
       const request = this.motionCapture = {};
       this.onStatus('Waiting for camera permission…');
       try {
-        const granted = await app.captureMotionStream(this, request, {
-          video: {
-            facingMode: 'user',
-            width: { ideal: 320 },
-            height: { ideal: 240 },
-            frameRate: { ideal: 30 }
-          },
-          audio: false
-        });
+        const granted = await app.captureMotionStream(this, request, { width: 320, height: 240, frameRate: 30 });
         if (!granted || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();

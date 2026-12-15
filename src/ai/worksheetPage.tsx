@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WorksheetMaker } from './WorksheetMaker';
 import { SchoolProjectIdeas } from './SchoolProjectIdeas';
+import { StoryStudio } from './StoryStudio';
 import '../index.css';
 import '../playroom.css';
 import './studio.css';
@@ -12,20 +13,23 @@ const group = page === 'pictures' || page === 'practice' ? page : undefined;
 const titles = {
   pictures: 'Picture Creation',
   practice: 'Puzzles & School Practice',
-  projects: 'School Project Ideas'
+  projects: 'School Project Ideas',
+  stories: 'Story Studio'
 };
-const content = page === 'projects' ? <SchoolProjectIdeas /> : <WorksheetMaker group={group} />;
+const standalonePage = page === 'projects' || page === 'stories' ? page : group;
+const content = page === 'projects' ? <SchoolProjectIdeas />
+  : page === 'stories' ? <StoryStudio /> : <WorksheetMaker group={group} />;
 
 createRoot(form).render(
   <StrictMode>
-    {group || page === 'projects' ? <div className="ps-app">
+    {standalonePage ? <div className="ps-app">
       <header className="ps-top"><div className="ps-top-inner">
-        <a className="ps-brand" href="./#playroom-worksheets" aria-label="Back to AI Worksheet Maker">
+        <a className="ps-brand" href="./#playroom-worksheets" aria-label="Back to AI Activity Maker">
           <span aria-hidden="true">‹</span><span>PlaySpark</span>
         </a>
       </div></header>
       <main className="ps-content"><div className="ai-studio">
-        <h1 className="ps-room-title">{titles[group ?? 'projects']}</h1>
+        <h1 className="ps-room-title">{titles[standalonePage]}</h1>
         {content}
       </div></main>
     </div> : content}

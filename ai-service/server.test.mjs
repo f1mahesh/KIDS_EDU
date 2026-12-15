@@ -467,21 +467,23 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   const worksheetPage = await fetch(new URL('./worksheet-maker.html', origin));
   assert.equal(worksheetPage.status, 200);
   const worksheetHtml = await worksheetPage.text();
-  assert.match(worksheetHtml, /<title>AI Worksheet Maker for Kids \| PlaySpark<\/title>/);
+  assert.match(worksheetHtml, /<title>AI Activity Maker for Kids \| PlaySpark<\/title>/);
   assert.match(worksheetHtml, /src="\/src\/ai\/worksheetPage\.tsx"/);
   const formPages = [
-    ['./picture-creation.html', 'pictures'], ['./puzzles-school-practice.html', 'practice'], ['./school-project-ideas.html', 'projects']
+    ['./picture-creation.html', 'pictures'], ['./puzzles-school-practice.html', 'practice'], ['./school-project-ideas.html', 'projects'],
+    ['./story-studio.html', 'stories']
   ];
   await Promise.all(formPages.map(async ([path, page]) => {
     const response = await fetch(new URL(path, origin));
     assert.equal(response.status, 200);
     assert.match(await response.text(), new RegExp(`id="worksheet-form" data-page="${page}"`));
   }));
-  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }, { prepareWorksheet, worksheetActivities },
-    { inventorMissions, prepareInventorChallenge }] = await Promise.all([
+  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }, { prepareWorksheet, worksheetActivities, worksheetSkillName, worksheetSkillUrl },
+    { inventorMissions, prepareInventorChallenge }, { writingForms, writingGenres, writingSkills, prepareStoryWorksheet }] = await Promise.all([
     vite.ssrLoadModule('/src/ai/AiStudio.tsx'), vite.ssrLoadModule('/src/components/Playroom.tsx'),
     vite.ssrLoadModule('/src/ai/RequestReview.tsx'), vite.ssrLoadModule('/src/ai/MathWorksheet.tsx'),
-    vite.ssrLoadModule('/src/ai/activities/worksheetMaker.ts'), vite.ssrLoadModule('/src/ai/activities/inventorLab.ts')
+    vite.ssrLoadModule('/src/ai/activities/worksheetMaker.ts'), vite.ssrLoadModule('/src/ai/activities/inventorLab.ts'),
+    vite.ssrLoadModule('/src/ai/activities/storyStudio.ts')
   ]);
   const home = renderToStaticMarkup(createElement(Playroom, {
     age: '4-6', favorites: ['en-token-train'],
@@ -500,11 +502,72 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   assert.match(form, /id="ai-embedded-tab"[^>]*aria-selected="true"/);
   assert.match(form, /id="ai-inventor-tab"[^>]*aria-selected="false"[^>]*>STEM Inventor Lab<\/button>/);
   assert.match(form, /id="ai-inventor-panel"[^>]*hidden=""/);
+  assert.match(form, /id="ai-stories-tab"[^>]*>Story Studio<\/button>/);
+  assert.match(form, /id="ai-stories-panel"[^>]*hidden=""/);
+  const { StoryStudio } = await vite.ssrLoadModule('/src/ai/StoryStudio.tsx');
+  const storyForm = renderToStaticMarkup(createElement(StoryStudio));
+  assert.doesNotMatch(storyForm, /name="(?:paper|orientation)"|Paper size/);
+  assert.match(storyForm, /Word count/);
+  assert.match(storyForm, /Read-aloud time/);
+  const checkboxes = [...storyForm.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map(([input]) => input);
+  assert.equal(checkboxes.length, writingSkills.length);
+  for (const skill of writingSkills) {
+    assert.ok(checkboxes.some((input) => input.includes('name="writingSkill"') && input.includes(`value="${skill.id}"`) && !input.includes('checked')));
+  }
+  for (const choices of [[], ['persona'], ['story-map', 'voice-style'], writingSkills.map(({ id }) => id)]) {
+    const data = new FormData();
+    for (const choice of choices) data.append('writingSkill', choice);
+    const drafts = prepareStoryWorksheet('claude', data, 'poem', 0, 'family');
+    for (const { prompt, url } of Object.values(drafts)) {
+      assert.equal(new URL(url).searchParams.get('q'), prompt);
+      for (const skill of writingSkills) {
+        assert.equal(prompt.includes(skill.instruction), choices.includes(skill.id));
+        assert.equal(prompt.includes(skill.url), choices.includes(skill.id));
+      }
+    }
+  }
+  for (const [format, { label, templates }] of Object.entries(writingForms)) {
+    for (const [index, template] of templates.entries()) {
+      const drafts = prepareStoryWorksheet('chatgpt', new FormData(), format, index, 'young');
+      for (const { url, prompt } of Object.values(drafts)) {
+        assert.equal(new URL(url).searchParams.get('q'), prompt);
+        for (const expected of [label.toLowerCase(), template.seed, template.pattern, 'Kids aged 6–8']) {
+          assert.ok(prompt.includes(expected), expected);
+        }
+        assert.doesNotMatch(prompt, /Learner’s age:|undefined|null|Aim for about/);
+        assert.doesNotMatch(prompt, /^Page:|\b(?:A[345]|US Letter|US Legal|portrait|landscape|printing|printable text)\b/im);
+      }
+    }
+  }
+  assert.ok(writingGenres('adult').includes('Literary fiction'));
+  assert.ok(!writingGenres('young').includes('Contemporary romance'));
+  const preferences = new FormData();
+  for (const [key, value] of Object.entries({ idea: '  The train is late  ', words: '250', genre: 'Literary fiction',
+    viewpoint: 'First person (I)', language: 'French', exercise: 'Two discussion questions', beat: 'Slow lullaby' })) {
+    preferences.set(key, value);
+  }
+  for (const { prompt } of Object.values(prepareStoryWorksheet('chatgpt', preferences, 'story', 0, 'adult'))) {
+    for (const expected of ['Adult readers', 'Starting idea: The train is late', '250 words', 'Literary fiction', 'First person (I)', 'French', 'Two discussion questions']) {
+      assert.ok(prompt.includes(expected), expected);
+    }
+    assert.ok(!prompt.includes(writingForms.story.templates[0].seed));
+    assert.ok(!prompt.includes('Slow lullaby'));
+  }
+  preferences.delete('words');
+  preferences.set('minutes', '2.5');
+  const songDrafts = prepareStoryWorksheet('other', preferences, 'song', 1, 'family');
+  for (const { prompt, url } of Object.values(songDrafts)) {
+    assert.equal(url, '');
+    assert.match(prompt, /2\.5 minutes when read aloud/);
+    assert.match(prompt, /Slow lullaby/);
+    assert.doesNotMatch(prompt, /First person \(I\)|250 words/);
+  }
   assert.match(form, /<option value="bridge" selected="">Paper Bridge<\/option>/);
   for (const { label } of Object.values(inventorMissions)) assert.ok(form.includes(label));
   assert.match(form, /Create your own mission/);
-  assert.match(form, /Make a printable worksheet.*Continue to AI/);
-  assert.match(form, /type="submit" value="skill".*Continue to AI.*type="submit" value="full".*Copy full prompt/);
+  assert.match(form, /Make a printable worksheet.*Copy prompt &amp; open ChatGPT/);
+  assert.equal((storyForm.match(/type="submit"/g) ?? []).length, 1);
+  assert.match(storyForm, /type="submit"[^>]*>Copy prompt &amp; open ChatGPT<\/button>/);
   assert.doesNotMatch(form, /<iframe/);
   const worksheet = {
     age: '7', activity: 'dots', topic: 'Stars & planets', notes: 'Use 1–15.',
@@ -518,10 +581,23 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   assert.doesNotMatch(chatDraft.prompt, /https?:\/\//);
   const skillUrl = new URL(chatSkill.prompt.match(/https:\/\/\S+/)[0]);
   assert.equal(skillUrl.origin, 'https://raw.githubusercontent.com');
-  assert.ok(skillUrl.pathname.endsWith('/skills/printable-worksheet/SKILL.md'));
+  assert.ok(skillUrl.pathname.endsWith('/skills/dot-to-dot/SKILL.md'));
   const { readFile } = await import('node:fs/promises');
-  const skillFile = await readFile(new URL('../skills/printable-worksheet/SKILL.md', import.meta.url), 'utf8');
-  for (const { label } of Object.values(worksheetActivities)) assert.ok(skillFile.includes(`| ${label} |`));
+  await assert.rejects(readFile(new URL('../skills/printable-worksheet/SKILL.md', import.meta.url), 'utf8'));
+  for (const [activityKey, { label }] of Object.entries(worksheetActivities)) {
+    const slug = worksheetSkillName(label);
+    const activitySkillFile = await readFile(new URL(`../skills/${slug}/SKILL.md`, import.meta.url), 'utf8');
+    assert.match(activitySkillFile, new RegExp(`^---\\s*[\\r\\n]+name: ${slug}\\b`));
+    assert.ok(activitySkillFile.includes(`# ${label}`), label);
+    const activitySkillPrompt = prepareWorksheet({ ...worksheet, activity: activityKey, provider: 'chatgpt' }).skill.prompt;
+    assert.ok(activitySkillPrompt.includes(`Read and follow the ${slug} skill at ${worksheetSkillUrl(label)}`), activityKey);
+  }
+  for (const label of ['School Project Ideas', 'STEM Inventor Lab', 'Story Studio']) {
+    const slug = worksheetSkillName(label);
+    const extraSkillFile = await readFile(new URL(`../skills/${slug}/SKILL.md`, import.meta.url), 'utf8');
+    assert.match(extraSkillFile, new RegExp(`^---\\s*[\\r\\n]+name: ${slug}\\b`));
+    assert.ok(extraSkillFile.includes(`# ${label}`), label);
+  }
   assert.equal(new URL(chatDraft.url).origin, 'https://chatgpt.com');
   assert.equal(new URL(chatDraft.url).searchParams.get('q'), chatDraft.prompt);
   assert.match(chatDraft.prompt, /297 mm wide × 210 mm high/);
@@ -576,6 +652,8 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
     age: '8', mission: bridge.mission, materials: bridge.materials, minutes: String(bridge.minutes),
     skill: bridge.skill, paper: 'letter', landscape: false, provider: 'claude'
   });
+  assert.ok(challengeSkill.prompt.includes('Read and follow the stem-inventor-lab skill at'));
+  assert.ok(challengeSkill.prompt.includes('/skills/stem-inventor-lab/SKILL.md'));
   for (const field of [bridge.mission, bridge.materials, '20 minutes', bridge.skill, 'US Letter portrait']) {
     assert.ok(challengeSkill.prompt.includes(field));
   }

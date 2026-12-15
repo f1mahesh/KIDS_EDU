@@ -62,10 +62,7 @@
       const session = ++this.session;
       this.status('loading', 'Waiting for camera permission…');
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } },
-          audio: false
-        });
+        const stream = await app.openMotionCamera({ width: 480, height: 360 });
         if (session !== this.session) {
           stream.getTracks().forEach((track) => track.stop());
           return;

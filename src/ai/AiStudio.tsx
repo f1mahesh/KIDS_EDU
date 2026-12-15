@@ -12,6 +12,7 @@ import { ModelSettings } from './ModelSettings';
 import { NumberNeighbors } from './NumberNeighbors';
 import { RequestReview, type ReviewState } from './RequestReview';
 import { WorksheetMaker } from './WorksheetMaker';
+import { StoryStudio } from './StoryStudio';
 import { readAiSettings } from './sessionSettings';
 import './studio.css';
 
@@ -24,7 +25,8 @@ type StudioTab = typeof tabs[number]['id'];
 
 const embeddedTabs = [
   { id: 'embedded', label: 'Kids’ Worksheet Maker' },
-  { id: 'inventor', label: 'STEM Inventor Lab' }
+  { id: 'inventor', label: 'STEM Inventor Lab' },
+  { id: 'stories', label: 'Story Studio' }
 ] as const;
 type EmbeddedTab = typeof embeddedTabs[number]['id'];
 
@@ -181,6 +183,9 @@ export function AiStudio() {
       </div>
       <div id="ai-inventor-panel" role="tabpanel" aria-labelledby="ai-inventor-tab" hidden={embeddedTab !== 'inventor'}>
         <InventorLab />
+      </div>
+      <div id="ai-stories-panel" role="tabpanel" aria-labelledby="ai-stories-tab" hidden={embeddedTab !== 'stories'}>
+        <StoryStudio />
       </div>
     </div>}
     <div className="ai-byok" hidden={service !== 'byok'}>

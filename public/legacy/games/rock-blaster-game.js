@@ -245,10 +245,7 @@ const ROCK_SPEED_PRESETS = {
       }
       const request = this.motionCapture = {};
       try {
-        if (!await app.captureMotionStream(this, request, {
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        }) || this.motionCapture !== request) return;
+        if (!await app.captureMotionStream(this, request) || this.motionCapture !== request) return;
         this.video.srcObject = this.stream;
         await this.video.play();
         if (this.motionCapture !== request) return;

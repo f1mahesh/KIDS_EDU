@@ -909,18 +909,12 @@ const SPEED_PRESETS = {
       }
       const request = this.motionCapture = {};
       try {
-        if (!await app.captureMotionStream(this, request, {
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: true
-        }) || this.motionCapture !== request) return;
+        if (!await app.captureMotionStream(this, request, { audio: true }) || this.motionCapture !== request) return;
         this._setupMic(this.stream);
       } catch (_) {
         if (this.motionCapture !== request) return;
         try {
-          if (!await app.captureMotionStream(this, request, {
-            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-            audio: false
-          }) || this.motionCapture !== request) return;
+          if (!await app.captureMotionStream(this, request) || this.motionCapture !== request) return;
           this.hasMic = false;
         } catch (__) {
           if (this.motionCapture !== request) return;

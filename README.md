@@ -8,6 +8,7 @@ An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for ki
 - Starter games use five untimed turns with large touch targets, visual cues, and a replayable read-aloud prompt. If a device has no speech voice or sound is turned off, the same questions can be played using pictures, letters, and numbers.
 - Each category lists games for the current age group first. In the default ages 4–6 profile, Add/Take Away Blocks, Build a Word, and Jigsaw skip setup and start with beginner defaults. Age settings, learning guides, and progress live under Grown-ups.
 - The Move & Play category asks for grown-up help before launching a camera or microphone game from the Playroom. The math check is a nudge, not an account or security control. The device still handles media permissions.
+- On phones and tablets, select **Use camera → Back camera** before starting a motion game. For TV play, mirror your screen and place the device sideways below the TV with the back camera facing the players. The controls stay mirrored. The app remembers your choice between games until you reload. If the rear camera is unavailable, play with touch or reopen the game and choose **Front camera**.
 
 ### Phone checks
 
