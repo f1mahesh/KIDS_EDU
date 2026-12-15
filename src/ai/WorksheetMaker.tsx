@@ -18,6 +18,15 @@ export function WorksheetMaker({ group }: { group?: 'pictures' | 'practice' } = 
   const palette = numberPalettes.find((option) => option.colours.every((colour, index) => colours?.[index] === colour));
 
   return <WorksheetPromptForm title="Make a printable worksheet"
+    activityField={<div>
+      <label htmlFor={`${id}-activity`}>Activity</label>
+      <select id={`${id}-activity`} name="activity" value={activity}
+        onChange={(event) => setActivity(event.currentTarget.value as WorksheetActivity)}>
+        {groups.map(({ label, options }) => <optgroup key={label} label={label}>
+          {options.map((option) => <option key={option} value={option}>{worksheetActivities[option].label}</option>)}
+        </optgroup>)}
+      </select>
+    </div>}
     prepare={(data, options) => {
       const age = Number(options.age);
       const tier = age <= 6 ? 'k' : age <= 8 ? 'g2' : age <= 11 ? 'g4_5' : age <= 12 ? 'g6' : 'g7_8';
@@ -28,15 +37,6 @@ export function WorksheetMaker({ group }: { group?: 'pictures' | 'practice' } = 
       const numberedPicture = numbered ? { colours, detail: String(data.get('pictureDetail') ?? ''), gender: String(data.get('characterGender') ?? '') } : undefined;
       return prepareWorksheet({ ...options, activity, topic, practiceWords, numberedPicture, notes: String(data.get('notes') ?? '') });
     }}>
-    <div>
-      <label htmlFor={`${id}-activity`}>Activity</label>
-      <select id={`${id}-activity`} name="activity" value={activity}
-        onChange={(event) => setActivity(event.currentTarget.value as WorksheetActivity)}>
-        {groups.map(({ label, options }) => <optgroup key={label} label={label}>
-          {options.map((option) => <option key={option} value={option}>{worksheetActivities[option].label}</option>)}
-        </optgroup>)}
-      </select>
-    </div>
     {wordPuzzle && library && <div>
       <label htmlFor={`${id}-word-source`}>Word source</label>
       <select id={`${id}-word-source`} value={wordSource} onChange={(event) => setWordSource(event.currentTarget.value)}>

@@ -3,9 +3,10 @@ import { worksheetPapers, worksheetProviders, type worksheetPrompts, type Worksh
 
 type Drafts = ReturnType<typeof worksheetPrompts>;
 
-export function WorksheetPromptForm({ title, description, prepare, children }: {
+export function WorksheetPromptForm({ title, description, activityField, prepare, children }: {
   title: string;
   description?: string;
+  activityField?: ReactNode;
   prepare: (data: FormData, options: WorksheetPromptOptions) => Drafts;
   children: ReactNode;
 }) {
@@ -55,28 +56,35 @@ export function WorksheetPromptForm({ title, description, prepare, children }: {
     else void copyPrompt(drafts[format].prompt, false);
   }
 
+  const ageField = <div>
+    <label htmlFor={`${id}-age`}>Child’s age</label>
+    <input id={`${id}-age`} name="age" type="number" min={1} max={16} step={1} placeholder="5" required />
+  </div>;
+
   return <section className="ai-card ai-worksheet-maker" aria-labelledby={`${id}-heading`}>
     <h2 id={`${id}-heading`}>{title}</h2>
     {description && <p className="ai-privacy">{description}</p>}
     <form onSubmit={submit} onChange={clearDraft}>
       <div className="ai-fields">
-        <div>
-          <label htmlFor={`${id}-age`}>Child’s age</label>
-          <input id={`${id}-age`} name="age" type="number" min={1} max={16} step={1} placeholder="5" required />
-        </div>
+        {activityField ? <div className="ai-full ai-worksheet-pair ai-age-activity">
+          {ageField}
+          {activityField}
+        </div> : ageField}
         {children}
-        <div>
-          <label htmlFor={`${id}-paper`}>Paper size</label>
-          <select id={`${id}-paper`} name="paper" defaultValue="a4">
-            {Object.entries(worksheetPapers).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={`${id}-orientation`}>Orientation</label>
-          <select id={`${id}-orientation`} name="orientation" defaultValue="portrait">
-            <option value="portrait">Portrait (vertical)</option>
-            <option value="landscape">Landscape (horizontal)</option>
-          </select>
+        <div className="ai-full ai-worksheet-pair">
+          <div>
+            <label htmlFor={`${id}-paper`}>Paper size</label>
+            <select id={`${id}-paper`} name="paper" defaultValue="a4">
+              {Object.entries(worksheetPapers).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={`${id}-orientation`}>Orientation</label>
+            <select id={`${id}-orientation`} name="orientation" defaultValue="portrait">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
         </div>
         <div className="ai-full">
           <label htmlFor={`${id}-provider`}>AI provider</label>
