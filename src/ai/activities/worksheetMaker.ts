@@ -55,6 +55,7 @@ export const worksheetProviders = {
 export type WorksheetActivity = keyof typeof worksheetActivities;
 export type WorksheetPaper = keyof typeof worksheetPapers;
 export type WorksheetProvider = keyof typeof worksheetProviders;
+export type WorksheetPromptOptions = { age: string; paper: WorksheetPaper; landscape: boolean; provider: WorksheetProvider };
 
 export const numberColours = {
   Red: '#dc3545', Orange: '#ed7d22', Yellow: '#f2cf31', Green: '#31834b',
@@ -82,15 +83,24 @@ const numberPictureCharacter: Record<string, string> = {
   nonbinary: 'If the scene includes a child character, portray a nonbinary child. Use they/them if the worksheet refers to the character.'
 };
 
-function numberedPictureInstructions(options?: { colours: readonly NumberColour[]; detail: string; gender: string }) {
-  const colours = options?.colours ?? numberPalettes[0].colours;
-  const key = colours.map((colour, index) => `${index + 1} = ${colour}`).join(', ');
-  return [
-    `Print this exact numbered colour key in large black text next to the picture: ${key}. Use only these numbers in the picture and use every number at least once.`,
-    numberPictureDetail[options?.detail ?? ''] ?? numberPictureDetail.large,
-    'Keep all numerals and the complete colour key readable inside the print-safe area. Merge tiny regions so they have room for a large number.',
-    numberPictureCharacter[options?.gender ?? '']
-  ];
+type NumberedPictureOptions = { colours: readonly NumberColour[] | null; detail: string; gender: string };
+
+function numberedPictureInstructions(options?: NumberedPictureOptions) {
+  const colours = options ? options.colours : numberPalettes[0].colours;
+  const key = colours?.map((colour, index) => `${index + 1} = ${colour}`).join(', ');
+  const detail = numberPictureDetail[options?.detail ?? ''] ?? numberPictureDetail.large;
+  const character = numberPictureCharacter[options?.gender ?? ''];
+  return {
+    brief: [`Colour key: ${key ?? 'Choose for me'}`, detail, character].filter(Boolean),
+    full: [
+      key
+        ? `Label the colours next to the picture in large black text using these assignments: ${key}. Use only these numbers in the picture and use every number at least once.`
+        : 'Choose colours appropriate for the theme and age. Assign each colour a number and show the assignments next to the picture in a format that is easy for the child to read. Use every assigned number in the picture.',
+      detail,
+      'Keep all numerals and colour labels readable inside the print-safe area. Merge tiny regions so they have room for a large number.',
+      character
+    ]
+  };
 }
 
 export function worksheetPrintLayout(paper: WorksheetPaper, landscape: boolean) {
@@ -109,34 +119,52 @@ export function worksheetPrintLayout(paper: WorksheetPaper, landscape: boolean) 
   ];
 }
 
-export function worksheetPromptLink(prompt: string, provider: WorksheetProvider) {
+function worksheetPromptLink(prompt: string, provider: WorksheetProvider) {
   const target = worksheetProviders[provider];
   return { prompt, url: target.prefill ? `${target.url}?${new URLSearchParams({ q: prompt })}` : target.url };
 }
 
-export function prepareWorksheet({ age, activity, topic, notes, paper, landscape, provider, practiceWords, numberedPicture }: {
-  age: string;
+const worksheetSkillUrl = import.meta.env.VITE_WORKSHEET_SKILL_URL
+  || 'https://raw.githubusercontent.com/f1mahesh/KIDS_EDU/main/skills/printable-worksheet/SKILL.md';
+
+export function worksheetPrompts({ age, paper, landscape, provider }: WorksheetPromptOptions, activity: string, fields: string[], fullPrompt: string) {
+  const brief = [
+    `Read and follow the printable-worksheet skill at ${worksheetSkillUrl}`,
+    'Create the worksheet below. If you cannot read the skill, ask me to paste the full prompt.',
+    `Activity: ${activity}`,
+    `Learner’s age: ${age}`,
+    `Page: ${worksheetPapers[paper].label} ${landscape ? 'landscape' : 'portrait'}`,
+    ...fields
+  ].filter(Boolean).join('\n');
+  return { skill: worksheetPromptLink(brief, provider), full: worksheetPromptLink(fullPrompt, provider) };
+}
+
+export function prepareWorksheet(options: WorksheetPromptOptions & {
   activity: WorksheetActivity;
   topic: string;
   notes: string;
-  paper: WorksheetPaper;
-  landscape: boolean;
-  provider: WorksheetProvider;
   practiceWords?: string[];
-  numberedPicture?: { colours: readonly NumberColour[]; detail: string; gender: string };
+  numberedPicture?: NumberedPictureOptions;
 }) {
+  const { age, activity, topic, notes, paper, landscape, practiceWords = [], numberedPicture } = options;
   const { label, instruction } = worksheetActivities[activity];
+  const numbered = activity === 'colour-by-number' ? numberedPictureInstructions(numberedPicture) : undefined;
+  const topicField = `Topic or subject: ${topic.trim()}`;
+  const notesField = notes.trim() && `Extra instructions: ${notes.trim()}`;
+  const words = practiceWords.join(', ');
   const prompt = [
     'Create one printable worksheet image.',
     ...worksheetPrintLayout(paper, landscape),
     'Generate the image directly from the worksheet instructions. Do not ask the user any follow-up questions.',
     'Use a white background, black ink, and a short instruction at the top. Match the vocabulary and difficulty to the learner’s age. Keep answers to unsolved exercises off the student page.',
     `Learner’s age: ${age}`,
-    `Topic or subject: ${topic.trim()}`,
+    topicField,
     `Activity: ${label}. ${instruction}`,
-    ...(activity === 'colour-by-number' ? numberedPictureInstructions(numberedPicture) : []),
-    practiceWords?.length && `Use exactly these ${practiceWords.length} words as the puzzle answers and word bank: ${practiceWords.join(', ')}. Adjust the grid to fit the words.`,
-    notes.trim() && `Extra instructions: ${notes.trim()}`
+    ...(numbered?.full ?? []),
+    words && `Use exactly these ${practiceWords.length} words as the puzzle answers and word bank: ${words}. Adjust the grid to fit the words.`,
+    notesField
   ].filter(Boolean).join('\n');
-  return worksheetPromptLink(prompt, provider);
+  return worksheetPrompts(options, label, [
+    topicField, ...(numbered?.brief ?? []), words ? `Practice words: ${words}` : '', notesField
+  ], prompt);
 }

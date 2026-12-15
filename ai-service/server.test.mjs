@@ -477,7 +477,7 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
     assert.equal(response.status, 200);
     assert.match(await response.text(), new RegExp(`id="worksheet-form" data-page="${page}"`));
   }));
-  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }, { prepareWorksheet },
+  const [{ AiStudio }, { Playroom }, { RequestReview }, { MathWorksheet }, { prepareWorksheet, worksheetActivities },
     { inventorMissions, prepareInventorChallenge }] = await Promise.all([
     vite.ssrLoadModule('/src/ai/AiStudio.tsx'), vite.ssrLoadModule('/src/components/Playroom.tsx'),
     vite.ssrLoadModule('/src/ai/RequestReview.tsx'), vite.ssrLoadModule('/src/ai/MathWorksheet.tsx'),
@@ -504,12 +504,24 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   for (const { label } of Object.values(inventorMissions)) assert.ok(form.includes(label));
   assert.match(form, /Create your own mission/);
   assert.match(form, /Make a printable worksheet.*Continue to AI/);
+  assert.match(form, /type="submit" value="skill".*Continue to AI.*type="submit" value="full".*Copy full prompt/);
   assert.doesNotMatch(form, /<iframe/);
   const worksheet = {
     age: '7', activity: 'dots', topic: 'Stars & planets', notes: 'Use 1–15.',
     paper: 'a4', landscape: true
   };
-  const chatDraft = prepareWorksheet({ ...worksheet, provider: 'chatgpt' });
+  const { skill: chatSkill, full: chatDraft } = prepareWorksheet({ ...worksheet, provider: 'chatgpt' });
+  assert.equal(new URL(chatSkill.url).searchParams.get('q'), chatSkill.prompt);
+  assert.match(chatSkill.prompt, /Activity: Dot-to-dot\nLearner’s age: 7\nPage: A4 landscape/);
+  assert.ok(chatSkill.prompt.includes(worksheet.topic) && chatSkill.prompt.includes(worksheet.notes));
+  assert.ok(chatSkill.prompt.length < chatDraft.prompt.length);
+  assert.doesNotMatch(chatDraft.prompt, /https?:\/\//);
+  const skillUrl = new URL(chatSkill.prompt.match(/https:\/\/\S+/)[0]);
+  assert.equal(skillUrl.origin, 'https://raw.githubusercontent.com');
+  assert.ok(skillUrl.pathname.endsWith('/skills/printable-worksheet/SKILL.md'));
+  const { readFile } = await import('node:fs/promises');
+  const skillFile = await readFile(new URL('../skills/printable-worksheet/SKILL.md', import.meta.url), 'utf8');
+  for (const { label } of Object.values(worksheetActivities)) assert.ok(skillFile.includes(`| ${label} |`));
   assert.equal(new URL(chatDraft.url).origin, 'https://chatgpt.com');
   assert.equal(new URL(chatDraft.url).searchParams.get('q'), chatDraft.prompt);
   assert.match(chatDraft.prompt, /297 mm wide × 210 mm high/);
@@ -517,36 +529,56 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   assert.match(chatDraft.prompt, /3508 × 2480 px at 300 ppi/);
   assert.match(chatDraft.prompt, /12 mm of blank white margin.*273 mm wide × 186 mm high safe area/);
   assert.match(chatDraft.prompt, /Fit the whole page inside it and add white padding/);
-  const portraitDraft = prepareWorksheet({ ...worksheet, landscape: false, provider: 'chatgpt' });
+  const portraitDraft = prepareWorksheet({ ...worksheet, landscape: false, provider: 'chatgpt' }).full;
   assert.match(portraitDraft.prompt, /aspect ratio to 210:297/);
   assert.match(portraitDraft.prompt, /2480 × 3508 px at 300 ppi/);
   assert.match(portraitDraft.prompt, /186 mm wide × 273 mm high safe area/);
   const colourByNumber = { ...worksheet, activity: 'colour-by-number', topic: 'A child playing soccer', provider: 'chatgpt' };
-  const numbered = prepareWorksheet({ ...colourByNumber,
+  const { skill: numberedSkill, full: numbered } = prepareWorksheet({ ...colourByNumber,
     numberedPicture: { colours: ['Teal', 'Orange', 'Purple', 'Pink'], detail: 'detailed', gender: 'girl' }
   });
+  for (const detail of ['1 = Teal, 2 = Orange, 3 = Purple, 4 = Pink', '22–30 regions', 'portray a girl']) {
+    assert.ok(numberedSkill.prompt.includes(detail));
+  }
   assert.match(numbered.prompt, /1 = Teal, 2 = Orange, 3 = Purple, 4 = Pink/);
   assert.match(numbered.prompt, /one large, upright numeral fully inside each region/);
   assert.match(numbered.prompt, /22–30 regions/);
   assert.match(numbered.prompt, /If the scene includes a child character, portray a girl/);
   assert.match(numbered.prompt, /12 mm of blank white margin/);
-  const numberedDefaults = prepareWorksheet(colourByNumber).prompt;
+  const numberedDefaults = prepareWorksheet(colourByNumber).full.prompt;
   assert.match(numberedDefaults, /1 = Red, 2 = Yellow, 3 = Green, 4 = Blue/);
   assert.doesNotMatch(numberedDefaults, /portray a/);
+  const automaticColours = prepareWorksheet({ ...colourByNumber,
+    numberedPicture: { colours: null, detail: 'medium', gender: 'boy' }
+  }).full.prompt;
+  assert.match(automaticColours, /Choose colours appropriate for the theme and age/);
+  assert.match(automaticColours, /14–20 regions/);
+  assert.match(automaticColours, /portray a boy/);
+  assert.doesNotMatch(automaticColours, /\d+ = |numbered colour key/i);
   assert.match(chatDraft.prompt, /Stars & planets.*Dot-to-dot.*Use 1–15\./s);
   assert.match(chatDraft.prompt, /Generate the image directly.*Do not ask the user any follow-up questions\./);
-  const claudeDraft = prepareWorksheet({ ...worksheet, provider: 'claude' });
+  const { full: claudeDraft, skill: claudeSkill } = prepareWorksheet({ ...worksheet, provider: 'claude' });
+  assert.equal(new URL(claudeSkill.url).searchParams.get('q'), chatSkill.prompt);
   const claudeUrl = new URL(claudeDraft.url);
   assert.equal(claudeUrl.origin + claudeUrl.pathname, 'https://claude.ai/new');
   assert.equal(claudeUrl.searchParams.get('q'), chatDraft.prompt);
   for (const provider of ['gemini', 'copilot', 'other']) {
-    assert.equal(prepareWorksheet({ ...worksheet, provider }).prompt, chatDraft.prompt);
+    const drafts = prepareWorksheet({ ...worksheet, provider });
+    assert.equal(drafts.skill.prompt, chatSkill.prompt);
+    assert.equal(drafts.full.prompt, chatDraft.prompt);
+    assert.equal(drafts.full.url, drafts.skill.url);
   }
+  const wordDrafts = prepareWorksheet({ ...worksheet, activity: 'word-search', provider: 'chatgpt',
+    practiceWords: ['orbit', 'star', 'moon'] });
+  for (const draft of Object.values(wordDrafts)) assert.ok(draft.prompt.includes('orbit, star, moon'));
   const bridge = inventorMissions.bridge;
-  const challenge = prepareInventorChallenge({
+  const { full: challenge, skill: challengeSkill } = prepareInventorChallenge({
     age: '8', mission: bridge.mission, materials: bridge.materials, minutes: String(bridge.minutes),
     skill: bridge.skill, paper: 'letter', landscape: false, provider: 'claude'
   });
+  for (const field of [bridge.mission, bridge.materials, '20 minutes', bridge.skill, 'US Letter portrait']) {
+    assert.ok(challengeSkill.prompt.includes(field));
+  }
   assert.equal(new URL(challenge.url).searchParams.get('q'), challenge.prompt);
   assert.match(challenge.prompt, /US Letter portrait page \(8\.5 in wide × 11 in high\)/);
   assert.match(challenge.prompt, /0\.5 in of blank white margin.*7\.5 in wide × 10 in high safe area/);

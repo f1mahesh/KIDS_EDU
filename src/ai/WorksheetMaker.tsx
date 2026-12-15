@@ -9,13 +9,13 @@ export function WorksheetMaker({ group }: { group?: 'pictures' | 'practice' } = 
   const groups = group ? [worksheetActivityGroups[group === 'pictures' ? 0 : 1]] : worksheetActivityGroups;
   const [activity, setActivity] = useState<WorksheetActivity>(groups[0].options[0]);
   const [wordSource, setWordSource] = useState('library');
-  const [colours, setColours] = useState<readonly NumberColour[]>(numberPalettes[0].colours);
+  const [colours, setColours] = useState<readonly NumberColour[] | null>(numberPalettes[0].colours);
   const examples = worksheetActivities[activity];
   const library = getKidApp()?.Vocabulary;
   const wordPuzzle = activity === 'word-search' || activity === 'crossword';
   const useLibrary = wordPuzzle && Boolean(library) && wordSource === 'library';
   const numbered = activity === 'colour-by-number';
-  const palette = numberPalettes.find((option) => option.colours.every((colour, index) => colours[index] === colour));
+  const palette = numberPalettes.find((option) => option.colours.every((colour, index) => colours?.[index] === colour));
 
   return <WorksheetPromptForm title="Make a printable worksheet"
     prepare={(data, options) => {
@@ -74,16 +74,22 @@ export function WorksheetMaker({ group }: { group?: 'pictures' | 'practice' } = 
         </select>
       </div>
       <fieldset className="ai-full ai-number-palette">
-        <legend>Numbered colour key</legend>
+        <legend>Colours</legend>
         <label htmlFor={`${id}-palette`}>Colour set</label>
-        <select id={`${id}-palette`} value={palette?.label ?? ''} onChange={(event) => {
-          const next = numberPalettes.find(({ label }) => label === event.currentTarget.value);
+        <select id={`${id}-palette`} value={colours === null ? 'auto' : palette?.label ?? ''} onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (value === 'auto') {
+            setColours(null);
+            return;
+          }
+          const next = numberPalettes.find(({ label }) => label === value);
           if (next) setColours(next.colours);
         }}>
           <option value="" disabled>Custom colours</option>
+          <option value="auto">Let AI choose</option>
           {numberPalettes.map(({ label }) => <option key={label}>{label}</option>)}
         </select>
-        <div className="ai-number-colours">
+        {colours && <div className="ai-number-colours">
           {colours.map((colour, index) => <div key={index}>
             <label htmlFor={`${id}-colour-${index}`}>
               <span className="ai-number-swatch" style={{ backgroundColor: numberColours[colour] }} aria-hidden="true" />
@@ -91,13 +97,13 @@ export function WorksheetMaker({ group }: { group?: 'pictures' | 'practice' } = 
             </label>
             <select id={`${id}-colour-${index}`} value={colour} onChange={(event) => {
               const next = event.currentTarget.value as NumberColour;
-              setColours((current) => current.map((item, position) => position === index ? next : item));
+              setColours((current) => current?.map((item, position) => position === index ? next : item) ?? null);
             }}>
               {(Object.keys(numberColours) as NumberColour[]).map((option) =>
                 <option key={option} disabled={option !== colour && colours.includes(option)}>{option}</option>)}
             </select>
           </div>)}
-        </div>
+        </div>}
       </fieldset>
     </>}
     <div className="ai-full">

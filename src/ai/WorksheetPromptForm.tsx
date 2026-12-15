@@ -1,18 +1,18 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { worksheetPapers, worksheetProviders, type WorksheetPaper, type WorksheetProvider } from './activities/worksheetMaker';
+import { worksheetPapers, worksheetProviders, type worksheetPrompts, type WorksheetPromptOptions, type WorksheetProvider } from './activities/worksheetMaker';
 
-type PromptOptions = { age: string; paper: WorksheetPaper; landscape: boolean; provider: WorksheetProvider };
-type Draft = { prompt: string; url: string };
+type Drafts = ReturnType<typeof worksheetPrompts>;
 
 export function WorksheetPromptForm({ title, description, prepare, children }: {
   title: string;
   description?: string;
-  prepare: (data: FormData, options: PromptOptions) => Draft;
+  prepare: (data: FormData, options: WorksheetPromptOptions) => Drafts;
   children: ReactNode;
 }) {
   const id = useId();
   const [provider, setProvider] = useState<WorksheetProvider>('chatgpt');
-  const [draft, setDraft] = useState<Draft>();
+  const [submission, setSubmission] = useState<{ drafts: Drafts; format: keyof Drafts }>();
+  const draft = submission?.drafts[submission.format];
   const [copyStatus, setCopyStatus] = useState('');
   const promptField = useRef<HTMLTextAreaElement>(null);
   const formRevision = useRef(0);
@@ -20,7 +20,7 @@ export function WorksheetPromptForm({ title, description, prepare, children }: {
 
   function clearDraft() {
     formRevision.current++;
-    setDraft(undefined);
+    setSubmission(undefined);
     setCopyStatus('');
   }
 
@@ -42,15 +42,17 @@ export function WorksheetPromptForm({ title, description, prepare, children }: {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const prepared = prepare(data, {
-      age: String(data.get('age')), paper: data.get('paper') as WorksheetPaper,
+    const format = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'full' ? 'full' : 'skill';
+    // Keep the same sampled word bank when switching to the fallback.
+    const drafts = submission?.drafts ?? prepare(data, {
+      age: String(data.get('age')), paper: data.get('paper') as WorksheetPromptOptions['paper'],
       landscape: data.get('orientation') === 'landscape', provider
     });
     formRevision.current++;
     setCopyStatus('');
-    setDraft(prepared);
-    if (opensChat) window.open(prepared.url, '_blank', 'noopener,noreferrer');
-    else void copyPrompt(prepared.prompt, false);
+    setSubmission({ drafts, format });
+    if (format === 'skill' && opensChat) window.open(drafts.skill.url, '_blank', 'noopener,noreferrer');
+    else void copyPrompt(drafts[format].prompt, false);
   }
 
   return <section className="ai-card ai-worksheet-maker" aria-labelledby={`${id}-heading`}>
@@ -83,16 +85,17 @@ export function WorksheetPromptForm({ title, description, prepare, children }: {
             {Object.entries(worksheetProviders).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        <button className="ai-primary ai-full" type="submit" aria-describedby={`${id}-handoff`}>
+        <button className="ai-primary" type="submit" value="skill" aria-describedby={`${id}-handoff`}>
           {opensChat ? 'Continue to AI' : 'Prepare prompt'}
         </button>
+        <button className="ps-listen" type="submit" value="full" aria-describedby={`${id}-handoff`}>Copy full prompt</button>
       </div>
       <p id={`${id}-handoff`} className="ai-privacy">{opensChat
-        ? `Opens ${providerLabel} in a new tab with your prompt ready to review and send.`
-        : 'Prepare your prompt, then paste it into your AI chat.'}</p>
+        ? `Opens ${providerLabel} with the worksheet skill link and your choices.`
+        : 'Copies the worksheet skill link and your choices to paste into your AI chat.'} Use the full prompt if your chat can’t open the link.</p>
     </form>
-    {draft && <details className="ai-worksheet-draft" open={!opensChat}>
-      <summary>View or copy your prompt</summary>
+    {draft && <details className="ai-worksheet-draft" open={!opensChat || submission?.format === 'full'}>
+      <summary>{submission?.format === 'full' ? 'View or copy the full prompt' : 'View or copy your skill prompt'}</summary>
       <div className="ai-fields">
         <textarea className="ai-full" ref={promptField} aria-label="Worksheet prompt" rows={6} readOnly value={draft.prompt} />
       </div>

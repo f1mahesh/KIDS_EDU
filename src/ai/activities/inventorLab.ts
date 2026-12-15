@@ -1,4 +1,4 @@
-import { worksheetPrintLayout, worksheetPromptLink, type WorksheetPaper, type WorksheetProvider } from './worksheetMaker';
+import { worksheetPrintLayout, worksheetPrompts, type WorksheetPromptOptions } from './worksheetMaker';
 
 export const inventorSkills = ['Measuring and comparing', 'Forces and motion', 'Geometry and structures',
   'Planning a fair test', 'Reading and interpreting data'] as const;
@@ -18,29 +18,29 @@ export const inventorMissions = {
     materials: 'Aluminium foil, shallow tray of water, coins', minutes: 20, skill: inventorSkills[4] }
 } as const;
 
-export function prepareInventorChallenge({ age, mission, materials, minutes, skill, paper, landscape, provider }: {
-  age: string;
+export function prepareInventorChallenge(options: WorksheetPromptOptions & {
   mission: string;
   materials: string;
   minutes: string;
   skill: string;
-  paper: WorksheetPaper;
-  landscape: boolean;
-  provider: WorksheetProvider;
 }) {
+  const { age, mission, materials, minutes, skill, paper, landscape } = options;
+  const fields = [
+    `Mission: ${mission.trim()}`,
+    `Available materials: ${materials.trim()}`,
+    `Time available: ${minutes} minutes`,
+    `Skill focus: ${skill}`
+  ];
   const prompt = [
     'Generate one printable STEM challenge worksheet image.',
     ...worksheetPrintLayout(paper, landscape),
     'Generate the worksheet image directly from these instructions. Do not ask the user any follow-up questions.',
     `Learner’s age: ${age}`,
-    `Mission: ${mission.trim()}`,
-    `Available materials: ${materials.trim()}`,
-    `Time available: ${minutes} minutes`,
-    `Skill focus: ${skill}`,
+    ...fields,
     'Set one measurable goal achievable within the time limit. Use only the listed materials and adjust the task to be safe and age-appropriate. If a small part, cutting tool, or other hazard is mentioned, suggest a safer substitute or include a brief adult-supervision note.',
     'Leave room to sketch two ideas and predict which will work better. Have the learner build and test one idea, change just one feature, and test again under the same conditions.',
     'Include a blank table for predictions and both measured results, with units where applicable. Ask what changed, what the measurements showed, and what to try next. Leave the results and reflection answers blank.',
     'Use short instructions, a white background, black-and-white line art, a readable layout, and ample room to draw and write.'
   ].join('\n');
-  return worksheetPromptLink(prompt, provider);
+  return worksheetPrompts(options, 'STEM Inventor Lab', fields, prompt);
 }
