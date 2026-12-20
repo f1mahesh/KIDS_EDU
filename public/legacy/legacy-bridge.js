@@ -230,6 +230,7 @@
 
       switch (act.action) {
         case 'open-precision-trace':
+        case 'open-writing-notebook':
         case 'open-color-by-number':
         case 'open-token-train':
           mathQuest.stopTimer();

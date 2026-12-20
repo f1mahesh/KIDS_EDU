@@ -70,7 +70,11 @@ npx vite preview --port 8080 --host
 
 ### AI Activity Studio
 
-Select **Make a worksheet** on the Playroom homepage, or open `worksheet-maker.html` directly on your PlaySpark site. Choose an activity, topic, and age, then use your preferred AI tool to generate the printable worksheet. The standalone page works on static hosting.
+Select **AI Activity Maker** under the fox on the Playroom homepage to reveal Picture Creation, Puzzles & School Practice, School Project Ideas, Story Studio, and Writing Notebook. Select it again to hide the choices. Share the homepage link ending in `#playroom-worksheets` to open the choices directly. The standalone worksheet maker is also available at `worksheet-maker.html`.
+
+**Writing Notebook** is also available under Letters. Trace eight practice pages or select **New page** to write freely. Choose lines, a grid, or blank paper. Use touch, a stylus, or a mouse. With the writing area focused, move with the arrow keys and press Space to start or stop a stroke. Hold Shift for larger steps. Pages save in this browser for the current profile. Use Undo to recover a cleared page before leaving the notebook. No AI service is needed.
+
+Choose **Full screen** beside Print to expand the paper. On phones, look for the four corners icon. Select **Exit** or press Escape to return without losing your work. Browsers without native fullscreen use the available browser window.
 
 For in-app generation, choose **BYOK → Image generation** in the AI Studio. See the [AI service setup](./ai-service/README.md) to start the backend, use your own API key, or enable Cognizant nsDeploy.
 

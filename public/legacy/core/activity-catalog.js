@@ -12,6 +12,19 @@
   const ACTIVITIES = [
     // --- ABC & Reading ---
     {
+      id: 'en-writing-notebook',
+      title: 'Writing Notebook',
+      shortDesc: 'Trace words or write your own with a pencil and colour pens.',
+      emoji: '📓',
+      category: 'english',
+      group: 'build',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Touch',
+      cardClass: 'mode-en-trace',
+      action: 'open-writing-notebook'
+    },
+    {
       id: 'en-token-train',
       title: 'Token Train',
       shortDesc: 'Build words, link an action, and finish a tiny story.',

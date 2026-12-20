@@ -18,6 +18,79 @@ const worksheetTiles = [
   { href: './story-studio.html', title: 'Story Studio', icon: '📖', color: 'sky', description: 'Write stories, poems, and sing-along songs' }
 ];
 
+const makerId = 'playroom-worksheets';
+
+export function clearActivityMakerLink() {
+  if (window.location.hash === `#${makerId}`) {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }
+}
+
+function ActivityMaker({ notebook, onActivity }: {
+  notebook?: ActivityItem; onActivity: (activity: ActivityItem) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Each standalone tool links back to this section of the Playroom.
+    function followLink() {
+      if (window.location.hash !== `#${makerId}`) return;
+      setOpen(true);
+      section.current?.scrollIntoView({ block: 'start' });
+    }
+    followLink();
+    window.addEventListener('hashchange', followLink);
+    return () => window.removeEventListener('hashchange', followLink);
+  }, []);
+
+  function toggle() {
+    setOpen(!open);
+    // Keep the expanded view shareable without adding a Back step for each tap.
+    if (open) clearActivityMakerLink();
+    else window.history.replaceState(window.history.state, '', `#${makerId}`);
+  }
+
+  return <section ref={section} id={makerId} className="ps-maker" aria-labelledby="ps-maker-title">
+    <h2>
+      <button type="button" className="ps-maker-toggle" onClick={toggle}
+        aria-expanded={open} aria-controls="ps-maker-tools" aria-labelledby="ps-maker-title" aria-describedby="ps-maker-description">
+        <svg aria-hidden="true" className="ps-maker-pencil" viewBox="0 0 64 56" fill="none"
+          stroke="#392c53" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 49c11-8 26 5 37-3 4-3 8-3 14-2" stroke="#7453bf" />
+          <path d="M13 5c.7 7 2.5 10 10 11-7.3 1.6-9 3.7-10 11-1-7-3-9.5-10-11C10 15 12 12 13 5Z" fill="#ffcb48" />
+          <path d="m21 43 4-14L47 6q3-3 6 0l5 5q3 3 0 6L35 39Z" fill="#ffcb48" />
+          <path d="m21 43 4-14 6 4 4 6Z" fill="#fff0d4" />
+          <path d="m21 43 2-6 4 4Z" fill="#392c53" />
+          <path d="M31 33 47 17" stroke="#dc802e" />
+          <path d="m41 12 6-6q3-3 6 0l5 5q3 3 0 6l-6 6Z" fill="#ff9497" />
+          <path d="m38 16 4-5 11 11-4 4Z" fill="#eeeaff" />
+        </svg>
+        <span className="ps-maker-copy">
+          <strong id="ps-maker-title">AI Activity Maker</strong>
+          <span id="ps-maker-description">Turn any topic into art, puzzles, projects and stories.</span>
+        </span>
+        <svg className="ps-maker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+          <path d="m5 9 7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    </h2>
+    <div className="ps-worksheet-grid" id="ps-maker-tools" hidden={!open}>
+      {worksheetTiles.map(({ href, title, icon, color, description }) =>
+        <a className={`ps-worksheet-tile ps-${color}`} href={href} key={href}>
+          <span className="ps-worksheet-icon" aria-hidden="true">{icon}</span>
+          <span><strong>{title}</strong><small>{description}</small></span>
+          <span className="ps-tile-arrow" aria-hidden="true">›</span>
+        </a>)}
+      {notebook && <button type="button" className="ps-worksheet-tile ps-notebook-tile" onClick={() => onActivity(notebook)}>
+        <span className="ps-worksheet-icon" aria-hidden="true">{notebook.emoji}</span>
+        <span><strong>{notebook.title}</strong><small>Write with a pencil or colour pens</small></span>
+        <span className="ps-tile-arrow" aria-hidden="true">›</span>
+      </button>}
+    </div>
+  </section>;
+}
+
 export const firstGames = {
   count: { icon: '🍎', name: 'Count Apples', color: 'mint', prompt: 'Count the apples. Tap the number.' },
   letters: { icon: '🔤', name: 'Match Letters', color: 'violet', prompt: 'Look at the big letter. Tap the one that matches.' },
@@ -96,17 +169,7 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
       </div>
       <div className="ps-hero-art"><img src={`${import.meta.env.BASE_URL}playroom-fox.jpg`} alt="" width={960} height={640} fetchPriority="high" /></div>
     </section>
-    <section id="playroom-worksheets" className="ps-category ps-violet" aria-labelledby="playroom-worksheet-heading">
-      <h2 className="ps-heading" id="playroom-worksheet-heading"><span aria-hidden="true">✦</span>AI Activity Maker</h2>
-      <div className="ps-worksheet-grid">
-        {worksheetTiles.map(({ href, title, icon, color, description }) =>
-          <a className={`ps-worksheet-tile ps-${color}`} href={href} key={href}>
-            <span className="ps-worksheet-icon" aria-hidden="true">{icon}</span>
-            <span><strong>{title}</strong><small>{description}</small></span>
-            <span className="ps-tile-arrow" aria-hidden="true">›</span>
-          </a>)}
-      </div>
-    </section>
+    <ActivityMaker notebook={byId.get('en-writing-notebook')} onActivity={onActivity} />
     <nav className="ps-worlds" aria-label="Game categories">
       {categories.map(({ id, icon, label }) =>
         <a key={id} href={`#playroom-${id}`}><span aria-hidden="true">{icon}</span>{label}</a>)}

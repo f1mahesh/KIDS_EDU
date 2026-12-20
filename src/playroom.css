@@ -47,7 +47,32 @@
 .ps-hero .ps-go > span { font-size: .75em; }
 .ps-hero-art { align-self: stretch; display: grid; place-items: center; min-width: 0; }
 .ps-hero-art img { display: block; width: 100%; max-height: 306px; object-fit: contain; mask-image: radial-gradient(ellipse at center, #000 55%, transparent 76%); }
-.ps-worksheet-grid { display: grid; gap: clamp(9px, 2vw, 18px); }
+.ps-maker {
+  --maker-paper: #fff8df; --maker-edge: #e4c578; --maker-rule: #bf87241a;
+  margin-top: clamp(12px, 2.3vw, 22px); scroll-margin-top: calc(84px + env(safe-area-inset-top));
+}
+.ps-night .ps-maker { --maker-paper: #42344b; --maker-edge: #927957; --maker-rule: #ffe68d0e; }
+.ps-maker-toggle {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  width: 100%; gap: clamp(9px, 1.5vw, 18px); padding: 10px clamp(11px, 2vw, 24px);
+  border: 1px solid var(--maker-edge); border-bottom-width: 3px; border-radius: 18px;
+  background-color: var(--maker-paper);
+  background-image: linear-gradient(var(--maker-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--maker-rule) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--ink); text-align: left; touch-action: manipulation;
+}
+.ps-maker-pencil { width: clamp(42px, 6vw, 60px); }
+.ps-maker-copy { display: grid; gap: 3px; line-height: 1.2; }
+.ps-maker-copy strong { font-size: clamp(1.1rem, 2.2vw, 1.38rem); font-weight: 900; letter-spacing: -.025em; }
+.ps-maker-copy > span { color: var(--soft-ink); font-size: clamp(.82rem, 1.6vw, .96rem); font-weight: 600; }
+.ps-maker-chevron {
+  width: clamp(32px, 4vw, 40px); padding: 7px; background: var(--purple); color: var(--white);
+  border-radius: 50%; transition: transform .18s ease;
+}
+.ps-maker-toggle[aria-expanded="true"] .ps-maker-chevron { transform: rotate(180deg); }
+@media (hover: hover) { .ps-maker-toggle:hover { border-color: var(--purple); } }
+.ps-worksheet-grid:not([hidden]) { display: grid; gap: clamp(9px, 2vw, 18px); margin-top: 12px; }
 .ps-worksheet-tile {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem;
   padding: .75rem; border: 1px solid var(--tile-line); border-bottom-width: 4px;
@@ -57,8 +82,16 @@
 .ps-worksheet-tile strong { display: block; font-weight: 900; line-height: 1.16; }
 .ps-worksheet-tile small { display: block; margin-top: .25rem; font-size: .82rem; line-height: 1.25; }
 .ps-worksheet-tile:hover { border-color: var(--purple); }
+.ps-notebook-tile { --tile: #fff5d4; --tile-line: #e6ca80; --tile-spot: #ffe698; text-align: left; }
 @media (min-width: 640px) { .ps-worksheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .ps-worksheet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) and (max-width: 1099px) { .ps-notebook-tile { grid-column: 1/-1; } }
+@media (min-width: 1100px) {
+  .ps-worksheet-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ps-worksheet-tile { padding: .65rem; gap: .45rem; grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+  .ps-worksheet-tile > span:nth-child(2) { display: contents; }
+  .ps-worksheet-tile small { grid-column: 1/-1; margin-top: 0; }
+  .ps-worksheet-tile .ps-tile-arrow { display: none; }
+}
 .ps-category { margin-top: clamp(20px, 4vw, 36px); scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .ps-heading { display: flex; align-items: center; gap: .5em; font-size: clamp(1.15rem, 4.5vw, 1.65rem); font-weight: 900; letter-spacing: -.035em; margin: 0 0 10px; }
 .ps-heading > span { display: grid; place-items: center; width: 2.1em; aspect-ratio: 1; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-size: .8em; }

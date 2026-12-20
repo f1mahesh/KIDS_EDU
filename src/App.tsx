@@ -10,10 +10,11 @@ import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, MotionCameraFacing, getKidApp } from './types/kidapp';
-import { FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
+import { clearActivityMakerLink, FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
 import './playroom.css';
 
 const TokenTrain = lazy(() => import('./components/token-train/TokenTrain'));
+const WritingNotebook = lazy(() => import('./components/drawing/WritingNotebook'));
 
 type NavTab = 'home' | 'charts' | 'settings' | 'ai';
 
@@ -232,6 +233,7 @@ export default function App() {
 
   const isLegacyActive = legacyView !== 'home' && legacyView !== 'trophies';
   const isTokenTrain = legacyView === 'en-token-train';
+  const isNotebook = legacyView === 'en-writing-notebook';
   const DrawingGame = legacyView === 'en-precision-trace' ? LetterTracingGame
     : legacyView === 'fun-color-by-number' ? ColorByNumberGame : null;
 
@@ -326,6 +328,11 @@ export default function App() {
   const inGameRules = activeGuide && activeGuide.help === helpOverlay?.topic ? activeGuide : undefined;
 
   useEffect(() => {
+    // Returning from a game should show the top of Home, even if the maker was open.
+    if (!showPlayroom && !isNotebook) clearActivityMakerLink();
+  }, [showPlayroom, isNotebook]);
+
+  useEffect(() => {
     document.body.classList.toggle('motion-rules-open', Boolean(inGameRules || (cameraChoice && activeGuide)));
     return () => document.body.classList.remove('motion-rules-open');
   }, [activeGuide, cameraChoice, inGameRules]);
@@ -389,7 +396,11 @@ export default function App() {
         {isTokenTrain && <Suspense fallback={<p role="status">Opening Token Train…</p>}>
           <TokenTrain speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />
         </Suspense>}
-        {isLegacyActive && !DrawingGame && !isTokenTrain && !fullscreen && legacyGame && <div className="ps-coach">
+        {isNotebook && bridge && <Suspense fallback={<p role="status">Opening Writing Notebook…</p>}>
+          <WritingNotebook key={bridge.profileStore.store.activeId} profileId={bridge.profileStore.store.activeId}
+            speak={speak} voiceOn={voiceOn} />
+        </Suspense>}
+        {isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook && !fullscreen && legacyGame && <div className="ps-coach">
           <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
           <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
           <button type="button" className="ps-control" aria-label="Hear how to play"
@@ -425,7 +436,7 @@ export default function App() {
         {activeTab === 'ai' && !isLegacyActive && <AiStudio />}
         {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
           onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
-        <LegacyGamesHost visible={isLegacyActive && !DrawingGame && !isTokenTrain} />
+        <LegacyGamesHost visible={isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook} />
       </main>
 
       <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>
