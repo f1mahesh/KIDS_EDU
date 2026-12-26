@@ -1,0 +1,160 @@
+.air-drawing {
+  --pad: clamp(10px, 2.2vmin, 24px);
+  --edge: #a4b7ff38;
+  --tool: #232544;
+  --accent: #5655b6;
+  --paper: #10132f;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  background: #161934;
+  color: #fafaff;
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.air-drawing :is(header, footer, .air-message, .air-brand, .air-actions, .air-palette, .air-limits, .air-input, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.air-drawing :is(header, footer) { justify-content: space-between; }
+.air-drawing header { margin-bottom: var(--pad); }
+.air-drawing h1 { margin: 0 0 0 6px; font-size: clamp(1.05rem, 2.1vw, 1.55rem); font-weight: 900; }
+.air-drawing button {
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  color: inherit;
+  white-space: nowrap;
+  background: var(--tool);
+  touch-action: manipulation;
+}
+.air-drawing button svg {
+  height: 22px;
+  width: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.air-drawing button:disabled { opacity: .48; cursor: default; }
+.air-drawing button:enabled:hover { background: #41446d; }
+.air-drawing button:enabled:active { transform: translateY(1px); }
+.ps-app .air-drawing :is(button, canvas):focus-visible { outline: 3px solid white; outline-offset: -3px; }
+.air-drawing .air-limits, .air-drawing .air-palette {
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--edge);
+}
+.air-limits button, .air-palette button { border-color: transparent; background: transparent; }
+.air-limits svg { color: #cabfff; }
+.air-limits button[aria-pressed=true] { background: var(--accent); border-color: #b5aaff8c; }
+.air-limits button[aria-pressed=true] svg { color: #fff; }
+.air-drawing .air-board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: radial-gradient(circle at 1px 1px, #b7cafa1c 1px, transparent 1.5px) center / 26px 26px,
+    radial-gradient(ellipse at 50% 100%, #22235169, transparent 80%), var(--paper);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.air-board canvas, .air-board video, .air-tips, .air-start {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.air-board video { transform: scaleX(-1); object-fit: contain; opacity: .6; }
+.air-board canvas { touch-action: none; cursor: crosshair; filter: drop-shadow(0 0 5px #aaa2ff63); }
+.air-board video:not([hidden]) + canvas { cursor: auto; }
+.air-tips, .air-start { pointer-events: none; }
+.air-tips i {
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 14px currentColor, inset 0 0 10px currentColor;
+}
+.air-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 1.3vh, 16px);
+  color: #bfc8ea;
+}
+.air-start strong { color: white; font-size: clamp(1.2rem, 3.5vmin, 2.1rem); font-weight: 900; }
+.air-start span { font-size: clamp(.94rem, 2.2vmin, 1.28rem); }
+.air-example { width: min(55%, 320px); height: 36%; max-height: 160px; filter: drop-shadow(0 0 9px #8286ff50); }
+.air-drawing .air-message {
+  justify-content: center;
+  min-height: 46px;
+  padding-block: 6px;
+  text-align: center;
+  font-size: clamp(.9rem, 2vmin, 1.1rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.air-message output { color: #74eed0; white-space: nowrap; font-weight: 900; }
+.air-message p { margin: 0; text-wrap: balance; }
+.air-message .air-pause { background: #7ff0d6; color: #102d36; min-width: 110px; }
+.air-message .air-pause:enabled:hover { background: #abffea; }
+.air-actions i { aspect-ratio: 1; border-radius: 50%; background: currentColor; }
+.air-palette button { padding: 0; min-width: 0; width: clamp(40px, 6.2vmin, 58px); }
+.air-palette i {
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 2px 4px #ffffff4f;
+}
+.air-palette button:first-child i { background: conic-gradient(#ff568f, #ffac42, #f9ed60, #5cf6ac, #49caff, #bb8bff, #ff568f); }
+.air-palette button[aria-pressed=true] i { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 940px) {
+  .air-input span, .air-actions span { display: none; }
+  .air-input button, .air-actions button, .air-brand button { padding: 6px; }
+  .air-limits button { padding-inline: 8px; font-size: .9rem; }
+}
+@media (max-width: 720px) {
+  .air-drawing header { flex-wrap: wrap; }
+  .air-drawing .air-limits { flex-basis: 100%; order: 1; }
+  .air-limits button { flex: 1; gap: 3px; padding-inline: 2px; }
+  .air-drawing .air-pause { min-width: 82px; font-size: .92rem; gap: 3px; padding-inline: 6px; }
+  .air-message p { font-size: .84rem; }
+}
+@media (max-width: 575px) {
+  .air-drawing footer { flex-wrap: wrap; }
+  .air-drawing .air-palette { flex-basis: 100%; order: -1; justify-content: center; }
+  .air-palette button { flex: 1; max-width: 54px; }
+  .air-actions button { width: clamp(50px, 16vw, 74px); }
+  .air-limits button { flex-direction: column; padding: 4px; gap: 2px; font-size: .8rem; }
+  .air-limits button svg { height: 20px; }
+}
+@media (max-height: 500px) and (min-width: 500px) {
+  .air-drawing { --pad: 6px; }
+  .air-drawing h1 { display: none; }
+  .air-drawing header, .air-drawing footer { flex-wrap: nowrap; gap: 4px; }
+  .air-drawing .air-limits, .air-drawing .air-palette { order: initial; flex-basis: auto; padding: 2px; }
+  .air-drawing .air-actions { gap: 3px; }
+  .air-actions button { width: 44px; min-width: 44px; }
+  .air-drawing .air-palette button { width: clamp(37px, 5.6vw, 48px); }
+  .air-limits button { padding: 4px 8px; font-size: .8rem; }
+  .air-drawing .air-message { padding: 2px; min-height: 30px; }
+  .air-start { font-size: .9rem; }
+}

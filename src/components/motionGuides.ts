@@ -57,6 +57,29 @@ export const MOTION_GUIDES = {
     motion: 'Reach gently toward the two points with both hands.',
     touch: 'Tap the two points or tap Connect Bridge.'
   },
+  'fun-glow-strings': {
+    view: 'fun-glow-strings', help: 'fun-glow-strings', color: '#6853c6',
+    goal: 'Stretch five glowing strings between your fingertips.',
+    rules: [
+      'Stretch a string to raise its pitch. Tap the music note to change instruments or the speaker for quiet play.',
+      'In Gravity Ball, tilt the green string to roll the ball into three rings.',
+      'In Star Catcher, move the string with star-shaped ends to catch the matching star.',
+      'Tap the planet or hold up two closed fists to change scenes. Open your hands to play again.'
+    ],
+    motion: 'Show both palms and spread your fingers. Wiggle one finger at a time. Use your middle fingers to tilt the ball.',
+    touch: 'Drag the glowing ends with both hands. Pull and release the middle to pluck a string.'
+  },
+  'fun-air-drawing': {
+    view: 'fun-air-drawing', help: 'fun-air-drawing', color: '#6552be',
+    goal: 'Draw in the air with one finger or all ten.',
+    rules: [
+      'Choose how many fingers can paint at once. You can always use fewer.',
+      'Pick a color or use the rainbow for different colors on each finger.',
+      'Change brush size to make thin or thick lines. Undo takes back your last drawing move, even Clear.'
+    ],
+    motion: 'Face your palms toward the camera. Stretch out just the fingers you want to paint with. Curl them or tap Pause to stop.',
+    touch: 'Touch and move any fingers on the canvas. Lift them to stop. A mouse works too.'
+  },
   'fun-racer': {
     view: 'funRacer', help: 'fun-racer', color: '#0b838f',
     goal: 'Reach the finish before time runs out.',

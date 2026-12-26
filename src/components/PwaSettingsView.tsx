@@ -364,7 +364,8 @@ export function PwaSettingsView({
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-extrabold">Offline Play</h3>
                 <p className="mt-0.5 text-xs opacity-80">
-                  {offlineStatus?.ready ? 'Ready offline on this device.' : 'Save every game and its camera controls to this device.'}
+                  {offlineStatus?.ready ? 'Ready offline on this device.' : 'Save PlaySpark games and camera controls to this device.'}
+                  {' Crayon Club needs an internet connection.'}
                   {offlineStatus?.bytes ? ` Download size: ${formatBytes(offlineStatus.bytes)}.` : ''}
                 </p>
               </div>

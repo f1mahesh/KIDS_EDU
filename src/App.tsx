@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { AiStudio } from './ai/AiStudio';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
+import { CrayonClub } from './components/CrayonClub';
 import { LegacyGamesHost } from './components/LegacyGamesHost';
 import { LetterTracingGame } from './components/drawing/LetterTracingGame';
 import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
@@ -15,6 +16,8 @@ import './playroom.css';
 
 const TokenTrain = lazy(() => import('./components/token-train/TokenTrain'));
 const WritingNotebook = lazy(() => import('./components/drawing/WritingNotebook'));
+const GlowStrings = lazy(() => import('./components/glow-strings/GlowStrings'));
+const AirDrawing = lazy(() => import('./components/air-drawing/AirDrawing'));
 
 type NavTab = 'home' | 'charts' | 'settings' | 'ai';
 
@@ -44,6 +47,7 @@ export default function App() {
   const [starter, setStarter] = useState<FirstGame | null>(null);
   const [legacyGame, setLegacyGame] = useState<ActivityItem | null>(null);
   const [cameraChoice, setCameraChoice] = useState<ActivityItem | null>(null);
+  const [motionInput, setMotionInput] = useState<'touch' | 'camera'>('touch');
   const [checkingMotion, setCheckingMotion] = useState(false);
   const [grownupAnswer, setGrownupAnswer] = useState('');
   const [grownupError, setGrownupError] = useState(false);
@@ -60,7 +64,7 @@ export default function App() {
   const [draftName, setDraftName] = useState('');
   const [draftAvatar, setDraftAvatar] = useState('🦁');
   const [draftAge, setDraftAge] = useState<AgeBandId>('4-6');
-  const [helpOverlay, setHelpOverlay] = useState<{ topic: string; data: HelpTopicData } | null>(
+  const [helpOverlay, setHelpOverlay] = useState<{ topic: string; data?: HelpTopicData } | null>(
     null
   );
 
@@ -234,8 +238,12 @@ export default function App() {
   const isLegacyActive = legacyView !== 'home' && legacyView !== 'trophies';
   const isTokenTrain = legacyView === 'en-token-train';
   const isNotebook = legacyView === 'en-writing-notebook';
+  const isCrayonClub = legacyView === 'fun-crayon-club';
+  const MotionCanvas = legacyView === 'fun-glow-strings' ? GlowStrings
+    : legacyView === 'fun-air-drawing' ? AirDrawing : null;
   const DrawingGame = legacyView === 'en-precision-trace' ? LetterTracingGame
     : legacyView === 'fun-color-by-number' ? ColorByNumberGame : null;
+  const showLegacyHost = isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook && !MotionCanvas && !isCrayonClub;
 
   const openProfileModal = () => {
     setDraftName(profile.name || '');
@@ -281,6 +289,9 @@ export default function App() {
   const startLegacy = (activity: ActivityItem, input?: 'camera' | 'touch') => {
     if (!bridge) return;
     setLegacyGame(activity);
+    // Unlock live notes during the play gesture, before the camera starts.
+    if (activity.id === 'fun-glow-strings') app?.AudioEngine.getContext();
+    setMotionInput(input ?? 'touch');
     const quick = activity.style === 'touch' && (activity.action === 'start-setup' || profile.ageBand === '4-6');
     window.scrollTo(0, 0);
     bridge.launchActivity(activity.id, quick, input);
@@ -363,15 +374,15 @@ export default function App() {
   };
 
   return (
-    <div ref={appShell} className={`ps-app ${isDark ? 'ps-night' : ''} ${fullscreen ? 'ps-fullscreen' : ''}`}>
+    <div ref={appShell} className={`ps-app ${isDark ? 'ps-night' : ''} ${fullscreen ? 'ps-fullscreen' : ''} ${isCrayonClub ? 'ps-club' : ''}`}>
       <div id="confetti-layer" aria-hidden="true" />
       {!fullscreen && <header className="ps-top">
         <div className="ps-top-inner">
           <button ref={homeFocus} type="button" className={showBack ? 'ps-control ps-home-button' : 'ps-brand'} onClick={() => switchToTab('home')} aria-label={showBack ? 'Back to Playroom' : 'PlaySpark Home'}>
             <span aria-hidden="true">{showBack ? '🏠' : '✦'}</span>
-            <span>{showBack ? 'Home' : 'PlaySpark'}</span>
+            <span>{isCrayonClub ? 'Playroom' : showBack ? 'Home' : 'PlaySpark'}</span>
           </button>
-          <div className="ps-top-actions">
+          {!isCrayonClub && <div className="ps-top-actions">
             {showPlayroom && profile.stars > 0 && <span className="ps-stars" aria-label={`${profile.stars} stars`}>⭐ {profile.stars}</span>}
             <button type="button" className="ps-control ps-sound" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
               <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span><span className="ps-sound-label" aria-hidden="true">{muted ? 'Sound off' : 'Sound on'}</span>
@@ -379,7 +390,7 @@ export default function App() {
             {showPlayroom && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
               <span aria-hidden="true">⚙</span><span className="ps-grown-label">Grown-ups</span>
             </button>}
-          </div>
+          </div>}
         </div>
       </header>}
 
@@ -393,6 +404,7 @@ export default function App() {
           sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
           onWin={awardStar} />}
         {DrawingGame && <DrawingGame speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />}
+        {isCrayonClub && <CrayonClub />}
         {isTokenTrain && <Suspense fallback={<p role="status">Opening Token Train…</p>}>
           <TokenTrain speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />
         </Suspense>}
@@ -400,7 +412,16 @@ export default function App() {
           <WritingNotebook key={bridge.profileStore.store.activeId} profileId={bridge.profileStore.store.activeId}
             speak={speak} voiceOn={voiceOn} />
         </Suspense>}
-        {isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook && !fullscreen && legacyGame && <div className="ps-coach">
+        {MotionCanvas && app && <Suspense fallback={<p role="status">Opening {legacyGame?.title}…</p>}>
+          <MotionCanvas camera={motionInput === 'camera'} muted={muted} onSound={toggleSound} onHome={() => switchToTab('home')}
+            onHelp={() => setHelpOverlay({ topic: legacyView })}
+            onTouch={() => setMotionInput('touch')}
+            onCamera={() => {
+              openMotionGuide(app.ACTIVITY_BY_ID[legacyView]);
+              setCheckingMotion(true);
+            }} />
+        </Suspense>}
+        {showLegacyHost && !fullscreen && legacyGame && <div className="ps-coach">
           <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
           <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
           <button type="button" className="ps-control" aria-label="Hear how to play"
@@ -436,7 +457,7 @@ export default function App() {
         {activeTab === 'ai' && !isLegacyActive && <AiStudio />}
         {activeTab === 'charts' && !isLegacyActive && <ChartsInsightsView profile={profile} onOpenProfileModal={openProfileModal}
           onPracticeTopic={(key) => { if (key === 'en') bridge?.openWorld('english'); else bridge?.launchActivity(`math-${key}`); }} />}
-        <LegacyGamesHost visible={isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook} />
+        <LegacyGamesHost visible={showLegacyHost} />
       </main>
 
       <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>
@@ -561,7 +582,7 @@ export default function App() {
       <AdaptiveOverlay
         open={Boolean(helpOverlay)}
         onClose={closeHelp}
-        title={inGameRules ? 'Rules and controls' : helpOverlay?.data.title ?? '❓ Quick Help'}
+        title={inGameRules ? 'Rules and controls' : helpOverlay?.data?.title ?? '❓ Quick Help'}
 
       >
         {inGameRules ? (
@@ -575,7 +596,7 @@ export default function App() {
               </button>
             </div>
           </div>
-        ) : helpOverlay && (
+        ) : helpOverlay?.data && (
           <div className="flex flex-col gap-4">
             <div
               className="text-sm leading-relaxed [&_li]:mb-2 [&_ul]:list-disc [&_ul]:pl-5"

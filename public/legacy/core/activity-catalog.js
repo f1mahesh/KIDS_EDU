@@ -279,6 +279,19 @@
       action: 'open-color-by-number'
     },
     {
+      id: 'fun-crayon-club',
+      title: 'Crayon Club',
+      shortDesc: 'Pick a mini book to draw or color.',
+      emoji: '🎨',
+      category: 'fun',
+      group: 'play',
+      style: 'touch',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Online',
+      cardClass: 'mode-puzzle',
+      action: 'open-crayon-club'
+    },
+    {
       id: 'fun-puzzle',
       title: 'Picture Puzzle',
       shortDesc: 'Jigsaw puzzles or your own photo',
@@ -290,6 +303,32 @@
       badge: 'Jigsaw',
       cardClass: 'mode-puzzle',
       action: 'open-puzzle'
+    },
+    {
+      id: 'fun-glow-strings',
+      title: 'Glow Strings',
+      shortDesc: 'Stretch five glowing strings between your fingertips.',
+      emoji: '🌈',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Two Hands',
+      cardClass: 'mode-snake',
+      action: 'open-glow-strings'
+    },
+    {
+      id: 'fun-air-drawing',
+      title: 'Air Drawing',
+      shortDesc: 'Paint with one finger or all ten.',
+      emoji: '🎨',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: '1–10 Fingers',
+      cardClass: 'mode-puzzle',
+      action: 'open-air-drawing'
     },
     {
       id: 'fun-racer',

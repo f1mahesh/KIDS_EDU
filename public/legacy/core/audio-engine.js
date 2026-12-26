@@ -138,13 +138,13 @@ let cachedNoiseBuf = null;
 
 function getCtx() {
   if (muted) return null;
-  if (!audioCtx) {
+  if (!audioCtx || audioCtx.state === 'closed') {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
     }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
+  if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
@@ -432,6 +432,7 @@ const AudioEngine = {
   pop() {
     playTone(440, 0.08, 'triangle', 0.1);
   },
+  getContext: getCtx,
   correct() {
     playTone(523.25, 0.12, 'triangle', 0.15, 0);
     playTone(659.25, 0.12, 'triangle', 0.15, 0.08);

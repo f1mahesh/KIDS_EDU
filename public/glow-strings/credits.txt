@@ -1,0 +1,21 @@
+Glow Strings plays individual instrument recordings released under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Versilian Community Sample Library, Versilian Studios
+https://versilian-studios.com/vcsl/
+https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e
+
+Concert Harp
+  KSHarp_D4_mf1.wav, KSHarp_A4_mf1.wav, KSHarp_C5_mf1.wav
+Glockenspiel
+  glock_medium_G4_01.wav, glock_medium_C5_01.wav
+Grand Piano, Kawai
+  GPiano_sus_D3_v3_rr1_Player.wav, GPiano_sus_G#3_v3_rr1_Player.wav,
+  GPiano_sus_D4_v3_rr1_Player.wav
+
+Spanish Classical Guitar, FreePats
+https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8
+  samples/D3.flac, samples/A3.flac, samples/D4.flac
+
+Each isolated note was trimmed, mixed to mono, level matched, faded at the
+end and converted to 24 kHz 16-bit PCM. Filenames use sounding pitch.

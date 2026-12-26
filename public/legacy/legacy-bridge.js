@@ -232,7 +232,10 @@
         case 'open-precision-trace':
         case 'open-writing-notebook':
         case 'open-color-by-number':
+        case 'open-crayon-club':
         case 'open-token-train':
+        case 'open-glow-strings':
+        case 'open-air-drawing':
           mathQuest.stopTimer();
           showView(act.id);
           break;

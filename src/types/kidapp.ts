@@ -135,6 +135,7 @@ type WordQuery = { tier?: string; category?: string; accepts?: (word: PracticeWo
 
 export interface KidAppBridge {
   motionCameraFacing: MotionCameraFacing;
+  createHandLandmarker: (hands: number, cpuOnly?: boolean) => Promise<import('@mediapipe/tasks-vision').HandLandmarker>;
   openMotionCamera: (options?: { audio?: boolean; width?: number; height?: number; frameRate?: number }) => Promise<MediaStream>;
   Vocabulary: {
     ready: Promise<void>;
@@ -159,6 +160,7 @@ export interface KidAppBridge {
   getTotalTreasures: (p: KidProfile) => number;
   ensureProfileShape: (p: Partial<KidProfile>) => KidProfile;
   AudioEngine: {
+    getContext: () => AudioContext | null;
     pop: () => void;
     correct: () => void;
     wrong: () => void;
