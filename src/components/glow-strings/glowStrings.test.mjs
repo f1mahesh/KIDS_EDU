@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { cameraFrame, HandTracker, isFist, SceneGesture, trackHands } from '../handTracking.ts';
+import { cameraCrop, HandTracker, isFist, SceneGesture, trackHands } from '../handTracking.ts';
 import { fingers, GlowString, grab } from './strings.ts';
 import { Round } from './challenges.ts';
 import { instruments, pitch, sampleFor } from './music.ts';
@@ -28,10 +28,10 @@ test('all five mirrored fingertip pairs stay attached when detector order change
   assert.deepEqual(tracker.hands, [undefined, undefined]);
 });
 
-test('the mirrored overlay stays inside the same letterbox as the camera', () => {
-  const video = { videoWidth: 640, videoHeight: 480 };
-  assert.deepEqual(cameraFrame(400, 800, video), { x: 0, y: 250, width: 400, height: 300 });
-  assert.deepEqual(cameraFrame(1200, 600, video), { x: 200, y: 0, width: 800, height: 600 });
+test('hand recognition sees exactly the visible full-screen camera crop in either orientation', () => {
+  assert.deepEqual(cameraCrop(640, 480, 400, 800, 1), { x: 200, y: 0, width: 240, height: 480 });
+  assert.deepEqual(cameraCrop(640, 480, 1200, 600, 1), { x: 0, y: 80, width: 640, height: 320 });
+  assert.deepEqual(cameraCrop(1920, 1080, 1280, 720, 2), { x: 480, y: 270, width: 960, height: 540 });
 });
 
 test('leaving while hand tracking loads releases both the stream and the late model', async () => {

@@ -9,6 +9,7 @@ import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
 import { PwaSettingsView } from './components/PwaSettingsView';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
+import { enterFullscreen, exitFullscreen, fullscreenElement } from './components/playFullscreen';
 import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, MotionCameraFacing, getKidApp } from './types/kidapp';
 import { clearActivityMakerLink, FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
@@ -157,7 +158,7 @@ export default function App() {
       currentView.current = detail.view;
       if (ownedFullscreenView.current && ownedFullscreenView.current !== detail.view) {
         ownedFullscreenView.current = null;
-        if (document.fullscreenElement === appShell.current) void document.exitFullscreen().catch(() => {});
+        if (fullscreenElement() === appShell.current) exitFullscreen();
       }
       setHelpOverlay(null);
       setLegacyView(detail.view);
@@ -286,6 +287,17 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
+  const fillScreen = (view: string) => {
+    const target = appShell.current;
+    if (!target || fullscreenElement()) return;
+    void enterFullscreen(target).then(() => {
+      if (currentView.current === view) ownedFullscreenView.current = view;
+      else if (fullscreenElement() === target) exitFullscreen();
+    }).catch(() => {
+      // The fixed play surface still fills the available browser viewport.
+    });
+  };
+
   const startLegacy = (activity: ActivityItem, input?: 'camera' | 'touch') => {
     if (!bridge) return;
     setLegacyGame(activity);
@@ -296,15 +308,7 @@ export default function App() {
     window.scrollTo(0, 0);
     bridge.launchActivity(activity.id, quick, input);
     const guide = input && getMotionGuide(activity.id);
-    const target = appShell.current;
-    if (guide && (guide.view !== 'funRacer' || input === 'camera') &&
-        target?.requestFullscreen && !document.fullscreenElement) {
-      const view = guide.view;
-      void target.requestFullscreen().then(() => {
-        if (currentView.current === view) ownedFullscreenView.current = view;
-        else if (document.fullscreenElement === target) void document.exitFullscreen().catch(() => {});
-      }, () => {});
-    }
+    if (guide && (guide.view !== 'funRacer' || input === 'camera')) fillScreen(guide.view);
     // Let games with their own opening narration keep the floor.
     if (!input && !['fun-story', 'en-builder', 'math-blitz', 'en-token-train'].includes(activity.id) &&
       !(quick && activity.action === 'start-setup') && activity.style === 'touch') {
@@ -414,6 +418,7 @@ export default function App() {
         </Suspense>}
         {MotionCanvas && app && <Suspense fallback={<p role="status">Opening {legacyGame?.title}…</p>}>
           <MotionCanvas camera={motionInput === 'camera'} muted={muted} onSound={toggleSound} onHome={() => switchToTab('home')}
+            onFullscreen={() => fullscreenElement() ? exitFullscreen() : fillScreen(legacyView)}
             onHelp={() => setHelpOverlay({ topic: legacyView })}
             onTouch={() => setMotionInput('touch')}
             onCamera={() => {

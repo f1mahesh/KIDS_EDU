@@ -1,5 +1,5 @@
 import { getKidApp } from '../../types/kidapp';
-import { cameraFrame, trackHands } from '../handTracking';
+import { trackHands } from '../handTracking';
 import { Drawing, drawingTips, type Mark, type Point } from './drawing';
 
 export function controlsFor(board: Drawing, ready = false, keyboard = false) {
@@ -103,7 +103,7 @@ export function mountCanvas(
         if (board.pens.size) lift();
         return;
       }
-      const hands = detect(now);
+      const hands = detect(now, width, height);
       if (!hands) {
         if (board.pens.size) lift();
         return;
@@ -112,15 +112,9 @@ export function mountCanvas(
         ready = true;
         refresh(true);
       }
-      const bounds = cameraFrame(width, height, video);
       const tips = drawingTips(hands, now, board.limit, board.pens);
       for (const id of board.pens.keys()) if (!tips.has(id)) board.pens.delete(id);
-      for (const [id, point] of tips) {
-        draw(id, {
-          x: (bounds.x + bounds.width * point.x) / width,
-          y: (bounds.y + bounds.height * point.y) / height
-        });
-      }
+      for (const [id, point] of tips) draw(id, point);
       if (tips.size || lastCount) refresh();
     }
     frame = requestAnimationFrame(track);

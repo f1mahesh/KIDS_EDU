@@ -11,6 +11,12 @@ An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for ki
 - The Move & Play category asks for grown-up help before launching a camera or microphone game from the Playroom. The math check is a nudge, not an account or security control. The device still handles media permissions.
 - On phones and tablets, select **Use camera → Back camera** before starting a motion game. For TV play, mirror your screen and place the device sideways below the TV with the back camera facing the players. The controls stay mirrored. The app remembers your choice between games until you reload. If the rear camera is unavailable, play with touch or reopen the game and choose **Front camera**.
 
+### Full-screen hand games
+
+**Air Drawing** and **Glow Strings** use the whole screen. Open **Tools** for game settings and tap **Done** to put them away. Use the corners icon beside Home to enter or leave browser fullscreen where supported. The play surface still fills the browser window if fullscreen is unavailable.
+
+For a group, choose **Use camera → Back camera**, turn the phone sideways and center one player. Start at **1.5×**. Tap the zoom button for **2×** or **3×** if hands look small, or cycle to **1×** if fingertips leave the picture. Keep both hands well lit and other hands outside the player's space. The detector favors larger hands near the center and checks a closer area when it loses track. It cannot tell who owns a hand.
+
 ### Air Drawing
 
 Open **Move & Play → Air Drawing**. The **1 finger**, **5 fingers**, and **10 fingers** buttons set the maximum number of brushes. Leave it on **10 fingers** to use any combination on either hand or both hands.

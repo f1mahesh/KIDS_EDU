@@ -1,0 +1,112 @@
+/* Keep the camera and play coordinates fixed when the toolbars open. */
+.hand-stage:is(.air-drawing, .glow-strings) {
+  --hand-pad: clamp(6px, 1.7vmin, 18px);
+  display: flex;
+  flex-direction: column;
+  padding: max(var(--hand-pad), env(safe-area-inset-top)) max(var(--hand-pad), env(safe-area-inset-right))
+    max(var(--hand-pad), env(safe-area-inset-bottom)) max(var(--hand-pad), env(safe-area-inset-left));
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.hand-stage:is(.air-drawing, .glow-strings) :is(.air-board, .glow-field) {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+.hand-stage :is(.glow-field, .air-board) video {
+  object-fit: cover;
+  mask-image: none;
+}
+.hand-stage > :is(.hand-bar, header, footer, .air-message) {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.hand-stage > :is(.hand-bar, header, footer, .air-message) button { pointer-events: auto; }
+.hand-stage .hand-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hand-stage .hand-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 7px;
+  padding: 8px;
+  font-size: .94rem;
+  font-weight: 800;
+  color: #fff;
+  background: #111634df;
+  border: 1px solid #d2dbff52;
+  border-radius: 15px;
+}
+.hand-stage .hand-bar button svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2;
+  fill: none;
+}
+.hand-stage .hand-bar button:hover { background: #3c4078; }
+.hand-stage .hand-bar button:last-child { margin-left: auto; padding-inline: 12px; }
+.hand-stage .hand-bar button[aria-expanded=true] { background: #50469d; }
+.hand-stage .hand-bar .hand-zoom {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-inline: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #92ffdc;
+}
+.hand-stage:is(.air-drawing, .glow-strings) > header {
+  padding: 0;
+  margin: 6px 0;
+  justify-content: center;
+  gap: 10px;
+}
+.hand-stage.air-drawing[data-tools=true] .air-start { display: none; }
+.hand-stage:is(.air-drawing, .glow-strings) > :is(.air-message, footer) { padding: 0; }
+.hand-stage .air-message, .hand-stage.glow-strings footer { margin-top: auto; }
+.hand-stage .air-message { margin-bottom: 5px; }
+.hand-stage :is(.air-message, footer) { text-shadow: 0 1px 4px #070925; }
+.hand-stage[data-tools=false] > header,
+.hand-stage.air-drawing[data-tools=false] footer,
+.hand-stage.glow-strings[data-tools=false] footer button:not([aria-label="Turn sound on"]) {
+  display: none;
+}
+.hand-stage.glow-strings[data-tools=false] footer {
+  justify-content: center;
+  flex-wrap: nowrap;
+  background: none;
+}
+.hand-stage.glow-strings[data-tools=false] footer p {
+  flex: initial;
+  min-height: 0;
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: #0b0f2ab0;
+}
+.hand-stage.air-drawing .air-message {
+  width: fit-content;
+  max-width: 100%;
+  align-self: center;
+  padding: 4px 9px;
+  border-radius: 17px;
+  background: #0b0f2abd;
+}
+.hand-stage.air-drawing .air-message:has(button) { padding-right: 4px; }
+@media (max-width: 430px) {
+  .hand-stage .hand-bar button:last-child { padding-inline: 8px; }
+  .hand-stage .hand-bar .hand-zoom { padding-inline: 6px; gap: 4px; }
+}
+@media (max-height: 440px) {
+  .hand-stage:is(.air-drawing, .glow-strings) > header { margin: 2px 0; }
+  .hand-stage.air-drawing .air-message { margin-bottom: 2px; }
+}

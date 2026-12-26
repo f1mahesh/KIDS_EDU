@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useHandView } from '../useHandView';
 import { controlsFor, mountCanvas } from './canvas';
 import { colors, Drawing, widths, type Limit } from './drawing';
 import './airDrawing.css';
@@ -6,13 +7,13 @@ import './airDrawing.css';
 type Props = {
   camera: boolean;
   onHome: () => void;
+  onFullscreen: () => void;
   onHelp: () => void;
   onTouch: () => void;
   onCamera: () => void;
 };
 
 const paths = {
-  home: 'M3 10 12 3l9 7v10H15v-7H9v7H3Z',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   point: 'M9 14V4a1.7 1.7 0 0 1 3.4 0v7c0-2 3-2 3 0v1c0-2 3-2 3 0v1c0-2 3-1.5 3 .5V16q0 6-6 6h-3q-2 0-4-2L3 13a2 2 0 0 1 3-2l3 3Z',
   palm: 'M7 13V5a1.7 1.7 0 0 1 3.4 0v6-8a1.7 1.7 0 0 1 3.4 0v8-6a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v7q0 7-7 7h-2q-3 0-5-3l-5-7a2 2 0 0 1 3-2Z',
@@ -71,7 +72,8 @@ function downloadPicture(canvas: HTMLCanvasElement) {
 const limits: Limit[] = [1, 5, 10];
 const swatches = ['Rainbow', 'Pink', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet'];
 
-export default function AirDrawing({ camera, onHome, onHelp, onTouch, onCamera }: Props) {
+export default function AirDrawing({ camera, onHome, onHelp, onTouch, onCamera, onFullscreen }: Props) {
+  const view = useHandView(camera, onHome, onFullscreen);
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const cursors = useRef<HTMLDivElement>(null);
@@ -94,17 +96,16 @@ export default function AirDrawing({ camera, onHome, onHelp, onTouch, onCamera }
   const hint = unavailable ? 'Camera unavailable. Draw with touch.'
     : keyboard ? 'Arrows move. Space lifts or lowers the brush.'
     : paused ? 'Paused. Tap Draw to continue.'
-    : camera ? (!ready ? 'Starting camera…' : 'Stretch fingers to draw. Curl them to stop.')
+    : camera && !ready ? 'Starting camera…'
+    : view.rear && !count ? 'Center your hand. Tap zoom if it looks small.'
+    : camera ? 'Stretch fingers to draw. Curl them to stop.'
     : 'Lift your fingers to stop.';
   const brush = ['Thin', 'Medium', 'Thick'][size];
   const input = camera ? 'Use touch' : 'Use camera';
 
-  return <section className="air-drawing" aria-label="Air Drawing" onPointerDown={() => setUnavailable(false)}>
+  return <section className="air-drawing hand-stage" data-tools={view.tools} aria-label="Air Drawing" onPointerDown={() => setUnavailable(false)}>
+    {view.bar}
     <header>
-      <div className="air-brand">
-        <button type="button" aria-label="Back to Playroom" onClick={onHome}><Icon name="home" /></button>
-        <h1>Air Drawing</h1>
-      </div>
       <div className="air-limits" role="group" aria-label="Maximum drawing fingers">
         {limits.map(n => <button type="button" key={n} aria-pressed={limit === n}
           onClick={() => controls.current?.change({ limit: n })}>
@@ -120,7 +121,7 @@ export default function AirDrawing({ camera, onHome, onHelp, onTouch, onCamera }
       </div>
     </header>
     <div className="air-board">
-      <video ref={video} muted playsInline hidden={!camera} aria-hidden="true" />
+      <video ref={video} {...view.videoProps} muted playsInline hidden={!camera} aria-hidden="true" />
       <canvas ref={canvas} role={camera ? 'img' : 'application'} tabIndex={camera ? -1 : 0}
         aria-label="Drawing canvas" aria-describedby="air-hint" />
       {empty && !keyboard && !camera && <div className="air-start">

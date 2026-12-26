@@ -46,7 +46,8 @@ export class GlowString {
   reset(finger: number, width: number, height: number) {
     this.waves.length = 0;
     const inset = width * [.215, .16, .125, .15, .20][finger];
-    const y = height * (.105 + finger * .18);
+    const y = !finger && width < 490 ? Math.min(height * .16, Math.max(78, height * .105))
+      : height * (.105 + finger * .18);
     this.ends[0].x = inset;
     this.ends[1].x = width - inset;
     this.ends[0].y = this.ends[1].y = y;

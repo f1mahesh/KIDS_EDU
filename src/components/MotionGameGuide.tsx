@@ -70,7 +70,9 @@ export function MotionGameGuide({
                 </label>
               </fieldset>
               <p className="ps-camera-tip" aria-live="polite">
-                {facing === 'environment'
+                {facing === 'environment' && ['fun-air-drawing', 'fun-glow-strings'].includes(activity.id)
+                  ? 'Place the phone sideways. Center one player and tap zoom to keep other people out of view.'
+                  : facing === 'environment'
                   ? 'Mirror your screen. Place your device below the TV with the back camera facing the players.'
                   : 'Playing on a TV? Choose the back camera when mirroring your screen.'}
               </p>

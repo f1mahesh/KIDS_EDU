@@ -1,5 +1,5 @@
 import { getKidApp } from '../../types/kidapp';
-import { cameraFrame, SceneGesture, trackHands } from '../handTracking';
+import { SceneGesture, trackHands } from '../handTracking';
 import { drawBurst, drawChallenge, drawString, jewel, type Burst } from './draw';
 import { GlowString, colors, fingers, grab, type Grab, type Point } from './strings';
 import { along, Round, type Mode } from './challenges';
@@ -50,6 +50,7 @@ export function play(
     let tip = round.hint(camera);
     if (camera && handCount !== 2) {
       tip = ['Show both palms and spread your fingers.', 'Bring your other hand into view.'][handCount] ?? 'Starting hand tracking…';
+      if (!handCount && app.motionCameraFacing === 'environment') tip = 'Center both palms. Tap zoom if they look small.';
     } else if (changingScene) tip = 'Open both hands to keep playing.';
     else if (keyboard && !round.complete) {
       tip = round.mode === 'Gravity Ball' ? 'Tilt with ← and →. Press Space to level the string.'
@@ -242,13 +243,12 @@ export function play(
     const dt = Math.min(.06, (now - lastTime) / 1000);
     lastTime = now;
     ctx.clearRect(0, 0, width, height);
-    let bounds = { x: 0, y: 0, width, height };
+    const bounds = { x: 0, y: 0, width, height };
     let radius = Math.min(19, Math.max(12, height * .033));
     let settle = tuning;
     if (detect) {
-      const hands = detect(now);
+      const hands = detect(now, width, height);
       if (!hands) return;
-      bounds = cameraFrame(width, height, video);
       radius = Math.min(10, bounds.width * .017);
       const count = hands.filter(Boolean).length;
       const closed = count === 2 && hands.every(hand => hand?.fist);

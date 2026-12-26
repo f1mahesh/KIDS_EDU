@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useHandView } from '../useHandView';
 import { play, Playground } from './play';
 import { modes, type Mode } from './challenges';
 import { WorldArt } from './World';
@@ -10,6 +11,7 @@ type Props = {
   muted: boolean;
   onSound: () => void;
   onHome: () => void;
+  onFullscreen: () => void;
   onHelp: () => void;
   onTouch: () => void;
   onCamera: () => void;
@@ -25,7 +27,8 @@ function ModeIcon({ mode }: { mode: Mode }) {
   </svg>;
 }
 
-export default function GlowStrings({ camera, muted, onSound, onHome, onHelp, onTouch, onCamera }: Props) {
+export default function GlowStrings({ camera, muted, onSound, onHome, onHelp, onTouch, onCamera, onFullscreen }: Props) {
+  const view = useHandView(camera, onHome, onFullscreen);
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const game = useRef(new Playground());
@@ -47,17 +50,11 @@ export default function GlowStrings({ camera, muted, onSound, onHome, onHelp, on
   }, [camera]);
 
   const restart = () => controls.current?.start(mode);
-  return <section className="glow-strings" data-world={world} aria-label="Glow Strings"
+  return <section className="glow-strings hand-stage" data-tools={view.tools} data-world={world} aria-label="Glow Strings"
     onPointerDown={() => setUnavailable(false)} onKeyDown={() => setUnavailable(false)}>
     <WorldArt world={world} />
+    {view.bar}
     <header>
-      <button type="button" aria-label="Back to Playroom" onClick={onHome}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z" />
-        </svg>
-        <span>Home</span>
-      </button>
-      <h1>Glow Strings</h1>
       <nav aria-label="Glow Strings games">
         {modes.map(name => <button key={name} type="button" aria-label={name} aria-pressed={mode === name}
           onClick={() => { if (name !== mode) controls.current?.start(name); }}>
@@ -76,7 +73,7 @@ export default function GlowStrings({ camera, muted, onSound, onHome, onHelp, on
       </div>
     </header>
     <div className="glow-field">
-      <video ref={video} playsInline muted hidden={!camera} aria-hidden="true" />
+      <video ref={video} {...view.videoProps} playsInline muted hidden={!camera} aria-hidden="true" />
       <canvas ref={canvas} tabIndex={camera ? -1 : 0} role={camera ? 'img' : 'application'}
         aria-label={mode === 'Gravity Ball' ? 'Balance the ball on the green string' : 'Five strings, one for each pair of fingertips'} aria-describedby="glow-tip" />
       {complete && <div className="glow-finish">
