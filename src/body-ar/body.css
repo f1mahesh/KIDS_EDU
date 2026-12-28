@@ -24,7 +24,7 @@ button[aria-pressed=true]:hover,.ba-primary:hover{background:#4f31a7;border-colo
   min-height:100vh;
   background:radial-gradient(ellipse at 49% -100px,#fffef8 5%,transparent 54%),
     linear-gradient(165deg,#def6f4,#f6fbf9 55%,#f4eefe);
-  padding:clamp(12px,2vw,26px) clamp(16px,4vw,64px) 48px
+  padding:calc(clamp(12px,2vw,26px) + env(safe-area-inset-top)) max(clamp(16px,4vw,64px),env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(clamp(16px,4vw,64px),env(safe-area-inset-left))
 }
 header{display:flex;align-items:center;gap:10px}
 .ba-hub header,.ba-grid{max-width:1280px;margin:auto}
@@ -121,7 +121,7 @@ footer>span{color:var(--muted);text-align:center}
 }
 @media(max-width:720px){
   .ba-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}
-  .ba-hub{padding:14px 12px 34px}
+  .ba-hub{padding:calc(14px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(34px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
   .ba-brand{font-size:21px;gap:4px}
   a.ba-home{font-size:14px;padding:6px 10px;gap:4px}
   .ba-intro{margin:23px 0 16px}
@@ -133,7 +133,7 @@ footer>span{color:var(--muted);text-align:center}
   .ba-copy span{font-size:14px}
   .ba-card{border-width:3px;border-radius:20px}
   .ba-card .ba-picture{border-radius:17px 17px 10px 10px}
-  .ba-session{padding: max(9px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom));gap:7px}
+  .ba-session{padding:calc(9px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:7px}
   .ba-session header{gap:5px}
   .ba-session h1{font-size:clamp(18px,5vw,24px)}
   .ba-icon{min-height:44px;width:44px}
@@ -159,7 +159,7 @@ footer>span{color:var(--muted);text-align:center}
   .ba-modes button{font-size:17px}
 }
 @media(max-height:540px) and (orientation:landscape){
-  .ba-session{display:grid;grid-template-columns:1fr 190px;grid-template-rows:auto 1fr auto;gap:5px 10px;padding:5px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+  .ba-session{display:grid;grid-template-columns:1fr 190px;grid-template-rows:auto 1fr auto;gap:5px 10px;padding:max(5px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
   .ba-session header{grid-column:1/-1}
   .ba-scene{grid-row:2/4;grid-column:1}
   .ba-instruction{grid-row:2;grid-column:2;font-size:18px;align-self:center;flex-wrap:wrap;gap:5px;min-height:46px}
@@ -177,7 +177,7 @@ footer>span{color:var(--muted);text-align:center}
 }
 /* Live camera, pose canvas and touch layer share the full viewport. */
 .ba-session.ba-live{
-  --bar-top:max(10px,env(safe-area-inset-top));
+  --bar-top:calc(10px + env(safe-area-inset-top));
   --bar-bottom:max(10px,env(safe-area-inset-bottom));
   --bar-left:max(10px,env(safe-area-inset-left));
   --bar-right:max(10px,env(safe-area-inset-right));
