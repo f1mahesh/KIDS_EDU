@@ -55,6 +55,26 @@ export class GlowString {
     this.advance(0, width, height, true);
   }
 
+  // Straight segments between the fingertips and any held points. Keep the
+  // hit targets on the line even after a large drag, without spring motion.
+  stretch() {
+    this.waves.length = 0;
+    this.remainder = 0;
+    let start = 0;
+    for (let end = 1; end <= segments; end++) {
+      if (end !== segments && !this.nodes[end].held) continue;
+      const a = this.nodes[start], b = this.nodes[end];
+      for (let i = start + 1; i < end; i++) {
+        const p = this.nodes[i];
+        const t = (i - start) / (end - start);
+        p.x = a.x + t * (b.x - a.x);
+        p.y = a.y + t * (b.y - a.y);
+        p.vx = p.vy = 0;
+      }
+      start = end;
+    }
+  }
+
   // Solve the damped wave equation between pinned points. A longer string
   // carries waves faster and sags less under the same gravity.
   advance(seconds: number, width: number, height: number, settle: boolean) {

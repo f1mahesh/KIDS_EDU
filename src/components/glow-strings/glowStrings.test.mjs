@@ -8,6 +8,49 @@ import { instruments, pitch, sampleFor } from './music.ts';
 
 const hand = x => Array.from({ length: 21 }, (_, i) => ({ x, y: i / 25 }));
 
+test('Simple Stretch has no challenge, pluck, wave or rebound after release', () => {
+  const round = new Round();
+  round.start('Simple Stretch');
+  assert.ok(round.simple);
+  assert.equal(round.total, 0);
+  assert.doesNotMatch(round.hint(false), /pluck/);
+  const string = new GlowString();
+  string.reset(2, 800, 440);
+  string.excite(.5, 1, 440);
+  string.stretch();
+  assert.equal(string.waves.length, 0);
+  const middle = string.nodes[12];
+  const rest = middle.y;
+  const held = grab([string], middle);
+  assert.equal(held.node, middle);
+  held.node.y += 100;
+  string.stretch();
+  for (const i of [6, 18]) assert.ok(Math.abs(string.nodes[i].y - (rest + 50)) < 1e-8);
+  held.node.held = false;
+  string.stretch();
+  assert.ok(string.nodes.every(p => p.y === rest && p.vx === 0 && p.vy === 0));
+  round.start('Free Play');
+  assert.equal(round.simple, false);
+});
+
+test('Simple Stretch keeps both rear-camera hands through a brief loss and a change of scale', () => {
+  const tracker = new HandTracker();
+  const left = hand(.75), right = hand(.25);
+  tracker.sample([left, right], 0, 1, true, true);
+  tracker.sample([right], 325, 1, true, true);
+  assert.ok(tracker.hands[0]);
+  const smaller = left.map(p => ({ x: p.x, y: left[9].y + (p.y - left[9].y) * .25 }));
+  smaller[8].x = .63;
+  tracker.sample([right, smaller], 410, 1, true, true);
+  assert.equal(tracker.hands[0].seen, 410);
+  assert.equal(tracker.hands[0].tips[1].x, .37);
+  tracker.sample([right], 950, 1, true, true);
+  assert.equal(tracker.hands[0], undefined);
+  assert.equal(tracker.hands[1].tips.length, 5);
+  tracker.sample([], 1500, 1, true, true);
+  assert.deepEqual(tracker.hands, [undefined, undefined]);
+});
+
 test('all five mirrored fingertip pairs stay attached when detector order changes', () => {
   const tracker = new HandTracker();
   const left = hand(.75), right = hand(.25);

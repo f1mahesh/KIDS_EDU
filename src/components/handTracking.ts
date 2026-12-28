@@ -3,7 +3,8 @@ import type { KidAppBridge } from '../types/kidapp';
 
 type Point = { x: number; y: number };
 const tips = [4, 8, 12, 16, 20];
-export type Hand = { palm: Point; tips: Point[]; raised: boolean[]; seen: number; fist: boolean };
+const holdTime = (sticky: boolean) => sticky ? 500 : 220;
+export type Hand = { palm: Point; tips: Point[]; raised: boolean[]; seen: number; fist: boolean; span?: number };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Measure extension along each finger instead of relying on "up" in the
@@ -87,7 +88,7 @@ export class HandSearch {
 
 // On the rear camera, look beyond the first two detections. Favor nearby,
 // centered hands and keep following a player as they stretch to the sides.
-export function playerHands(landmarks: Point[][], previous: (Hand | undefined)[], aspect: number) {
+export function playerHands(landmarks: Point[][], previous: (Hand | undefined)[], aspect: number, sticky = false) {
   const span = (a: Point, b: Point) =>
     Math.hypot((a.x - b.x) * aspect, a.y - b.y) / Math.min(1, aspect);
   const candidates = landmarks.filter(points => points.length >= 21).map(points => {
@@ -95,27 +96,29 @@ export function playerHands(landmarks: Point[][], previous: (Hand | undefined)[]
     const size = (span(points[0], points[9]) + span(points[5], points[17])) / 2;
     const center = Math.hypot(palm.x - .5, palm.y - .5);
     const tracked = previous.some(hand => hand && distance(hand.palm, palm) < .13);
-    const score = size * (1 - .65 * center) * (tracked ? 1.5 : 1);
-    return { points, size, score };
+    const score = size * (1 - .65 * center) * (tracked ? (sticky ? 3 : 1.5) : 1);
+    return { points, size, score, tracked };
   });
   const largest = Math.max(0, ...candidates.map(candidate => candidate.size));
-  return candidates.filter(candidate => candidate.size >= Math.max(.04, largest * .48))
+  // Don't drop a tracked hand just because its partner moved closer to the lens.
+  return candidates.filter(candidate => candidate.size >= (sticky && candidate.tracked ? .025 : Math.max(.04, largest * .48)))
     .sort((a, b) => b.score - a.score).slice(0, 2).map(candidate => candidate.points);
 }
 
 export class HandTracker {
   hands: (Hand | undefined)[] = [undefined, undefined];
 
-  sample(landmarks: Point[][], now: number, aspect = 1, rear = false) {
+  sample(landmarks: Point[][], now: number, aspect = 1, rear = false, sticky = false) {
     // Ignore a few dropped frames, then let go of missing hands.
-    this.hands = this.hands.map(hand => hand && now - hand.seen < 220 ? hand : undefined);
-    const selected = rear ? playerHands(landmarks, this.hands, aspect) : landmarks.slice(0, 2);
+    this.hands = this.hands.map(hand => hand && now - hand.seen < holdTime(sticky) ? hand : undefined);
+    const selected = rear ? playerHands(landmarks, this.hands, aspect, sticky) : landmarks.slice(0, 2);
     const incoming = selected.filter(hand => hand.length >= 21).map(hand => {
       const mirror = (index: number) => ({ x: 1 - hand[index].x, y: hand[index].y });
       // Landmark x and y are relative to different dimensions. Measure
       // gestures in square units, especially on a wide mirrored TV.
       const shape = hand.map(p => ({ x: p.x * aspect, y: p.y }));
-      return { palm: mirror(9), tips: tips.map(mirror), raised: raisedFingers(shape), seen: now, fist: isFist(shape) };
+      const span = (distance(shape[0], shape[9]) + distance(shape[5], shape[17])) / 2;
+      return { palm: mirror(9), tips: tips.map(mirror), raised: raisedFingers(shape), seen: now, fist: isFist(shape), span };
     });
     if (!incoming.length) return;
 
@@ -206,7 +209,7 @@ export function trackHands(
   signal.addEventListener('abort', stop, { once: true });
   // Strict Mode can tear down the first effect immediately on mount.
   queueMicrotask(start);
-  return (now: number, width: number, height: number) => {
+  return (now: number, width: number, height: number, sticky = false) => {
     if (!detector || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
     const zoom = Number(video.dataset.zoom) || 1;
     const view = [width, height, video.videoWidth, video.videoHeight, zoom].join('/');
@@ -219,7 +222,7 @@ export function trackHands(
       // Lift every pen between two different coordinate systems.
       if (changed) return tracker.hands;
     }
-    if (lastFrame === video.currentTime && now - lastResult > 220) return;
+    if (lastFrame === video.currentTime && now - lastResult > holdTime(sticky)) return;
     if (lastFrame !== video.currentTime && now - lastTime >= 32) {
       lastTime = now;
       lastFrame = video.currentTime;
@@ -245,12 +248,18 @@ export function trackHands(
           crop.drawImage(video, rect.x, rect.y, rect.width, rect.height, 0, 0, w, h);
         }
         const result = detector.detectForVideo(input, now);
-        const points = area.width === 1 && area.height === 1 ? result.landmarks :
-          result.landmarks.map(hand => hand.map(p => ({
+        // Stretch only needs positions. A hand turning sideways may have
+        // clear fingertips even when its left/right label is uncertain.
+        const confident = sticky ? result.landmarks : result.landmarks.filter((_, idx) => {
+          const score = result.handedness?.[idx]?.[0]?.score;
+          return score === undefined || score >= 0.65;
+        });
+        const points = area.width === 1 && area.height === 1 ? confident :
+          confident.map(hand => hand.map(p => ({
             x: area.x + p.x * area.width, y: area.y + p.y * area.height
           })));
         lastResult = performance.now();
-        tracker.sample(points, lastResult, aspect, rear);
+        tracker.sample(points, lastResult, aspect, rear, sticky);
         if (rear) search.update(tracker.hands, lastResult, aspect);
       } catch {
         fallback();

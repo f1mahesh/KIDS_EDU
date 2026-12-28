@@ -236,6 +236,8 @@
         case 'open-token-train':
         case 'open-glow-strings':
         case 'open-air-drawing':
+        case 'open-boxing':
+        case 'open-brick-breaker':
           mathQuest.stopTimer();
           showView(act.id);
           break;

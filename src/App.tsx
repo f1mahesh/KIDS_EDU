@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { House, Maximize, Minimize, Settings, Volume2, VolumeX } from 'lucide-react';
+import { Spark } from './components/SketchbookArt';
 import { AiStudio } from './ai/AiStudio';
 import { AdaptiveOverlay } from './components/AdaptiveOverlay';
 import { ChartsInsightsView } from './components/ChartsInsightsView';
@@ -9,16 +11,20 @@ import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
 import { PwaSettingsView } from './components/PwaSettingsView';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
-import { enterFullscreen, exitFullscreen, fullscreenElement } from './components/playFullscreen';
+import { canFullscreen, enterFullscreen, exitFullscreen, fullscreenElement } from './components/playFullscreen';
 import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, MotionCameraFacing, getKidApp } from './types/kidapp';
-import { clearActivityMakerLink, FirstGame, firstGames, gameName, gamePrompt, Playroom, StarterGame } from './components/Playroom';
+import { clearPlayroomLink, gameName, gamePrompt, Playroom } from './components/Playroom';
+import { firstGames, type FirstGame } from './components/starterRounds';
+import { StarterGame } from './components/StarterGame';
 import './playroom.css';
 
 const TokenTrain = lazy(() => import('./components/token-train/TokenTrain'));
 const WritingNotebook = lazy(() => import('./components/drawing/WritingNotebook'));
 const GlowStrings = lazy(() => import('./components/glow-strings/GlowStrings'));
 const AirDrawing = lazy(() => import('./components/air-drawing/AirDrawing'));
+const BoxingBag = lazy(() => import('./components/boxing/BoxingBag'));
+const BrickBreaker = lazy(() => import('./components/brick-breaker/BrickBreaker'));
 
 type NavTab = 'home' | 'charts' | 'settings' | 'ai';
 
@@ -49,6 +55,7 @@ export default function App() {
   const [legacyGame, setLegacyGame] = useState<ActivityItem | null>(null);
   const [cameraChoice, setCameraChoice] = useState<ActivityItem | null>(null);
   const [motionInput, setMotionInput] = useState<'touch' | 'camera'>('touch');
+  const [simpleStretch, setSimpleStretch] = useState(false);
   const [checkingMotion, setCheckingMotion] = useState(false);
   const [grownupAnswer, setGrownupAnswer] = useState('');
   const [grownupError, setGrownupError] = useState(false);
@@ -57,6 +64,7 @@ export default function App() {
   const currentView = useRef('home');
   const ownedFullscreenView = useRef<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [muted, setMuted] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
 
@@ -241,7 +249,9 @@ export default function App() {
   const isNotebook = legacyView === 'en-writing-notebook';
   const isCrayonClub = legacyView === 'fun-crayon-club';
   const MotionCanvas = legacyView === 'fun-glow-strings' ? GlowStrings
-    : legacyView === 'fun-air-drawing' ? AirDrawing : null;
+    : legacyView === 'fun-air-drawing' ? AirDrawing
+    : legacyView === 'fun-boxing' ? BoxingBag
+    : legacyView === 'fun-brick-breaker' ? BrickBreaker : null;
   const DrawingGame = legacyView === 'en-precision-trace' ? LetterTracingGame
     : legacyView === 'fun-color-by-number' ? ColorByNumberGame : null;
   const showLegacyHost = isLegacyActive && !DrawingGame && !isTokenTrain && !isNotebook && !MotionCanvas && !isCrayonClub;
@@ -302,7 +312,7 @@ export default function App() {
     if (!bridge) return;
     setLegacyGame(activity);
     // Unlock live notes during the play gesture, before the camera starts.
-    if (activity.id === 'fun-glow-strings') app?.AudioEngine.getContext();
+    if (activity.id === 'fun-glow-strings' && !simpleStretch) app?.AudioEngine.getContext();
     setMotionInput(input ?? 'touch');
     const quick = activity.style === 'touch' && (activity.action === 'start-setup' || profile.ageBand === '4-6');
     window.scrollTo(0, 0);
@@ -344,8 +354,46 @@ export default function App() {
 
   useEffect(() => {
     // Returning from a game should show the top of Home, even if the maker was open.
-    if (!showPlayroom && !isNotebook) clearActivityMakerLink();
+    if (!showPlayroom && !isNotebook) clearPlayroomLink();
   }, [showPlayroom, isNotebook]);
+
+  // Notebook and motion games own their full-screen surfaces and controls.
+  const showExpand = !fullscreen && !isNotebook && (isLegacyActive || Boolean(starter));
+  const toggleExpand = () => {
+    const root = appShell.current;
+    if (!root) return;
+    setExpanded(!expanded);
+    if (expanded) {
+      if (fullscreenElement() === root) exitFullscreen();
+    } else if (canFullscreen() && !fullscreenElement()) {
+      // The in-window layout also works when the browser declines native full screen.
+      void enterFullscreen(root).catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    if (!showExpand) {
+      setExpanded(false);
+      return;
+    }
+    const root = appShell.current;
+    const sync = () => {
+      if (!fullscreenElement()) setExpanded(false);
+      else if (fullscreenElement() === root && !root?.classList.contains('ps-expanded')) exitFullscreen();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !fullscreenElement()) setExpanded(false);
+    };
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      document.removeEventListener('webkitfullscreenchange', sync);
+      document.removeEventListener('keydown', escape);
+      if (fullscreenElement() === root && !getMotionGuideByView(currentView.current)) exitFullscreen();
+    };
+  }, [showExpand]);
 
   useEffect(() => {
     document.body.classList.toggle('motion-rules-open', Boolean(inGameRules || (cameraChoice && activeGuide)));
@@ -378,23 +426,28 @@ export default function App() {
   };
 
   return (
-    <div ref={appShell} className={`ps-app ${isDark ? 'ps-night' : ''} ${fullscreen ? 'ps-fullscreen' : ''} ${isCrayonClub ? 'ps-club' : ''}`}>
+    <div ref={appShell} className={`ps-app ${showPlayroom ? 'ps-home' : ''} ${showExpand && expanded ? 'ps-expanded' : ''} ${isDark ? 'ps-night' : ''} ${fullscreen ? 'ps-fullscreen' : ''} ${isCrayonClub ? 'ps-club' : ''}`}>
       <div id="confetti-layer" aria-hidden="true" />
       {!fullscreen && <header className="ps-top">
         <div className="ps-top-inner">
           <button ref={homeFocus} type="button" className={showBack ? 'ps-control ps-home-button' : 'ps-brand'} onClick={() => switchToTab('home')} aria-label={showBack ? 'Back to Playroom' : 'PlaySpark Home'}>
-            <span aria-hidden="true">{showBack ? '🏠' : '✦'}</span>
-            <span>{isCrayonClub ? 'Playroom' : showBack ? 'Home' : 'PlaySpark'}</span>
+            {showBack ? <><House aria-hidden="true"/>Home</> : <><Spark/><span>Play<b>Spark</b></span></>}
           </button>
-          {!isCrayonClub && <div className="ps-top-actions">
+          <div className="ps-top-actions">
             {showPlayroom && profile.stars > 0 && <span className="ps-stars" aria-label={`${profile.stars} stars`}>⭐ {profile.stars}</span>}
-            <button type="button" className="ps-control ps-sound" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
-              <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span><span className="ps-sound-label" aria-hidden="true">{muted ? 'Sound off' : 'Sound on'}</span>
-            </button>
-            {showPlayroom && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
-              <span aria-hidden="true">⚙</span><span className="ps-grown-label">Grown-ups</span>
+            {showExpand && <button type="button" className="ps-control ps-expand"
+              aria-label={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={toggleExpand}>
+              {expanded ? <Minimize aria-hidden="true"/> : <Maximize aria-hidden="true"/>}
+              <span>{expanded ? 'Exit full screen' : 'Full screen'}</span>
             </button>}
-          </div>}
+            {!isCrayonClub && <button type="button" className="ps-control ps-sound" onClick={toggleSound} aria-label="Mute sound" aria-pressed={muted}>
+              {muted ? <VolumeX aria-hidden="true"/> : <Volume2 aria-hidden="true"/>}
+              <span className="ps-sound-label" aria-hidden="true">{muted ? 'Sound off' : 'Sound on'}</span>
+            </button>}
+            {showPlayroom && <button type="button" className="ps-control ps-grown" onClick={() => switchToTab('settings')} aria-label="Grown-up settings">
+              <Settings aria-hidden="true"/><span className="ps-grown-label">Grown-ups</span>
+            </button>}
+          </div>
         </div>
       </header>}
 
@@ -403,8 +456,8 @@ export default function App() {
           bridge?.profileStore.toggleFavorite(id);
           syncFromBridge();
         }}
-          onStart={startStarter} onActivity={pickActivity} speak={speak} />}
-        {starter && <StarterGame key={starter} game={starter} speak={speak}
+          onStart={startStarter} onActivity={pickActivity} speak={speak} canListen={!muted && voiceOn} />}
+        {starter && <StarterGame key={starter} game={starter} speak={speak} canListen={!muted && voiceOn}
           sound={(correct) => correct ? app?.AudioEngine.correct() : app?.AudioEngine.pop()}
           onWin={awardStar} />}
         {DrawingGame && <DrawingGame speak={speak} onWin={awardStar} onCorrect={() => app?.AudioEngine.correct()} />}
@@ -418,6 +471,7 @@ export default function App() {
         </Suspense>}
         {MotionCanvas && app && <Suspense fallback={<p role="status">Opening {legacyGame?.title}…</p>}>
           <MotionCanvas camera={motionInput === 'camera'} muted={muted} onSound={toggleSound} onHome={() => switchToTab('home')}
+            simpleStretch={simpleStretch} onSimpleStretch={setSimpleStretch}
             onFullscreen={() => fullscreenElement() ? exitFullscreen() : fillScreen(legacyView)}
             onHelp={() => setHelpOverlay({ topic: legacyView })}
             onTouch={() => setMotionInput('touch')}
@@ -429,8 +483,8 @@ export default function App() {
         {showLegacyHost && !fullscreen && legacyGame && <div className="ps-coach">
           <span className="ps-coach-icon" aria-hidden="true">{legacyGame.emoji}</span>
           <div><p>{gameName(legacyGame)}</p><small>{gamePrompt(legacyGame)}</small></div>
-          <button type="button" className="ps-control" aria-label="Hear how to play"
-            onClick={() => speak(gamePrompt(legacyGame))}><span aria-hidden="true">🔊</span></button>
+          {!muted && voiceOn && <button type="button" className="ps-read" aria-label="Hear how to play"
+            onClick={() => speak(gamePrompt(legacyGame))}><Volume2 aria-hidden="true"/></button>}
         </div>}
         {legacyGame?.action === 'start-setup' && legacyView === 'play' && <button type="button"
           className="ps-listen ps-game-options" onClick={() => bridge?.launchActivity(legacyGame.id)}>
@@ -467,6 +521,7 @@ export default function App() {
 
       <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>
         {cameraChoice && selectedGuide && <MotionGameGuide activity={cameraChoice} guide={selectedGuide}
+          simpleStretch={simpleStretch} onSimpleStretch={setSimpleStretch}
           checking={checkingMotion} answer={grownupAnswer} error={grownupError}
           onCheck={() => setCheckingMotion(true)}
           onAnswer={(answer) => { setGrownupAnswer(answer); setGrownupError(false); }}

@@ -1,0 +1,33 @@
+{
+  "runId": "play-2",
+  "rounds": [
+    "dino",
+    "wings",
+    "robot",
+    "skeleton",
+    "puppet",
+    "planets",
+    "letters",
+    "copy",
+    "ballet",
+    "football",
+    "family"
+  ],
+  "captures": [
+    "hub",
+    "dino",
+    "robot",
+    "retry",
+    "finish",
+    "copy",
+    "wings",
+    "family"
+  ],
+  "errors": [],
+  "balletCamera": true,
+  "denied": true,
+  "skeletonCamera": true,
+  "wings": 1,
+  "family": 4,
+  "offline": true
+}

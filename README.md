@@ -2,6 +2,14 @@
 
 An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for kids featuring **Math** (3D blocks & Times Tables), **English** (K–5 Phonics & Air-Trace writing), **Learning Guides**, and **AR Camera Motion Games**.
 
+## PlaySpark Body AR
+
+Choose **Move & Play → Body AR** or open [body-ar.html](./body-ar.html). Ten activities support a camera or touch and keyboard controls. The [Body AR guide](./src/body-ar/README.md) covers body tracking, custom routines, local robot avatars and browser checks.
+
+## PlaySpark AR Lab · Living Room Solar System
+
+Open **Move & Play → Living Room Solar System** or visit [ar-lab.html](./ar-lab.html) directly. Meet the Sun, Earth and Mars for free. The [AR Lab guide](./src/ar-lab/README.md) covers setup, camera access, demo mode, checkout, custom models and the printable certificate.
+
 ## Playroom (ages 4 and up)
 
 - The home screen groups game tiles under Games, Letters, Numbers, and Move & Play. Select a tile to play directly, with no profile form required.
@@ -31,6 +39,7 @@ Open **Move & Play → Glow Strings**. Choose **Use camera**, complete the grown
 
 Choose **Play with touch** to move up to ten glowing ends at once on a supported screen. Pull and release the middle of a string to pluck it. A mouse works too. With the strings focused, press Enter to select the next end, use the arrows to move it, and press Space to pluck.
 
+- **Simple Stretch** draws five steady colored strings with no sound, waves or sparkles. Check it before choosing **Use camera → Back camera** or pick it in **Tools** during play. With one hand in view, the other ends stay pinned. Bring the second hand back to move both ends again.
 - **Free Play** lets you make music with all five strings. Faster movements send light waves along a string. Stretching it raises its pitch. Tap the music note to hear the next instrument (Harp, Bells, Guitar, or Piano). Tap the speaker for quiet play or to resume sound. The [instrument recordings](./public/glow-strings/credits.txt) are included in the offline download.
 - **Gravity Ball** uses the green string. Lift one end with a finger or tilt your middle fingers on camera. Roll the ball into each of three rings. The left and right arrow keys tilt the string, and Space levels it.
 - **Star Catcher** asks you to touch each of five stars with its matching string. Look for the star symbols on the ends. Play at your own pace and choose **Play again** to restart either challenge.
@@ -105,26 +114,21 @@ Choose **Full screen** beside Print to expand the paper. On phones, look for the
 
 For in-app generation, choose **BYOK → Image generation** in the AI Studio. See the [AI service setup](./ai-service/README.md) to start the backend, use your own API key, or enable Cognizant nsDeploy.
 
-### Testing on Your Phone (Same Wi-Fi)
-1. Start the local server on port `8080`:
-   ```powershell
-   npx --yes serve . -l 8080
-   ```
-2. Find your PC's IPv4 address (e.g., `ipconfig`) and open `http://<YOUR_PC_IP>:8080` in your phone's browser (allow port `8080` in Windows Firewall if prompted).
+### Testing on your phone
 
-> **Important Note for Testing Camera AR on iPhone:**  
-> iOS Safari blocks camera and microphone access (`getUserMedia`) over plain `http://` LAN IP addresses (non-camera modes like Word Builder Board, Math Quests, and Learning Guides work over HTTP). To test **Letter Blaster AR** or other camera games with the live camera on iPhone, start an **HTTPS tunnel** in a second terminal pointing to port `8080`:
+Use `https://playspark.loca.lt` for public previews, including `https://playspark.loca.lt/body-ar.html` for camera games. Reuse the existing tunnel if it serves the current build.
 
-- **Using `localtunnel` via `npx` (no extra install):**
-  ```powershell
-  npx localtunnel --port 8080 --subdomain playspark
-  ```
-  This requests `https://playspark.loca.lt` (if taken, try `playspark-kids`, `playspark-ar`, `playspark-fun`, or `playspark3d`).  
-  *(Tip: On first visit from your phone, if `loca.lt` asks for a tunnel password, enter your PC's public IP shown at `https://loca.lt/mytunnelpassword` on your PC.)*
+If the static server is stopped, build and serve the site in one terminal.
 
-- **Or using `ngrok`:**
-  ```powershell
-  winget install Ngrok.Ngrok
-  ngrok http 8080
-  ```
-  Then open the generated `https://...` URL on your iPhone.
+```powershell
+npm run build
+npx --yes serve dist -l tcp://127.0.0.1:8080
+```
+
+If the tunnel is stopped, request the project hostname in a second terminal.
+
+```powershell
+npx --yes localtunnel --port 8080 --local-host 127.0.0.1 --subdomain playspark
+```
+
+Verify that LocalTunnel assigned `https://playspark.loca.lt` and that the site loads. If it assigns another hostname, stop that tunnel and check for an existing PlaySpark tunnel. Keep both the server and the named tunnel running while testing.

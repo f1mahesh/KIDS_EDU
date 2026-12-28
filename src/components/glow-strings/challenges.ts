@@ -1,6 +1,6 @@
 import { fingers, type GlowString, type Point } from './strings.ts';
 
-export const modes = ['Free Play', 'Gravity Ball', 'Star Catcher'] as const;
+export const modes = ['Free Play', 'Simple Stretch', 'Gravity Ball', 'Star Catcher'] as const;
 export type Mode = typeof modes[number];
 export type Bounds = Point & { width: number; height: number };
 export const names = ['pink', 'gold', 'green', 'blue', 'purple'];
@@ -36,6 +36,7 @@ export class Round {
   private time = 0;
   private wait = 0;
 
+  get simple() { return this.mode === 'Simple Stretch'; }
   get total() {
     return this.mode === 'Gravity Ball' ? goals.length : this.mode === 'Star Catcher' ? starOrder.length : 0;
   }
@@ -55,6 +56,7 @@ export class Round {
   }
 
   hint(camera: boolean) {
+    if (this.simple) return camera ? 'Move your hands apart and together.' : 'Drag the ends or stretch the middle.';
     if (this.complete) return this.mode === 'Gravity Ball' ? 'All three rings balanced!' : 'You caught all five colors!';
     if (this.mode === 'Gravity Ball') return camera
       ? 'Tilt your middle fingers to roll the ball into the ring.'

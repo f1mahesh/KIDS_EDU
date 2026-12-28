@@ -1,6 +1,6 @@
 import { getKidApp } from '../../types/kidapp';
 import { SceneGesture, trackHands } from '../handTracking';
-import { drawBurst, drawChallenge, drawString, jewel, type Burst } from './draw';
+import { drawBurst, drawChallenge, drawSimpleString, drawString, jewel, type Burst } from './draw';
 import { GlowString, colors, fingers, grab, type Grab, type Point } from './strings';
 import { along, Round, type Mode } from './challenges';
 import { instruments, liveStrings } from './music';
@@ -12,6 +12,10 @@ export class Playground {
   worldIndex = 0;
   instrumentIndex = 0;
   quiet = false;
+  constructor(simple = false) {
+    if (simple) this.round.start('Simple Stretch');
+  }
+  get soundEnabled() { return !this.quiet && !this.round.simple; }
   get world() { return worlds[this.worldIndex]; }
   get instrument() { return instruments[this.instrumentIndex]; }
   hud(tip: string) {
@@ -51,10 +55,12 @@ export function play(
     if (camera && handCount !== 2) {
       tip = ['Show both palms and spread your fingers.', 'Bring your other hand into view.'][handCount] ?? 'Starting hand tracking…';
       if (!handCount && app.motionCameraFacing === 'environment') tip = 'Center both palms. Tap zoom if they look small.';
+      if (round.simple && handCount === 0) tip = 'Show one or both hands.';
+      if (round.simple && handCount === 1) tip = 'Add your other hand to move both ends.';
     } else if (changingScene) tip = 'Open both hands to keep playing.';
     else if (keyboard && !round.complete) {
       tip = round.mode === 'Gravity Ball' ? 'Tilt with ← and →. Press Space to level the string.'
-        : fingers[finger] + (side ? ' right' : ' left') + ' · Enter switches ends · Arrows move · Space plucks';
+        : fingers[finger] + (side ? ' right' : ' left') + ' · Enter switches ends · Arrows move' + (round.simple ? '' : ' · Space plucks');
     }
     update(game.hud(tip));
   }
@@ -75,15 +81,22 @@ export function play(
 
   function start(mode: Mode) {
     round.start(mode);
-    finger = mode === 'Free Play' ? 0 : round.finger;
+    finger = round.total ? round.finger : 0;
     side = 0;
-    music.silence();
+    changingScene = false;
+    gesture.update(false, 0);
+    if (round.simple) music.dispose();
+    else {
+      music.silence();
+      if (game.soundEnabled) music.prepare();
+    }
     lastNotes.fill(-Infinity);
     placeStrings();
     status();
   }
 
   function nextWorld() {
+    if (round.simple) return;
     game.worldIndex = (game.worldIndex + 1) % worlds.length;
     if (!reduced.matches) bursts.push({ at: { x: width / 2, y: height / 2 }, color: '#ecdbff', age: 0 });
     status();
@@ -93,7 +106,7 @@ export function play(
   function setQuiet(quiet: boolean) {
     game.quiet = quiet;
     music.silence();
-    if (!quiet) music.play(2, strings[2].tension, game.instrument);
+    if (game.soundEnabled) music.play(2, strings[2].tension, game.instrument);
     status();
   }
 
@@ -126,6 +139,7 @@ export function play(
   }
 
   function pluck(i: number, t: number, force = 1) {
+    if (round.simple) return;
     const now = performance.now();
     const playNote = now - lastNotes[i] >= (force === 1 ? 100 : 210);
     // A quick release still sends a wave, without doubling the note on contact.
@@ -136,7 +150,7 @@ export function play(
       string.excite(t, force, Math.min(width, height));
       if (bursts.length < 8) bursts.push({ at: along(string.nodes, t), color: colors[i], age: 0 });
     }
-    if (playNote && !game.quiet) music.play(i, string.tension, game.instrument);
+    if (playNote && game.soundEnabled) music.play(i, string.tension, game.instrument);
   }
 
   function move(p: Point, x: number, y: number) {
@@ -186,7 +200,7 @@ export function play(
       // Start on contact, including the glowing ends. This also gives mobile
       // browsers a direct user gesture to resume audio after an interruption.
       const i = strings.indexOf(held.string);
-      if (!game.quiet) music.play(i, held.string.tension, game.instrument);
+      if (game.soundEnabled) music.play(i, held.string.tension, game.instrument);
       lastNotes[i] = performance.now();
       pointers.set(event.pointerId, { ...held, anchor: { x, y } });
       canvas.setPointerCapture(event.pointerId);
@@ -247,11 +261,11 @@ export function play(
     let radius = Math.min(19, Math.max(12, height * .033));
     let settle = tuning;
     if (detect) {
-      const hands = detect(now, width, height);
+      const hands = detect(now, width, height, round.simple);
       if (!hands) return;
       radius = Math.min(10, bounds.width * .017);
       const count = hands.filter(Boolean).length;
-      const closed = count === 2 && hands.every(hand => hand?.fist);
+      const closed = !round.simple && count === 2 && hands.every(hand => hand?.fist);
       if (gesture.update(closed, now)) nextWorld();
       if (count !== handCount || closed !== changingScene) {
         settle = true;
@@ -265,16 +279,24 @@ export function play(
           const end = string.ends[index];
           end.x = bounds.x + hand.tips[i].x * bounds.width;
           end.y = bounds.y + hand.tips[i].y * bounds.height;
-          if (count === 1) jewel(ctx, end, colors[i], radius);
+          if (count === 1 && !round.simple) jewel(ctx, end, colors[i], radius);
         });
       });
-      if (count < 2) return;
-      if (!greetedHands && !closed) {
+      // Keep the other endpoints pinned if just one hand is in frame.
+      if (count === 0 || (count === 1 && !round.simple)) return;
+      if (!round.simple && !greetedHands && !closed) {
         greetedHands = true;
-        if (!game.quiet) music.play(2, strings[2].tension, game.instrument);
+        if (game.soundEnabled) music.play(2, strings[2].tension, game.instrument);
       }
     }
     tuning = false;
+    if (round.simple) {
+      strings.forEach((string, i) => {
+        string.stretch();
+        drawSimpleString(ctx, string, i, radius, keyboard ? strings[finger].ends[side] : undefined);
+      });
+      return;
+    }
     const size = Math.min(bounds.width, bounds.height);
     const targetRadius = Math.max(12, Math.min(28, size * .052));
     strings.forEach((string, i) => {
@@ -303,7 +325,7 @@ export function play(
     if (caught) {
       const at = round.star ?? along(string.nodes, round.ball);
       if (!reduced.matches) bursts.push({ at, color: colors[active], age: 0 });
-      if (!game.quiet) {
+      if (game.soundEnabled) {
         music.play(active, 1, game.instrument);
         if (round.complete) app.AudioEngine.correct();
       }
@@ -322,13 +344,13 @@ export function play(
 
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  if (!game.quiet) music.prepare();
+  if (game.soundEnabled) music.prepare();
   status();
   resize();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) music.silence();
     else {
-      if (!game.quiet) music.prepare();
+      if (game.soundEnabled) music.prepare();
       wake();
     }
   }, { signal });

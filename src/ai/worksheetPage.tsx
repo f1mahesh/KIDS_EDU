@@ -1,3 +1,4 @@
+import { House } from 'lucide-react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WorksheetMaker } from './WorksheetMaker';
@@ -24,8 +25,8 @@ createRoot(form).render(
   <StrictMode>
     {standalonePage ? <div className="ps-app">
       <header className="ps-top"><div className="ps-top-inner">
-        <a className="ps-brand" href="./#playroom-worksheets" aria-label="Back to AI Activity Maker">
-          <span aria-hidden="true">‹</span><span>PlaySpark</span>
+        <a className="ps-control ps-home-button" href="./#playroom-worksheets" aria-label="Back to AI Activity Maker">
+          <House aria-hidden="true"/>AI Activity Maker
         </a>
       </div></header>
       <main className="ps-content"><div className="ai-studio">

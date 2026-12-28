@@ -61,6 +61,7 @@ export const MOTION_GUIDES = {
     view: 'fun-glow-strings', help: 'fun-glow-strings', color: '#6853c6',
     goal: 'Stretch five glowing strings between your fingertips.',
     rules: [
+      'Choose Simple Stretch before playing or in Tools for silent, steady strings. One hand can hold the strings while the other is out of view.',
       'Stretch a string to raise its pitch. Tap the music note to change instruments or the speaker for quiet play.',
       'In Gravity Ball, tilt the green string to roll the ball into three rings.',
       'In Star Catcher, move the string with star-shaped ends to catch the matching star.',
@@ -79,6 +80,29 @@ export const MOTION_GUIDES = {
     ],
     motion: 'Face your palms toward the camera. Stretch out just the fingers you want to paint with. Curl them or tap Pause to stop.',
     touch: 'Touch and move any fingers on the canvas. Lift them to stop. A mouse works too.'
+  },
+  'fun-boxing': {
+    view: 'fun-boxing', help: 'fun-boxing', color: '#e11d48',
+    goal: 'Punch the hanging boxing bag in the air to measure your power and speed!',
+    rules: [
+      'Swing a fist or open hand fast across the hanging bag to make it swing.',
+      'Watch your Punch Power (%) and Punch Speed (mph) climb on every hit.',
+      'Keep hitting before the timer fades to build a big combo, or open Tools to change bag weight and color.'
+    ],
+    motion: 'Show one or both hands to the camera and punch quickly in the air toward the bag.',
+    touch: 'Tap or swipe fast across the boxing bag with a finger or mouse.'
+  },
+  'fun-brick-breaker': {
+    view: 'fun-brick-breaker', help: 'fun-brick-breaker', color: '#0284c7',
+    goal: 'Bounce the glowing ball with your hand paddle to smash all the bricks!',
+    rules: [
+      'Move your hand left and right to steer the paddle under the ball.',
+      'Flick your hand upward or push forward right as the ball hits for a Fire Smash!',
+      'Catch falling power-ups for a Wide Paddle, Multi-Ball, or Fireball.',
+      'Hold your hand open for Next Level or Play Again, or hold both fists closed to exit.'
+    ],
+    motion: 'Hold one hand up to the camera and slide it left or right to move the paddle.',
+    touch: 'Slide your finger or mouse left and right across the screen.'
   },
   'fun-racer': {
     view: 'funRacer', help: 'fun-racer', color: '#0b838f',

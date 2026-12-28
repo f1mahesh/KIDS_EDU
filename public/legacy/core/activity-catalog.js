@@ -331,6 +331,32 @@
       action: 'open-air-drawing'
     },
     {
+      id: 'fun-boxing',
+      title: 'Air Boxing',
+      shortDesc: 'Punch the hanging bag in the air to test your speed and power!',
+      emoji: '🥊',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Hand Punch',
+      cardClass: 'mode-rock',
+      action: 'open-boxing'
+    },
+    {
+      id: 'fun-brick-breaker',
+      title: 'Air Brick Breaker',
+      shortDesc: 'Move your hand like a paddle to bounce the energy ball and smash bricks!',
+      emoji: '🏓',
+      category: 'fun',
+      group: 'play',
+      style: 'ar',
+      ages: ['4-6', '6-8', '8-10'],
+      badge: 'Hand Paddle',
+      cardClass: 'mode-racer',
+      action: 'open-brick-breaker'
+    },
+    {
       id: 'fun-racer',
       title: 'Apex Hand Racer',
       shortDesc: 'Tilt your hands to steer and race to the finish',

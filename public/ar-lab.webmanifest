@@ -1,0 +1,11 @@
+{
+  "id": "./ar-lab.html",
+  "name": "PlaySpark AR Lab",
+  "short_name": "AR Lab",
+  "description": "Find the planets of the Living Room Solar System.",
+  "start_url": "./ar-lab.html",
+  "display": "standalone",
+  "background_color": "#FDFBF7",
+  "theme_color": "#FDFBF7",
+  "icons": [{ "src": "./ar-lab.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

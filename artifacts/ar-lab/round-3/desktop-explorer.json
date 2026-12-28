@@ -1,0 +1,104 @@
+{
+  "url": "http://127.0.0.1:5189/ar-lab.html?demo=unlock",
+  "mode": "desktop",
+  "state": "explorer",
+  "requestedState": "explorer",
+  "appliedState": "explorer",
+  "runId": "round-3",
+  "seed": null,
+  "screenshotPath": "artifacts/ar-lab/round-3/desktop-explorer.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 238,
+    "colorBuckets": 252,
+    "metrics": {
+      "colorBuckets": 373,
+      "colorEntropyBits": 2.95,
+      "edgeDensity": 0.195,
+      "luminance": {
+        "mean": 231.1,
+        "p5": 127.1,
+        "p95": 252.1,
+        "contrast": 125
+      },
+      "dominantColorShare": 0.533,
+      "nonBackgroundShare": 0.467
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 84,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 72234,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 31,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 28,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "view": "table",
+      "pose": [
+        0,
+        7.347880794884119e-16,
+        12,
+        -3.0616169978683824e-17,
+        0,
+        0,
+        1
+      ],
+      "fov": 33,
+      "tracked": false,
+      "renderer": {
+        "calls": 84,
+        "triangles": 72234,
+        "geometries": 31,
+        "textures": 28,
+        "pixelRatio": 1,
+        "shadowLights": 0,
+        "shadowMapSize": 0,
+        "postPasses": 0
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

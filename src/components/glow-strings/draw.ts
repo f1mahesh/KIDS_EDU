@@ -47,6 +47,32 @@ function sparkle(ctx: Brush, p: Point, size: number, color = '#fff') {
   ctx.fill();
 }
 
+export function drawSimpleString(ctx: Brush, string: GlowString, finger: number, radius: number, focus?: Point) {
+  const color = colors[finger];
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(string.ends[0].x, string.ends[0].y);
+  for (const node of string.nodes) if (node.held) ctx.lineTo(node.x, node.y);
+  ctx.lineTo(string.ends[1].x, string.ends[1].y);
+  ctx.strokeStyle = '#080c21b0';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  for (const node of string.nodes) {
+    if (!node.held && !string.ends.includes(node)) continue;
+    circle(ctx, node, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = focus === node || node.held ? 3 : 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawString(
   ctx: Brush, string: GlowString, finger: number, radius: number, focus?: Point, dim = false
 ) {

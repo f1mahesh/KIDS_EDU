@@ -8,3 +8,8 @@ Model SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
 The MediaPipe Pose Landmarker (Lite, FP16) is also distributed under that license.
 Model card: https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite
 Model SHA-256: 59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a
+
+The optional MediaPipe Face Landmarker uses Google's published model.
+Model documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
+Model source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+Model SHA-256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff

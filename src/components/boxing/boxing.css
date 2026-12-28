@@ -1,0 +1,226 @@
+.boxing-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(clamp(6px, 1.7vmin, 18px), env(safe-area-inset-top))
+    max(clamp(6px, 1.7vmin, 18px), env(safe-area-inset-right))
+    max(clamp(6px, 1.7vmin, 18px), env(safe-area-inset-bottom))
+    max(clamp(6px, 1.7vmin, 18px), env(safe-area-inset-left));
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: radial-gradient(circle at 50% 25%, #23265a 0%, #10122c 65%, #090b1d 100%);
+  color: #fff;
+  user-select: none;
+  touch-action: none;
+}
+
+.boxing-arena {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.boxing-arena video,
+.boxing-arena canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.boxing-arena video {
+  object-fit: cover;
+  opacity: 0.92;
+}
+
+.boxing-arena[data-camera="false"] video {
+  display: none;
+}
+
+.boxing-stage > .hand-bar,
+.boxing-stage > header,
+.boxing-hud,
+.boxing-stage > footer {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.boxing-stage > header button,
+.boxing-stage > footer button {
+  pointer-events: auto;
+}
+
+.boxing-stage > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.boxing-stage[data-tools="false"] > header,
+.boxing-stage[data-tools="false"] > footer .boxing-tool-btn {
+  display: none;
+}
+
+.boxing-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: rgba(15, 20, 48, 0.78);
+  border: 1px solid rgba(210, 219, 255, 0.25);
+  border-radius: 16px;
+  padding: 4px;
+}
+
+.boxing-pill-group button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #dbe4ff;
+  background: transparent;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.boxing-pill-group button[aria-pressed="true"] {
+  background: #f43f5e;
+  color: #fff;
+}
+
+.boxing-hud {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.boxing-stat-card {
+  min-width: 118px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(12, 16, 40, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.boxing-stat-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+
+.boxing-stat-value {
+  font-size: clamp(1.35rem, 3.2vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.boxing-stat-sub {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.boxing-meter-track {
+  margin-top: 6px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.boxing-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #facc15 55%, #f43f5e 100%);
+  transition: width 120ms ease-out;
+}
+
+.boxing-center-pill {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: rgba(12, 16, 40, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.boxing-blitz-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f43f5e, #f59e0b);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
+  pointer-events: auto;
+}
+
+.boxing-target-badge {
+  color: #4ade80;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.boxing-stage > footer {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.boxing-hint {
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: rgba(11, 15, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #070925;
+}
+
+.boxing-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(17, 22, 52, 0.88);
+  border: 1px solid rgba(210, 219, 255, 0.32);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.boxing-tool-btn:hover {
+  background: #3c4078;
+}
+
+@media (max-width: 540px) {
+  .boxing-stat-card {
+    min-width: 96px;
+    padding: 8px 10px;
+  }
+}

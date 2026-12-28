@@ -1,0 +1,31 @@
+{
+  "mode": "mobile",
+  "state": "finish",
+  "report": "artifacts/body-ar/play-2/mobile-finish.json",
+  "runId": "play-2",
+  "path": "artifacts/body-ar/play-2/mobile-finish.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 844,
+    "canvases": [
+      [
+        374,
+        648
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        374,
+        648
+      ]
+    ],
+    "game": "letters",
+    "step": "3"
+  },
+  "width": 390,
+  "height": 844,
+  "colors": 1463,
+  "errors": []
+}

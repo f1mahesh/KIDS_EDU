@@ -1,0 +1,10 @@
+{
+  "wrong": 2,
+  "preview": 4,
+  "full": 26,
+  "errors": [],
+  "cameraSimulation": true,
+  "desktopMirrorAndClicks": true,
+  "simulatedFinger": true,
+  "offlineReload": true
+}

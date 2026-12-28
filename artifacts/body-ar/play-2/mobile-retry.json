@@ -1,0 +1,31 @@
+{
+  "mode": "mobile",
+  "state": "retry",
+  "report": "artifacts/body-ar/play-2/mobile-retry.json",
+  "runId": "play-2",
+  "path": "artifacts/body-ar/play-2/mobile-retry.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 844,
+    "canvases": [
+      [
+        374,
+        648
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        374,
+        648
+      ]
+    ],
+    "game": "letters",
+    "step": "0"
+  },
+  "width": 390,
+  "height": 844,
+  "colors": 670,
+  "errors": []
+}

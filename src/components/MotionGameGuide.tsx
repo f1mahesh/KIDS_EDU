@@ -21,6 +21,8 @@ export function MotionRules({ guide }: { guide: Guide }) {
 }
 
 interface MotionGameGuideProps {
+  simpleStretch: boolean;
+  onSimpleStretch: (enabled: boolean) => void;
   activity: ActivityItem;
   guide: Guide;
   checking: boolean;
@@ -35,19 +37,25 @@ interface MotionGameGuideProps {
 }
 
 export function MotionGameGuide({
+  simpleStretch, onSimpleStretch,
   activity, guide, checking, answer, error, onCheck, onAnswer, onListen, initialFacing, onPlayCamera, onPlayTouch
 }: MotionGameGuideProps) {
   const [facing, setFacing] = useState(initialFacing);
   const showCameraChoice = isMobileDevice(navigator);
+  const strings = activity.id === 'fun-glow-strings';
   return (
     <section className="ps-motion-guide" style={{ '--motion-accent': guide.color } as CSSProperties}>
       <div className="ps-motion-intro">
         <span className="ps-motion-icon" aria-hidden="true">{activity.emoji}</span>
         <div>
           <p className="ps-motion-goal">{guide.goal}</p>
-          <p className="ps-motion-touch">{guide.touch}</p>
+          <p className="ps-motion-touch">{strings && simpleStretch ? 'Move one hand or both. Each fingertip holds a colored string.' : guide.touch}</p>
         </div>
       </div>
+      {strings && !checking && <label className="ps-simple-stretch">
+        <input type="checkbox" checked={simpleStretch} onChange={e => onSimpleStretch(e.target.checked)} />
+        <span><strong>Simple Stretch</strong> · No sound, waves or sparkles</span>
+      </label>}
       {checking ? (
         <form className="ps-camera-form ps-motion-check" onSubmit={(event) => {
           event.preventDefault();
@@ -70,7 +78,7 @@ export function MotionGameGuide({
                 </label>
               </fieldset>
               <p className="ps-camera-tip" aria-live="polite">
-                {facing === 'environment' && ['fun-air-drawing', 'fun-glow-strings'].includes(activity.id)
+                {facing === 'environment' && ['fun-air-drawing', 'fun-glow-strings', 'fun-boxing', 'fun-brick-breaker'].includes(activity.id)
                   ? 'Place the phone sideways. Center one player and tap zoom to keep other people out of view.'
                   : facing === 'environment'
                   ? 'Mirror your screen. Place your device below the TV with the back camera facing the players.'

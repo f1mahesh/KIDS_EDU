@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "runId": "round-3",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "preview",
+      "report": "artifacts/ar-lab/round-3/desktop-preview.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "explorer",
+      "report": "artifacts/ar-lab/round-3/desktop-explorer.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "preview",
+      "report": "artifacts/ar-lab/round-3/mobile-preview.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "explorer",
+      "report": "artifacts/ar-lab/round-3/mobile-explorer.json"
+    }
+  ],
+  "artifacts": [
+    "artifacts/ar-lab/round-3/success.webm"
+  ]
+}

@@ -98,6 +98,9 @@
 }
 .glow-strings header div button { padding: 9px; }
 .glow-strings nav button { background: transparent; border-color: transparent; color: #dbddfb; }
+.glow-strings[data-world="Plain"] { background: #10172d; }
+.glow-strings[data-world="Plain"] .glow-field video { opacity: .88; }
+.glow-strings[data-world="Plain"] nav { background: #111634f5; }
 .glow-strings button:hover { background: #cdcfff36; }
 .glow-strings nav button[aria-pressed=true], .glow-finish button {
   color: white;
@@ -162,15 +165,18 @@
   .glow-strings header > button, .glow-strings footer button:last-child { padding: 9px; }
   .glow-strings nav button, .glow-strings footer button { font-size: .9rem; padding-inline: 10px; gap: 6px; }
 }
+@media (max-width: 780px) {
+  .glow-strings nav button { flex-direction: column; gap: 3px; font-size: .8rem; padding: 5px 9px; }
+}
 @media (max-width: 640px) {
   .glow-strings header, .glow-strings header div { gap: 4px; }
   .glow-strings nav { flex: 1; padding: 2px; }
-  .glow-strings nav button { padding: 4px; gap: 1px; flex: 1; flex-direction: column; font-size: .74rem; }
+  .glow-strings nav button { padding: 4px; gap: 1px; flex: 1; white-space: normal; line-height: 1.15; font-size: .74rem; }
   .glow-strings footer { flex-wrap: wrap; justify-content: center; gap: 6px; }
   .glow-strings footer p { order: -1; flex-basis: 100%; min-height: 2.7em; padding-inline: 6px; align-content: center; }
   .glow-strings footer button:last-child span { display: inline; }
 }
-@media (max-width: 435px) {
+@media (max-width: 475px) {
   .glow-strings header { flex-wrap: wrap; row-gap: 6px; }
   .glow-strings h1 { display: block; }
   .glow-strings nav { flex-basis: 100%; order: 1; }
