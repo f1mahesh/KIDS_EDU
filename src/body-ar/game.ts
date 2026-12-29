@@ -1,6 +1,7 @@
 import { balletLessons, bones, planets, type Options } from './activities.ts'
 import { distance, isBalletMove, matches, mid, moves, seen, torso, type Pose, type Point, type Move } from './pose.ts'
 import { fitFrame } from './tracking/players.ts'
+import { crossing, danceMoves, dancePatterns, IslandInput, levels, type DanceMove, type Question } from './lessons.ts'
 
 export type Target = {label:string; x:number; y:number; radius:number}
 export type Bounds = {x:number; y:number; w:number; h:number}
@@ -21,6 +22,12 @@ export class Round {
   readonly changed:number[]
   readonly previous:Move[]
   readonly done:boolean[]
+  readonly patterns?:DanceMove[][]
+  readonly crossings?:Question[]
+  readonly islands=new IslandInput()
+  private demoStart=0
+  private danceHold?:DanceMove
+  private danceBlocked?:DanceMove
   now=0
   index=0
   hitAt=-Infinity
@@ -49,7 +56,15 @@ export class Round {
     this.options={...options,routine:options.seated?options.routine.filter(move=>move!=='plie').map(move=>move==='knee'?'wave':move):options.routine}
     this.seated=Boolean(options.seated)
     this.id=options.activity.id
-    this.total=this.options.routine.length || ({planets:planets.length,letters:options.word.length,
+    if(this.id==='wings'){
+      this.freestyle=options.dance==='free'
+      if(options.dance==='patterns'){
+        this.patterns=dancePatterns(options.variant)
+        this.options.routine=this.patterns.map(row=>row[row.length-1])
+      }
+    }
+    if(this.id==='lava')this.crossings=Array.from({length:5},(_,i)=>crossing(options.level??0,i,options.variant))
+    this.total=this.options.routine.length || this.crossings?.length || ({planets:planets.length,letters:options.word.length,
       skeleton:bones.length,football:5} as Partial<Record<typeof this.id,number>>)[this.id]!
     this.actions=Array(options.players).fill('rest')
     this.previous=[...this.actions]
@@ -63,19 +78,37 @@ export class Round {
   get waiting(){return this.finished || this.showing}
   get step(){return Math.min(this.index,this.total-1)}
   get move(){return this.options.routine[this.step]}
+  get pattern(){return this.freestyle?undefined:this.patterns?.[this.step]}
+  get question(){return this.crossings?.[this.step]}
+  get demoBeat(){
+    if(!this.pattern || this.waiting)return -1
+    const i=Math.floor((this.now-this.demoStart)/820)
+    return i<this.pattern.length-1?i:-1
+  }
+  replayDance(){
+    this.demoStart=this.now
+    this.missAt=-Infinity
+  }
+  get retrying(){return !this.waiting && this.now-this.missAt<(this.pattern||this.question?3000:1550)}
+  get selection(){
+    return this.showing?this.choices().indexOf(this.answer):this.options.camera?this.islands.lane:-1
+  }
   get answer() {
     switch(this.id) {
       case 'planets':return planets[this.step][0]
       case 'letters':return this.options.word[this.step]
       case 'skeleton':return bones[this.step].name
       case 'football':return 'Kick'
+      case 'lava':return String(this.question!.answer)
       default:return moves[this.move]
     }
   }
   get message() {
     if(this.freestyle)return 'Make your own moves!'
     if(this.waiting)return this.fact
-    if(this.now-this.missAt<1550)return this.miss
+    if(this.retrying)return this.miss
+    if(this.pattern)return this.options.camera && this.demoBeat>=0?'Watch the pattern…':'What move comes next?'
+    if(this.question)return this.question.prompt
     if(this.move && this.options.camera && this.release.some(Boolean))return 'Relax, then '+this.answer.toLowerCase()
     switch(this.id){
       case 'letters':return 'Catch '+this.answer+' for '+this.options.word
@@ -86,11 +119,20 @@ export class Round {
       default:return this.answer
     }
   }
+  get speech(){
+    if(this.waiting || this.retrying)return this.message
+    if(this.pattern)return this.pattern.slice(0,-1).map(m=>moves[m]).join('. ')+'. What move comes next?'
+    return this.question?.spoken??this.message
+  }
   get practiceNote(){
+    if(this.question)return levels[this.options.level??0]+' · '+this.total+' crossings'
+    if(this.pattern)return 'Can you invent a new dance that repeats?'
     if(!this.misses)return 'You completed every prompt without a retry.'
     return this.misses+' '+(this.misses===1?'retry':'retries')+' this round. Practise '+[...this.missedPrompts].slice(0,3).join(', ')+'.'
   }
   get result(){
+    if(this.id==='lava')return 'Pip crossed all five islands!'
+    if(this.pattern)return 'You grew five flowers!'
     if(this.id==='ballet')return 'You danced '+this.total+' ballet shapes!'
     if(this.move)return this.total+' moves together!'
     switch(this.id) {
@@ -101,6 +143,7 @@ export class Round {
     }
   }
   choices() {
+    if(this.question)return this.question.numbers.map(String)
     if(this.id==='skeleton')return bones.map(b=>b.name)
     if(this.id==='football')return ['Kick']
     if(this.board.length)return this.board
@@ -125,7 +168,7 @@ export class Round {
     this.missAt=-Infinity
     this.hitAt=this.now
     this.fact=text
-    const delays:Partial<Record<typeof this.id,number>>={football:1200,planets:3900,skeleton:3900,letters:900}
+    const delays:Partial<Record<typeof this.id,number>>={football:1200,planets:3900,skeleton:3900,letters:900,lava:2200,wings:this.pattern?2200:1150}
     this.nextAt=this.id==='ballet'?Infinity:this.now+(delays[this.id]??1150)
     this.sequence++
   }
@@ -133,6 +176,9 @@ export class Round {
     if(!this.showing)return
     const previous=this.move
     this.index++
+    this.demoStart=this.now
+    this.danceHold=undefined
+    this.islands.clear()
     this.board=[]
     this.reachOrigin=undefined
     this.release.fill(Boolean(previous && previous===this.move))
@@ -156,6 +202,13 @@ export class Round {
     if(this.waiting || this.done[slot])return
     this.act(slot,move)
     if(this.freestyle)return
+    if(this.pattern){
+      this.demoStart=-Infinity
+      if(move!==this.move){
+        this.fail('Look at the first '+(this.step<2?'two':'three')+' moves.')
+        return
+      }
+    }
     if(move!==this.move)this.fail('Try again • '+this.answer)
     else this.match(slot)
   }
@@ -163,11 +216,17 @@ export class Round {
     this.done[slot]=true
     this.held[slot]=1
     this.missAt=-Infinity
-    if(this.done.every(Boolean))this.succeed(isBalletMove(this.move)?balletLessons[this.move].feedback:
+    if(this.pattern)this.succeed('Yes! '+this.answer+'!')
+    else if(this.done.every(Boolean))this.succeed(isBalletMove(this.move)?balletLessons[this.move].feedback:
       this.id==='family'?'You did it together!':this.answer+'!')
   }
   choose(label:string) {
     if(this.waiting)return
+    if(this.question){
+      if(label===this.answer)this.succeed(this.question.fact)
+      else this.fail(this.question.hint)
+      return
+    }
     if(label!==this.answer) {
       this.fail('That’s '+label+'. Find '+this.answer+'.')
       return
@@ -181,6 +240,8 @@ export class Round {
   }
   resetInput() {
     this.lastObservation=-Infinity
+    this.islands.reset()
+    this.danceHold=undefined
     this.reachOrigin=undefined
     this.feet=[]
     this.ball=undefined
@@ -198,9 +259,43 @@ export class Round {
     const evidence=observed && gap<=240 ? Math.min(gap,150) : 0
     if(observed)this.lastObservation=this.now
     if(gap>240){
+      this.islands.clear()
       this.held.forEach((_,i)=>{if(!this.done[i])this.held[i]=0})
       this.contact=0
       this.touching=-1
+    }
+    if(this.question){
+      if(this.options.camera && observed){
+        const lane=this.islands.sample(observed[0],evidence,this.seated)
+        this.held[0]=this.islands.hold
+        if(lane!==-1)this.choose(this.choices()[lane])
+      }
+      return
+    }
+    if(this.pattern){
+      if(!this.options.camera){
+        const beat=this.demoBeat
+        const release=beat>=0 && this.pattern[beat]===this.pattern[beat+1] && (this.now-this.demoStart)%820>=560
+        const pose=release?'rest':this.pattern[beat]??'rest'
+        if(this.demoStart!==-Infinity && pose!==this.actions[0])this.act(0,pose)
+      }else if(observed && this.demoBeat<0){
+        // Score deliberate attempts equally. Watching the hold meter alone
+        // must not reveal which of the three moves fits the pattern.
+        const p=observed[0]
+        const move=danceMoves.find(m=>matches(p,m,this.seated))
+        if(p && [15,16].every(i=>seen(p[i])) && move!==this.danceBlocked)this.danceBlocked=undefined
+        if(move!==this.danceHold)this.held[0]=0
+        this.danceHold=move
+        if(move && !this.danceBlocked){
+          this.held[0]=Math.min(1,this.held[0]+evidence/550)
+          if(this.held[0]>=1-1e-9){
+            this.danceBlocked=move
+            this.held[0]=0
+            this.chooseMove(0,move)
+          }
+        }
+      }
+      return
     }
     if(this.move){
       if(!this.options.camera || !observed)return

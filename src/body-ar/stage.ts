@@ -5,6 +5,7 @@ import { Round, videoRect, playerColors } from './game'
 import { mannequin, blend, seen, mid, type Pose } from './pose'
 import { accessory, backdrop, ball, drawDancer, drawFigure, drawWings, oval, planet, pointer, star, type BalletColour } from './art'
 import { planets } from './activities'
+import { blooms } from './garden'
 
 export function prepare(el:HTMLCanvasElement,w:number,h:number) {
   const scale=Math.min(2,window.devicePixelRatio || 1)
@@ -40,6 +41,7 @@ export class Stage {
   fit=false
   manualFit=false
   gestures=false
+  garden=true
   expressions=false
   classroom=false
   private expression?:Expression
@@ -61,7 +63,7 @@ export class Stage {
     this.el=elements
     this.update=update
     this.cue=cue
-    this.fit=round.options.players>1
+    this.fit=round.options.players>1 || round.id==='lava' || !!round.pattern
   }
 
   start(){
@@ -168,9 +170,9 @@ export class Stage {
     if(size!==this.lastSize){
       const c=prepare(back,w,h)
       backdrop(c,g.id,w,h)
-      if(!camera) {
+      if(!camera && !g.question) {
         const bodies=g.id==='copy'?2:players
-        const height=Math.min(h,w/bodies*1.18)
+        const height=g.id==='wings'?Math.min(h*.87,w*.85):Math.min(h,w/bodies*1.18)
         for(let i=0;i<bodies;i++)oval(c,w*(i+.5)/bodies,h*.6+height*.34,Math.min(w/bodies*.31,h*.215),height*.034,'#29325b25')
       }
       this.lastSize=size
@@ -194,7 +196,7 @@ export class Stage {
       if((g.id==='football' && !g.seated)||g.move==='knee'||g.move==='plie')required.push(27,28)
       const cropped=(p:Pose)=>required.some(i=>
         p[i].x<5 || p[i].x>w-5 || p[i].y<5 || p[i].y>h-5 || !seen(p[i]))
-      const handsClipped=(p:Pose)=>Boolean(g.move) && [15,16].some(i=>seen(p[i]) &&
+      const handsClipped=(p:Pose)=>Boolean(g.move || g.question) && [15,16].some(i=>seen(p[i]) &&
         (p[i].x<0 || p[i].x>w || p[i].y<0 || p[i].y>h))
       if(!this.fit && !this.manualFit && poses.some(p=>p && (cropped(p) || handsClipped(p)))){
         this.fit=true
@@ -208,6 +210,7 @@ export class Stage {
       this.status=count<players?(players>1?count+' of '+players+' in view. Stand side by side.':g.id==='football' && !g.seated?'Step back until both feet show, or tap Fit.':'Move toward the centre, or tap Fit.'):
         players>1 && h>w?'Turn sideways for a larger view.':''
       const current=observed?.[0]
+      if(!this.status && (g.pattern || g.question) && poses[0] && ![15,16].every(i=>seen(poses[0]![i])))this.status='Keep both hands in view.'
       if(current){
         if(!this.lastHands || [0,15,16,27,28].some(i=>seen(current[i]) &&
           Math.hypot(current[i].x-this.lastHands![i].x,current[i].y-this.lastHands![i].y)>20)){
@@ -231,9 +234,11 @@ export class Stage {
           if(time-this.gestureSince>700){this.gestureBlocked=true;this.advance();return}
         }
       }
+    }else if(g.question){
+      poses=[null]
     }else {
       const coach=g.id==='copy'
-      const height=Math.min(h,w/(coach?2:players)*1.18)
+      const height=g.id==='wings'?Math.min(h*.87,w*.85):Math.min(h,w/(coach?2:players)*1.18)
       poses=g.actions.map((move,i)=>{
         const cx=coach?w*.75:w*(i+.5)/players,cy=h*.5+(h-height)*.1, t=this.reduced?1:Math.min(1,(g.now-g.changed[i])/270)
         if(g.id==='football'){
@@ -261,18 +266,18 @@ export class Stage {
       area.h-=inset*2
     }
     g.tick(dt,poses,area,observed)
-    if(!this.renderInterval || time-this.lastPaint>=this.renderInterval){
+    if(!g.question && (!this.renderInterval || time-this.lastPaint>=this.renderInterval)){
       this.paint(prepare(art,w,h),poses,mask,w,h)
       this.lastPaint=time
     }
-    const signature=[g.index,g.message,g.sequence,g.showing,this.prompt,...g.done,g.targets.length,
+    const signature=[g.index,g.message,g.sequence,g.showing,this.prompt,...g.done,g.targets.length,g.demoBeat,g.islands.lane,g.islands.lowerHands,
       ...g.held.map(v=>Math.round(v*10))].join('/')
     if(this.signature!==signature) {
       this.signature=signature
       if(g.finished)this.off()
       this.update()
     }
-    const spoken=g.finished?g.result:g.message
+    const spoken=g.finished?g.result:g.speech
     if(this.lastCue!==spoken){
       this.lastCue=spoken
       this.cue(spoken)
@@ -323,7 +328,13 @@ export class Stage {
         case 'ballet':drawDancer(c,p,camera,this.balletColour);break
         case 'dino':case 'robot':if(!this.model)drawFigure(c,p,g.id);break
         case 'skeleton':case 'puppet':drawFigure(c,p,g.id);break
-        case 'wings':drawWings(c,p,mask,w,h);if(!camera)drawFigure(c,p,'child');break
+        case 'wings':
+          // The wing mask also cuts the player out of the meadow, so the
+          // original video remains visible only inside their silhouette.
+          if(this.garden && mask && seen(p[11]) && seen(p[12]))c.drawImage(this.el.back,0,0,w,h)
+          drawWings(c,p,mask,w,h)
+          if(!camera)drawFigure(c,p,'child')
+          break
         default:
           if(!camera)drawFigure(c,p,'child',i)
           else if(g.move)drawFigure(c,p,'outline')
@@ -346,6 +357,7 @@ export class Stage {
         c.fillText(g.done[i]?'✓':String(i+1),center.x,center.y+23)
       }
     })
+    if(g.pattern)blooms(c,w,h,g.index+Number(g.showing),(g.now-g.hitAt)/1000,t,this.reduced,camera)
     for(const target of g.targets){
       const {x,y,radius:r,label}=target
       c.save();c.translate(x,y)

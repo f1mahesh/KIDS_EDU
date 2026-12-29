@@ -1,4 +1,6 @@
 import type { Id } from './activities'
+import { garden, wing } from './garden'
+import { backdrop as lavaBackdrop, flatIslands, height as islandHeight, lanes } from './lavaWorldBackdrop'
 import { mannequin, mid, seen, distance, torso, type Pose, type Point } from './pose'
 
 type C = CanvasRenderingContext2D
@@ -6,6 +8,7 @@ type Paint = string | CanvasGradient
 const ink='#242442', white='#fffef5'
 export const themes:Record<Id,[string,string]> = {
   ballet:['#f8e5f2','#fff0de'],
+  lava:['#ffcc87','#fb532d'],
   dino:['#92e1c1','#dbf2a4'],wings:['#ccacff','#ffddf0'],robot:['#90c6ff','#d7eefe'],
   puppet:['#ffbf83','#ffe1a8'],skeleton:['#5653ab','#9698ed'],planets:['#243775','#8658c9'],
   letters:['#f9b3ba','#ffe5bc'],copy:['#83dcd3','#ddfbdf'],football:['#6bd1f7','#e0f9f6'],family:['#ffce60','#fff2c1']
@@ -113,15 +116,6 @@ function child(c:C,tone:number) {
   smile(c,23)
 }
 
-export function wing(c:C){
-  path(c,'M0 0 C12 -66 86 -105 112 -80 C132 -58 107 -3 77 8 Q115 46 80 78 Q41 98 0 12Z','#562d99')
-  path(c,'M8 1 Q30 -65 91 -74 Q110 -76 104 -54 Q95 -8 8 1',shade(c,-83,82,'#ff98d1','#ffce64'))
-  path(c,'M8 9 Q91 -4 84 46 Q71 99 8 9',shade(c,4,72,'#40dcd1','#818aff'))
-  path(c,'M5 9 Q36 -42 74 -52 Q60 -20 5 9 M6 6 Q54 8 63 43 Q31 29 6 6','#f969a8')
-  stroke(c,'M1 5 Q63 -8 90 -55 M1 6 Q63 12 69 46',4,'#763eac')
-  for(const [x,y] of [[86,-63],[98,-40],[86,-22],[79,24],[69,51],[53,56]])oval(c,x,y,5,5,white)
-  star(c,62,-34,10);star(c,44,30,7)
-}
 export function planet(c:C,i:number){
   const [light,dark]=[
     ['#f0c49e','#936c62'],['#ffdf91','#e38235'],['#5bdbff','#3761d0'],['#ffac6c','#cb3930'],
@@ -158,6 +152,16 @@ export function ball(c:C){
   }
 }
 export function backdrop(c:C,id:Id,w:number,h:number){
+  if(id==='wings')return garden(c,w,h)
+  if(id==='lava'){
+    const factor=h/islandHeight
+    c.save()
+    c.scale(factor,factor)
+    lavaBackdrop(c,w/factor)
+    flatIslands(c,w/factor,-1,false)
+    c.restore()
+    return
+  }
   const [a,b]=themes[id]
   c.fillStyle=shade(c,0,h,a,b);c.fillRect(0,0,w,h)
   if(id==='ballet'){
@@ -204,6 +208,14 @@ export function cover(c:C,id:Id){
   backdrop(c,id,320,188)
   const hero=(draw:(ctx:C)=>void,angle=0,s=1.12)=>place(c,160,100,s,angle,()=>draw(c))
   switch(id){
+    case 'lava':
+      c.save()
+      c.font='650 32px "Fredoka Variable", sans-serif'
+      c.textAlign='center'
+      c.fillStyle=white
+      lanes.forEach((lane,i)=>c.fillText(String(2*(i+1)),lane*320,121))
+      c.restore()
+      break
     case 'ballet':drawDancer(c,mannequin(160,94,181,'highOval'),false);break
     case 'dino':hero(dinosaur,-.1,1.15);break
     case 'robot':hero(robot,.12,1.12);break
@@ -297,13 +309,16 @@ export function drawDancer(c:C,p:Pose,camera:boolean,colour:BalletColour='Rose')
 }
 
 export function drawWings(c:C,p:Pose,mask:HTMLCanvasElement|null,w:number,h:number){
+  if(!seen(p[11])||!seen(p[12]))return
   const center=mid(p[11],p[12])
-  const s=torso(p)/137
+  const size=seen(p[23]) && seen(p[24])?torso(p):Math.max(12,distance(p[11],p[12])*1.15)
+  const open=seen(p[15]) && seen(p[16])?Math.min(1,distance(p[15],p[16])/(2.5*size)):.5
+  const s=Math.min(size/132,w/470)
   for(let i=0;i<2;i++){
     const side=Math.sign(p[11+i].x-center.x)||(i?1:-1)
-    const lift=Math.max(-1,Math.min(1,(p[11+i].y-p[15+i].y)/torso(p)))
-    place(c,center.x,center.y+torso(p)*.34,s*1.5,side*(-.32*lift+.05),()=>{
-      c.scale(side*(1+.32*lift),1);wing(c)
+    const lift=seen(p[15+i])?Math.max(-1,Math.min(1,(p[11+i].y-p[15+i].y)/size)):0
+    place(c,center.x,center.y+size*.34,s*1.5,side*(-.32*lift+.05),()=>{
+      c.scale(side*(.65+.58*open+.27*lift),1);wing(c)
     })
   }
   if(mask) {

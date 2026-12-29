@@ -120,8 +120,10 @@ export class RoomCamera {
       const track = stream.getVideoTracks()[0];
       if (!track || track.readyState === 'ended') throw new Error('No video track');
       const facing = track.getSettings?.().facingMode;
-      const selfie = facing === 'user' || (!mobile && !facing);
-      this.video.classList.toggle('mirrored', selfie);
+      // Mirror player-facing webcam play. The room camera must keep sensor
+      // and video directions aligned with the physical room.
+      const playerView = !mobile || facing === 'user';
+      this.video.classList.toggle('mirrored', playerView);
       track.addEventListener('ended', () => this.fallback(cameraUnavailable), { signal });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) this.stop();
@@ -133,7 +135,7 @@ export class RoomCamera {
       if (signal.aborted) return;
       this.camera.position.set(0, 0, 0);
       this.camera.quaternion.identity();
-      if (!mobile || selfie) {
+      if (playerView) {
         this.onMode('webcam', 'Click or tap a planet or its name on screen.');
         return;
       }

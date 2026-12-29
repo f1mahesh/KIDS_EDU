@@ -2,7 +2,8 @@
 // This supplies live canvas frames, leaving the real detector and masks in place.
 export function mockCamera(players = 1) {
   window.bodyStreams = []
-  navigator.mediaDevices.getUserMedia = async () => {
+  navigator.mediaDevices.getUserMedia = async (constraints) => {
+    window.bodyCameraFacing = constraints.video.facingMode
     const camera = document.createElement('canvas')
     camera.width = Math.max(640, 260 * players)
     camera.height = 480
@@ -25,7 +26,7 @@ export function mockCamera(players = 1) {
       ctx.lineCap = ctx.lineJoin = 'round'
       for (let i = 0; i < players; i++) {
         ctx.save()
-        ctx.translate(camera.width * (i + .5) / players, 17)
+        ctx.translate(camera.width * (i + .5) / players + (window.bodyOffset || 0), 17)
         ctx.scale(.9, .9)
         const skin = '#c48666', tee = i % 2 ? '#9f5130' : '#173f64', trousers = '#363a4d'
         for (const s of [-1, 1]) {

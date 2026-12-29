@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fitFrame, Players, project } from './players.ts'
+import { fitFrame, mirrorPoint, Players, project } from './players.ts'
 
 function figure(x) {
   const pose = Array.from({ length: 33 }, () => ({ x, y: 120, z: 0, visibility: 1 }))
@@ -11,32 +11,32 @@ function figure(x) {
 
 const full = fitFrame(640, 480, 640, 480)
 
-test('fullscreen video crops equally on both sides and projects front and rear poses onto the image',()=>{
+test('fullscreen crop keeps mirrored landmarks aligned with the video',()=>{
   const portrait = fitFrame(640,480,360,720,false)
   assert.deepEqual(portrait,{x:-300,y:0,width:960,height:720})
   const pose = [{x:.4,y:.5,z:0,visibility:1}]
-  assert.equal(project(pose,undefined,portrait,false)[0].x,84)
-  assert.equal(project(pose,undefined,portrait,true)[0].x,276)
+  assert.equal(project(pose,undefined,portrait)[0].x,276)
+  assert.deepEqual(mirrorPoint(.4,.5,portrait),{x:276,y:360})
   const wide=fitFrame(640,480,1280,720,false)
   assert.deepEqual(wide,{x:0,y:-120,width:1280,height:960})
-  assert.equal(project(pose,undefined,wide,true)[0].y,360)
+  assert.equal(project(pose,undefined,wide)[0].y,360)
 })
 
-test('the front preview mirrors landmarks inside the video rectangle including letterboxes', () => {
+test('the mirror keeps anatomical left and right distinct inside a letterboxed preview', () => {
   const view = fitFrame(640, 480, 320, 640)
   assert.deepEqual(view, { x: 0, y: 200, width: 320, height: 240 })
   const pose = figure(160).map(p => ({ ...p, x: p.x / 640, y: p.y / 480, z: -.1 }))
   pose[16].x = -.1
-  assert.deepEqual(project(pose, undefined, view, true)[0], { x: 240, y: 260, z: -32, visibility: 1 })
-  assert.equal(project(pose, undefined, view, false)[0].x, 80)
-  assert.equal(project(pose, undefined, view, true)[16].visibility, 0)
+  assert.deepEqual(project(pose, undefined, view)[0], { x: 240, y: 260, z: -32, visibility: 1 })
+  assert.equal(project(pose, undefined, view)[16].visibility, 0)
+  assert.ok(project(pose, undefined, view)[15].x > project(pose, undefined, view)[0].x)
   assert.deepEqual(fitFrame(480, 640, 640, 320), { x: 200, y: 0, width: 240, height: 320 })
 })
 
 test('world depth converts to CSS pixel scale based on the same torso', () => {
   const pose = figure(160).map(p => ({ ...p, x: p.x / 640, y: p.y / 480 }))
   const world = figure(0).map(p => ({ ...p, y: p.y / 360, z: -.25 }))
-  assert.equal(project(pose, world, full, true)[0].z, -90)
+  assert.equal(project(pose, world, full)[0].z, -90)
 })
 
 test('four players keep their slots through reordering, dropout and recovery', () => {

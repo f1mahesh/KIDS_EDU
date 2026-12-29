@@ -1,0 +1,236 @@
+.ba-level {
+  display: grid;
+  gap: 6px;
+  margin: 16px auto;
+  font: 540 18px var(--display);
+}
+.ba-level select {
+  min-height: 46px;
+  background: #f6f3ff;
+  border: 2px solid #dfd7f7;
+  border-radius: 14px;
+  padding: 6px 12px;
+  width: 100%;
+}
+.ba-modes .ba-level-up { grid-column: 1/-1 }
+.ba-level-up + button { grid-column: 1/-1 }
+.ba-dances button { flex: 1 1 90px; padding: 6px 3px; font-size: 15px; line-height: 1.15 }
+.ba-pattern h1 span { color: #097567; font-size: .73em; margin-left: 12px }
+.ba-pattern .ba-dance {
+  flex-direction: column;
+  gap: 7px;
+  font-size: clamp(21px, 3.4dvh, 32px);
+}
+.ba-dance-title, .ba-flowers, .ba-phrase, .ba-beats, .ba-beats span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.ba-flowers {
+  flex-shrink: 0;
+  font: 560 18px var(--display);
+  color: #803459;
+  gap: 5px;
+}
+.ba-flowers svg { color: #a93571; fill: #ff9fc6 }
+.ba-beats span {
+  width: min(12vw, 11dvh, 96px);
+  aspect-ratio: 1.25;
+  border-radius: 22%;
+  border: 2px solid transparent;
+  overflow: hidden;
+  background: #eee5ff;
+  transition: transform .16s, border-color .16s;
+}
+.ba-beats [data-beat=wide] { background: #c9f2e7 }
+.ba-beats [data-beat=hug] { background: #ffe4ce }
+.ba-beats [data-beat=blank] {
+  border: 2px dashed #8360be;
+  background: #fff;
+  font-size: min(7vw, 6dvh, 42px);
+}
+.ba-beats span.playing { border-color: #643eb6; transform: translateY(-3px); box-shadow: 0 3px 0 #643eb6 }
+.ba-beats span.hint { border-color: #c67500 }
+.ba-beats span.solved { border-color: #00775b; box-shadow: 0 0 0 2px #00775b }
+.ba-beats canvas { width: 100%; display: block }
+.ba-finale { margin-top: 12px }
+.ba-finale span { width: min(21vw,88px) }
+.ba-phrase button { pointer-events: auto }
+.ba-pattern .ba-poses button {
+  min-width: 130px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  color: #392959;
+  font: 530 17px var(--display);
+  border-color: #e0d9f2;
+  box-shadow: 0 3px #ded7f1;
+}
+.ba-pattern .ba-poses button:hover:enabled { background: #f2edff; border-color: #8467c7 }
+.ba-pattern .ba-poses canvas { width: min(10dvh, 82px); height: auto; margin-bottom: 4px }
+.ba-pattern .ba-poses { gap: 12px }
+.ba-pattern.ba-live .ba-dance { padding: 8px 12px; width: max-content; max-width: 45vw; font-size: clamp(17px,1.85vw,24px) }
+.ba-pattern.ba-live .ba-beats span { width: min(5vw, 65px) }
+.ba-pattern.ba-live h1 span { display: none }
+@media (max-width: 720px) {
+  .ba-pattern h1 span { display: block; margin: 2px 0 0 }
+  .ba-pattern .ba-dance { font-size: 20px }
+  .ba-pattern .ba-poses { gap: 7px }
+  .ba-pattern .ba-poses button { font-size: clamp(13px,3.65vw,16px); padding: 6px 1px; min-width: 0 }
+  .ba-pattern .ba-poses canvas { width: min(17vw,8dvh) }
+  .ba-phrase,.ba-beats { gap: 4px }
+  .ba-flowers { font-size: 15px }
+  .ba-pattern.ba-live .ba-dance { top: calc(var(--bar-top) + 50px); max-width: 96vw; font-size: 17px }
+  .ba-pattern.ba-live .ba-beats span { width: 11vw }
+  .ba-pattern.ba-live .ba-note { top: 42% }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ba-pattern:not(.ba-live) { grid-template-columns: 1fr min(40vw, 305px); grid-template-rows: auto 1fr auto }
+  .ba-pattern .ba-dance { font-size: 17px }
+  .ba-pattern .ba-poses { grid-template-columns: repeat(3, 1fr); gap: 5px }
+  .ba-pattern .ba-poses button { min-width: 0; font-size: 13px; padding: 2px; line-height: 1.05 }
+  .ba-pattern .ba-poses canvas { width: min(10dvh,45px) }
+  .ba-pattern .ba-beats { display: grid; grid-template-columns: repeat(3,auto); gap: 3px }
+  .ba-pattern .ba-beats span,.ba-pattern.ba-live .ba-beats span { width: min(10vw,14dvh); aspect-ratio: 1.5 }
+  .ba-pattern.ba-live .ba-dance { left: 10px; transform: none; max-width: 36vw; font-size: 16px }
+  .ba-pattern h1 span { display: none }
+  .ba-pattern.ba-live .ba-players { left: 50%; transform: translateX(-50%) }
+}
+
+/* All island elements share the camera projection of the 3D stage. */
+.ba-session[data-game=lava] {
+  --gutter: max(12px,env(safe-area-inset-left));
+  --top: max(12px,env(safe-area-inset-top));
+  --bottom: max(12px,env(safe-area-inset-bottom));
+  --rock: #312443;
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  display: block;
+  max-width: none;
+  background: #f5b893;
+  isolation: isolate;
+}
+[data-game=lava] .ba-scene { position: absolute; inset: 0; border-radius: 0; background: transparent }
+[data-game=lava] header, [data-game=lava] footer {
+  position: absolute;
+  z-index: 1;
+  left: var(--gutter);
+}
+[data-game=lava] header { top: var(--top); right: max(12px,env(safe-area-inset-right)); pointer-events: none }
+[data-game=lava] header button { pointer-events: auto }
+[data-game=lava] h1 { font-size: clamp(21px,2.4vw,30px); color: white; text-shadow: 0 2px 2px #51245091 }
+[data-game=lava] footer { bottom: var(--bottom) }
+[data-game=lava] header button, [data-game=lava] .ba-actions button, [data-game=lava] .ba-next {
+  color: var(--rock);
+  background: #fffbef;
+  border-color: #fff;
+  box-shadow: 0 3px 0 #51245061, 0 4px 10px #49264224;
+}
+.ba-island-progress, .ba-sum, .ba-lane-guide {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff8ec;
+  background: var(--rock);
+  box-shadow: 0 4px 0 #241b35, 0 8px 18px #71224829;
+  pointer-events: none;
+}
+.ba-island-progress {
+  top: var(--top);
+  border-radius: 25px;
+  gap: 8px;
+  font: 550 19px var(--display);
+  padding: 9px 16px;
+}
+.ba-island-progress svg { color: #6af9ea; fill: #108ca6 }
+.ba-sum {
+  top: max(calc(var(--top) + 59px), 11%);
+  flex-direction: column;
+  width: max-content;
+  max-width: min(90vw,690px);
+  min-height: 0;
+  min-width: min(275px,80vw);
+  font-size: clamp(22px,3.8dvh,38px);
+  padding: .48em .92em;
+  gap: .24em;
+  border-radius: 25px;
+  border: 3px solid #fff5cf;
+}
+.ba-sum.good { color: #baffdf; border-color: #89ffd2 }
+.ba-sum b { color: #ffe070; font-weight: 590; font-size: 1.42em; white-space: pre }
+.ba-star-row { display: grid; grid-template-columns: repeat(5,auto); gap: 3px }
+.ba-star-row svg { width: min(8vw,4.45dvh,42px) }
+.ba-island, .ba-island:hover, .ba-island:active {
+  position: absolute;
+  top: 61%;
+  transform: translate(-50%,-50%);
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: white;
+  text-shadow: 0 .065em 0 #241535, 0 0 9px #33203b;
+  width: min(24vw,56dvh);
+  height: clamp(58px,18dvh,22vw);
+  border-radius: 50%;
+  font: 640 min(10vw,9dvh,90px)/1 var(--display);
+  transition: color .15s, font-size .15s;
+}
+.ba-island[data-selected=true], .ba-island:hover:enabled { color: #fff38a }
+.ba-island:focus-visible { outline: 4px dashed #ffffb0 }
+.ba-island[data-won=true][data-selected=true] { color: #bfffd1 }
+.ba-island[data-won=true][data-selected=false] { opacity: .62 }
+[data-game=lava] video.ba-layer {
+  width: min(21vw, 24dvh);
+  height: min(16vw,18dvh);
+  inset: auto var(--gutter) var(--bottom) auto;
+  border: 3px solid white;
+  border-radius: 15px;
+  background: var(--rock);
+}
+[data-game=lava] .ba-next { bottom: var(--bottom); right: var(--gutter) }
+[data-game=lava] .ba-scene:has(.ba-next) video { visibility: hidden }
+[data-game=lava] .ba-note { top: 40% }
+.ba-lane-guide {
+  gap: 8px;
+  top: 42%;
+  max-width: 94vw;
+  width: max-content;
+  border-radius: 16px;
+  padding: 6px 14px;
+  font: 510 clamp(15px,2.3dvh,22px) var(--display);
+  text-align: center;
+}
+.ba-lane-guide progress { accent-color: #76ecd2 }
+.ba-scene:has(.ba-note) .ba-lane-guide { visibility: hidden }
+@media (max-width: 840px) {
+  [data-game=lava] header { gap: 6px }
+  [data-game=lava] h1 { font-size: 18px; max-width: 115px; margin-right: auto }
+  .ba-island-progress { left: auto; right: var(--gutter); top: auto; bottom: var(--bottom); transform: none; font-size: 16px; gap: 4px; padding: 10px 12px }
+  .ba-scene:has(.ba-next) .ba-island-progress, .ba-scene:has(video:not([hidden])) .ba-island-progress { bottom: auto; top: 34% }
+  .ba-sum { font-size: clamp(20px,6vw,30px) }
+  [data-game=lava] .ba-actions { flex-direction: column; align-items: flex-start; gap: 6px }
+  [data-game=lava] .ba-actions button { font-size: 14px; padding-inline: 8px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  [data-game=lava] { --top: max(6px,env(safe-area-inset-top)); --bottom: max(6px,env(safe-area-inset-bottom)) }
+  [data-game=lava] h1 { display: none }
+  [data-game=lava] header button:first-child { margin-right: auto }
+  .ba-sum { top: var(--top); font-size: clamp(16px,4.8dvh,23px); padding: 6px 14px; max-width: 45vw; border-radius: 16px }
+  .ba-star-row svg { width: 6dvh }
+  [data-game=lava] .ba-island-progress { left: var(--gutter); top: calc(var(--top) + 55px); bottom: auto; right: auto; transform: none; font-size: 15px; padding: 6px 10px }
+  [data-game=lava] .ba-actions { flex-direction: row }
+  .ba-lane-guide, [data-game=lava] .ba-note { top: 32%; font-size: 15px; padding: 5px 12px }
+}
+@media(min-width: 840px) and (min-height: 541px) {
+  .ba-classroom .ba-sum { font-size: clamp(28px,4.8dvh,48px) }
+  .ba-classroom.ba-pattern .ba-dance { font-size: clamp(26px,4.2dvh,38px) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ba-beats span, .ba-island { transition: none }
+  .ba-beats span.playing { transform: none }
+}

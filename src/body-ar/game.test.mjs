@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {activities, defaultSettings, planets, words} from './activities.ts'
 import {Round,videoRect} from './game.ts'
 import {balletMoves, basicMoves, mannequin, matches} from './pose.ts'
+import {levels,crossing,dancePatterns,IslandInput} from './lessons.ts'
 
 const frame={x:0,y:0,w:680,h:510}
 const pose=move=>mannequin(340,255,500,move)
@@ -18,8 +19,8 @@ test('Each icon demonstrates its move in both camera directions, with distinct a
     assert.ok(!matches(body,m))
   }
 })
-test('All eleven activities reject a wrong attempt, advance on the right action, and restart independently',()=>{
-  assert.equal(activities.length,11)
+test('All twelve activities reject a wrong attempt, advance on the right action, and restart independently',()=>{
+  assert.equal(activities.length,12)
   for(const {id} of activities){
     const options=setup(id), g=new Round(options)
     for(let i=0;i<g.total;i++){
@@ -33,6 +34,10 @@ test('All eleven activities reject a wrong attempt, advance on the right action,
           assert.ok(!g.showing)
           g.chooseMove(j,g.move)
         }
+      } else if(g.question) {
+        g.choose(g.choices().find(n=>n!==g.answer))
+        assert.ok(!g.showing)
+        g.choose(g.answer)
       } else {
         if(g.id!=='football')g.choose(g.targets.find(t=>t.label!==g.answer).label)
         assert.ok(!g.showing)
@@ -154,4 +159,104 @@ test('Letterboxing is included when placing game targets',()=>{
     assert.ok(t.x-t.radius>=area.x && t.y-t.radius>=area.y)
     assert.ok(t.x+t.radius<=area.x+area.w && t.y+t.radius<=area.y+area.h)
   }
+})
+test('Magic Wings conceals the last beat, preserves retries and supports a fresh dance',()=>{
+  const g=new Round(setup('wings'))
+  assert.deepEqual(g.pattern.slice(0,2),['up','wide'])
+  assert.equal(g.answer,'Arms wide')
+  assert.notDeepEqual(dancePatterns(1),g.patterns)
+  assert.equal(new Set(g.options.routine).size,3)
+  assert.ok(g.options.routine.every((m,i,row)=>m!==row[i-1]))
+  for(let i=0;i<5;i++){
+    const row=g.pattern, length=i<2?2:3
+    assert.equal(g.move,row.at(-1))
+    for(let j=length;j<row.length;j++)assert.equal(row[j],row[j-length])
+    assert.equal(g.message,'What move comes next?')
+    g.chooseMove(0,g.move==='wide'?'hug':'wide')
+    assert.ok(g.retrying)
+    assert.ok(!g.message.includes(g.answer))
+    assert.equal(g.index,i)
+    g.replayDance()
+    assert.equal(g.demoBeat,0)
+    g.chooseMove(0,g.move)
+    assert.ok(g.showing)
+    g.next()
+  }
+  assert.equal(g.result,'You grew five flowers!')
+  const guided=new Round({...setup('wings'),dance:'routine',routine:['wave']})
+  assert.equal(guided.move,'wave')
+  const free=new Round({...setup('wings'),dance:'free'})
+  free.chooseMove(0,'wide')
+  assert.equal(free.actions[0],'wide')
+  assert.ok(!free.waiting)
+})
+test('A demonstration or repeated wrong pose never spends more attempts',()=>{
+  const g=new Round({...setup('wings'),camera:true})
+  const hold=(move,n)=>{for(let i=0;i<n;i++)g.tick(100,[pose(move)],frame)}
+  hold('up',40)
+  assert.equal(g.sequence,0)
+  hold('up',14)
+  assert.equal(g.sequence,1)
+  assert.ok(g.retrying)
+  hold('wide',4)
+  for(let i=0;i<5;i++)g.tick(100,[pose('wide')],frame,null)
+  hold('wide',3)
+  assert.ok(!g.showing)
+  hold('wide',5)
+  assert.ok(g.showing)
+})
+test('Every island level has three distinct choices and one mathematical answer',()=>{
+  for(let variant=0;variant<12;variant++){
+    for(let level=0;level<levels.length;level++){
+      const g=new Round({...setup('lava'),level,variant})
+      for(let i=0;i<5;i++){
+        const q=crossing(level,i,variant)
+        assert.deepEqual(g.question,q)
+        assert.equal(new Set(q.numbers).size,3)
+        assert.ok(q.numbers.includes(q.answer))
+        assert.ok(q.numbers.every(n=>n>=0 && Number.isInteger(n)))
+        const numbers=q.puzzle.match(/\d+/g)?.map(Number)??[]
+        const [a,b,c]=numbers
+        if(level===0)assert.equal(q.answer,q.stars)
+        if(level===1 || level===3)assert.equal(q.answer,2*b-a)
+        if(level===2)assert.deepEqual(q.numbers.filter(n=>n%2===Number(q.prompt.includes('odd'))),[q.answer])
+        if(level===4)assert.equal(q.answer,q.puzzle.includes('+')?a+b:a-b)
+        if(level===5)assert.equal(q.answer,a*b)
+        if(level===6)assert.equal(q.answer,a+c-b)
+        g.choose(String(q.numbers.find(n=>n!==q.answer)))
+        assert.equal(g.message,q.hint)
+        assert.equal(g.index,i)
+        g.choose(g.answer)
+        assert.equal(g.message,q.fact)
+        g.next()
+      }
+      assert.ok(g.finished)
+    }
+  }
+})
+test('Islands require a stable lane and a fresh raise after tracking loss or a crossing',()=>{
+  const input=new IslandInput()
+  const sample=(move,dx=0,seated=false)=>input.sample(pose(move).map(p=>({...p,x:p.x+dx})),100,seated)
+  sample('rest')
+  assert.equal(input.lane,1)
+  sample('rest',-80)
+  assert.equal(input.lane,0)
+  for(let i=0;i<3;i++)assert.equal(sample('up',-80),-1)
+  input.sample(null,100,false)
+  for(let i=0;i<12;i++)assert.equal(sample('up',-80),-1)
+  sample('rest',-80)
+  for(let i=0;i<4;i++)assert.equal(sample('up',-80),-1)
+  assert.equal(sample('up',-80),0)
+  for(let i=0;i<12;i++)assert.equal(sample('up',80),-1)
+  input.reset()
+  sample('rest',0,true)
+  sample('rest',34,true)
+  assert.equal(input.lane,2)
+  const g=new Round({...setup('lava'),camera:true})
+  for(let i=0;i<5;i++)g.tick(100,[pose('rest')],frame)
+  for(let i=0;i<7;i++)g.tick(100,[pose('up')],frame)
+  assert.ok(g.showing)
+  g.next()
+  for(let i=0;i<12;i++)g.tick(100,[pose('up')],frame)
+  assert.equal(g.sequence,1)
 })

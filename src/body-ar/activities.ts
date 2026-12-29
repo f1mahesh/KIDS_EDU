@@ -10,7 +10,8 @@ export const balletLessons:Record<BalletMove,{cue:string; feedback:string}>={
 
 export const activities = [
   { id:'dino', name:'Dinosaur Mirror', group:'Transform', tip:'Stretch with a tiny T. rex.', hint:'Let the dinosaur copy you. Try each move on the card.' },
-  { id:'wings', name:'Magic Wings', group:'Transform', tip:'Flap your butterfly wings.', hint:'Stretch your arms up and down to open and fold your wings.' },
+  { id:'wings', name:'Magic Wings', group:'Transform', tip:'Dance a butterfly pattern to grow flowers.', hint:'Watch the butterfly dance. Do the next move in the pattern to grow a flower.' },
+  { id:'lava', name:'Lava Number Islands', group:'Challenge', tip:'Cross the lava on number islands.', hint:'Tap the answer to help Pip cross. With a camera, step or lean to choose an island, then raise both hands.' },
   { id:'robot', name:'Robot Dance', group:'Transform', tip:'Teach a robot your dance.', hint:'Make a dance together. Match each move or try your own.' },
   { id:'skeleton', name:'Human Skeleton', group:'Discover', tip:'Find the bones inside you.', hint:'Point to each bone on your body with one hand, or tap it on the picture.' },
   { id:'puppet', name:'Animal Puppet', group:'Transform', tip:'Bring a little fox to life.', hint:'Be the puppeteer. Try the moves and give your fox a costume.' },
@@ -51,7 +52,9 @@ export const bones = [
 export const words = ['CAT','SUN','FOX','STAR','MOON','APPLE']
 export type Options = {
   activity:Activity; seated?:boolean; players:number; routine:Move[]; word:string; camera:boolean; rear:boolean
+  dance?:'patterns'|'routine'|'free'; level?:number; variant?:number
 }
 export const defaultSettings = (activity:Activity):Options=>({
-  activity, players:activity.id==='family'?2:1, routine:[...routines[activity.id]??[]], word:words[0], camera:false, rear:false
+  activity, players:activity.id==='family'?2:1, routine:[...routines[activity.id]??[]], word:words[0], camera:false, rear:false,
+  dance:activity.id==='wings'?'patterns':undefined, level:0
 })

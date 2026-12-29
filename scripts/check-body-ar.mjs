@@ -72,6 +72,16 @@ async function testGames(){
     await byName(page,'Play with buttons').click()
     const main=page.locator('.ba-session')
     await expect(main).toHaveAttribute('data-game',a.id)
+    const advance=async()=>{
+      // A screenshot on a busy browser can outlast the success animation.
+      // Accept automatic advance only when the exact next step is reached.
+      const next=page.locator('.ba-next')
+      try{await next.click({timeout:1600})}catch(error){
+        if(error.name!=='TimeoutError')throw error
+      }
+      game.next()
+      await expect(main).toHaveAttribute('data-step',String(game.index))
+    }
     const press=m=>page.locator('[data-move='+m+']').click()
     if(a.id==='dino'||a.id==='robot'){
       await page.waitForFunction(()=>document.querySelectorAll('.ba-layer')[2].width>300)
@@ -86,6 +96,33 @@ async function testGames(){
       await byName(page,'Read aloud').click()
       await expect.poll(()=>page.evaluate(()=>window.spoken.length)).toBeGreaterThan(0)
       await byName(page,'Mute').click()
+    }
+    if(a.id==='wings'){
+      await capture(page,'pattern')
+      await press('hug')
+      await expect(page.locator('.ba-instruction')).toContainText('first two')
+      await byName(page,'Replay pattern').click()
+      await expect(page.locator('[data-beat=blank]')).toBeVisible()
+    }
+    if(a.id==='lava'){
+      await page.waitForFunction(()=>document.querySelectorAll('.ba-scene canvas').length>=5)
+      await capture(page,'lava')
+      await byName(page,'3').tap()
+      await expect(page.locator('.ba-instruction')).toContainText('Count each star')
+      await byName(page,'3').focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(byName(page,'2')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.ba-next')).toBeVisible()
+      game.choose(game.answer)
+      await page.waitForTimeout(520)
+      await capture(page,'lava-moving')
+      await page.waitForTimeout(830)
+      await capture(page,'lava-landed')
+      await advance()
+      await page.setViewportSize(mobile)
+      await capture(page,'lava-phone')
+      await page.setViewportSize(desktop)
     }
     if(['copy','planets','skeleton','puppet','football','ballet'].includes(a.id)){
       await page.waitForTimeout(150)
@@ -128,8 +165,11 @@ async function testGames(){
         await page.waitForTimeout(145);await capture(page,a.id+'-moving')
         await page.waitForTimeout(295);await capture(page,a.id+'-after')
       }
-      await page.locator('.ba-next').click()
-      game.next()
+      if(a.id==='wings' && game.index===4){
+        await page.waitForTimeout(780)
+        await capture(page,'pattern-garden')
+      }
+      await advance()
     }
     await expect(page.getByRole('dialog')).toContainText(game.result)
     if(a.id==='letters')await capture(page,'finish')
@@ -175,10 +215,15 @@ async function skeletonCamera(){
   const page=await pageFor(mobile,1)
   await page.addInitScript(()=>{
     const fillText=CanvasRenderingContext2D.prototype.fillText
+    const ellipse=CanvasRenderingContext2D.prototype.ellipse
     window.questionMarks=0
     CanvasRenderingContext2D.prototype.fillText=function(text,...args){
       if(text==='?')window.questionMarks++
       return fillText.call(this,text,...args)
+    }
+    CanvasRenderingContext2D.prototype.ellipse=function(x,y,...args){
+      if(this.fillStyle==='#16a09a' && y<innerHeight*.4 && x>innerWidth*.5+15)window.rightWrist=true
+      return ellipse.call(this,x,y,...args)
     }
   })
   await page.reload()
@@ -196,6 +241,16 @@ async function skeletonCamera(){
   await expect(page.locator('video')).toHaveCSS('object-fit','contain')
   await byName(page,'Fill').tap()
   await expect(page.locator('video')).toHaveCSS('object-fit','cover')
+  await page.evaluate(()=>{window.bodyMove='wave';window.rightWrist=false})
+  await expect(page.locator('video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
+  await expect.poll(()=>page.evaluate(()=>window.rightWrist)).toBe(true)
+  await byName(page,'Pause').tap()
+  await byName(page,'Use rear camera').tap()
+  await page.evaluate(()=>{window.rightWrist=false})
+  await byName(page,'Resume camera').tap()
+  await expect.poll(()=>page.evaluate(()=>window.bodyCameraFacing)).toEqual({exact:'environment'})
+  await expect(page.locator('video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
+  await expect.poll(()=>page.evaluate(()=>window.rightWrist)).toBe(true)
   await byName(page,'skull').tap()
   await expect(page.locator('.ba-instruction')).toContainText('brain')
   await byName(page,'Buttons').tap()
@@ -234,12 +289,25 @@ async function camera(people) {
   await capture(page,id+'-next')
   await byName(page,'Pause').click()
   await expect.poll(active).toBe(false)
+  if(!family)await page.getByLabel('Garden background').uncheck()
   await page.mouse.click(2,2)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog',{name:'Paused'})).toBeVisible()
   await expect.poll(active).toBe(false)
   await byName(page,'Resume camera').click()
   await expect.poll(active).toBe(true)
+  if(!family){
+    await page.waitForFunction(()=>{
+      const c=document.querySelectorAll('canvas.ba-layer')[2]
+      if(!document.querySelector('video').videoWidth || document.querySelector('.ba-note') || !c)return false
+      const ctx=c.getContext('2d')
+      // Only look for wings at shoulder height. Earned flowers near the
+      // bottom remain visible even while the new tracker is warming up.
+      return ctx.getImageData(0,0,1,1).data[3]===0 &&
+        ctx.getImageData(0,c.height*.34,c.width,c.height*.17).data.some((v,i)=>i%4===3 && v>100)
+    },undefined,{timeout:20000})
+    await capture(page,'wings-room')
+  }
   await byName(page,'All activities').click()
   await expect.poll(active).toBe(false)
   await expect.poll(()=>page.evaluate(()=>!!document.fullscreenElement)).toBe(false)
@@ -290,8 +358,67 @@ async function balletSeated(){
   await capture(page,'ballet-seated')
   await page.close()
 }
+async function lavaCamera(){
+  const page=await pageFor(mobile,1)
+  await activity(page,'lava').tap()
+  await byName(page,'Use camera').tap()
+  await byName(page,'Start camera').tap()
+  const middle=byName(page,'2')
+  await expect(middle).toHaveAttribute('data-selected','true',{timeout:25000})
+  await capture(page,'lava-camera')
+  await page.evaluate(()=>window.bodyMove='up')
+  await expect(page.locator('main')).toHaveAttribute('data-step','1',{timeout:20000})
+  await page.evaluate(()=>{window.bodyMove='rest';window.bodyOffset=86})
+  await expect(byName(page,'4')).toHaveAttribute('data-selected','true',{timeout:15000})
+  await page.evaluate(()=>window.bodyMove='up')
+  await expect(page.locator('main')).toHaveAttribute('data-step','2',{timeout:20000})
+  await byName(page,'Buttons').tap()
+  await expect.poll(()=>page.evaluate(()=>window.bodyStreams.at(-1).active)).toBe(false)
+  await page.setViewportSize({width:844,height:390})
+  await capture(page,'lava-landscape')
+  await page.close()
+  results.lavaCamera=true
+}
+async function lessons(){
+  const page=await pageFor({width:320,height:568},0)
+  await activity(page,'wings').tap()
+  await byName(page,'Follow moves').tap()
+  await byName(page,'Make your own routine').tap()
+  await page.getByLabel('Move 1',{exact:true}).selectOption('hug')
+  await byName(page,'Play with buttons').tap()
+  await expect(page.locator('.ba-instruction')).toContainText('Hands together')
+  await byName(page,'All activities').tap()
+  await activity(page,'wings').tap()
+  await byName(page,'Free play').tap()
+  await byName(page,'Play with buttons').tap()
+  await page.locator('[data-move=wide]').tap()
+  await expect(page.locator('.ba-instruction')).toContainText('Make your own')
+  await byName(page,'All activities').tap()
+  await activity(page,'lava').tap()
+  await page.getByLabel('Choose a level').selectOption('5')
+  await byName(page,'Play with buttons').tap()
+  const round=new Round({...defaultSettings(activities.find(a=>a.id==='lava')),level:5})
+  while(!round.finished){
+    await expect(page.locator('.ba-sum b')).toContainText(round.question.puzzle)
+    await byName(page,round.answer).tap()
+    await byName(page,'Next').tap()
+    round.choose(round.answer)
+    round.next()
+  }
+  await page.getByRole('button',{name:/Next level/}).tap()
+  await expect(page.locator('.ba-sum')).toContainText('Find the missing number')
+  await capture(page,'missing-number')
+  await byName(page,'Camera').tap()
+  await byName(page,'Start camera').tap()
+  await expect(page.getByRole('status')).toContainText('denied')
+  await expect(page.locator('.ba-island')).toHaveCount(3)
+  await page.close()
+  results.lessons=true
+}
 try{
   await testGames()
+  await lessons()
+  await lavaCamera()
   await balletSeated()
   await balletCamera()
   await testDenied()

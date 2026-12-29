@@ -1,5 +1,5 @@
 import type { Pose } from './pose'
-import { fitFrame, Players, project } from './tracking/players.ts'
+import { fitFrame, mirrorPoint, Players, project } from './tracking/players.ts'
 import { Runner } from './tracking/runner.ts'
 import type { Detection, Expression } from './tracking/worker'
 
@@ -14,7 +14,7 @@ class Silhouette {
   private rgba?: ImageData
 
   paint(masks: NonNullable<Detection['masks']>, frame: ReturnType<typeof fitFrame>,
-    width: number, height: number, mirror: boolean) {
+    width: number, height: number) {
     const source = this.source, canvas = this.output
     const first = masks[0]
     if (!this.rgba || source.width !== first.width || source.height !== first.height) {
@@ -37,7 +37,7 @@ class Silhouette {
       canvas.height = h
     }
     const ctx = canvas.getContext('2d')!
-    ctx.setTransform((mirror ? -w : w) / width, 0, 0, h / height, mirror ? w : 0, 0)
+    ctx.setTransform(-w / width, 0, 0, h / height, w, 0)
     ctx.clearRect(0, 0, width, height)
     ctx.drawImage(source, frame.x, frame.y, frame.width, frame.height)
     return canvas
@@ -50,7 +50,6 @@ export class BodyTracker {
   private readonly runner = new Runner()
   private stream?: MediaStream
   private status: 'new' | 'opening' | 'ready' | 'closed' | 'interrupted' = 'new'
-  private mirrored = true
   private count = 1
   private players = new Players(1)
   private view = ''
@@ -73,7 +72,6 @@ export class BodyTracker {
     this.status = 'opening'
     this.count = Math.min(4, Math.max(1, Math.floor(people)))
     this.players = new Players(this.count)
-    this.mirrored = !rear
     try {
       window.addEventListener('pagehide', this.interrupted, { once: true })
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -136,14 +134,14 @@ export class BodyTracker {
     if (result) {
       const view = fitFrame(videoWidth, videoHeight, width, height, fit)
       const poses = result.landmarks.flatMap((points, i) =>
-        points.length === 33 ? [project(points, result.worldLandmarks[i], view, this.mirrored)] : [])
+        points.length === 33 ? [project(points, result.worldLandmarks[i], view)] : [])
       observed = this.players.update(poses, nowMs, view)
       this.expressionReady=Boolean(result.expressionReady)
-      this.expression=result.expression && {...result.expression,hands:result.expression.hands.map(hand=>({...hand,
-        x:view.x+(this.mirrored?1-hand.x:hand.x)*view.width,y:view.y+hand.y*view.height}))}
+      this.expression=result.expression && {...result.expression,hands:result.expression.hands.map(hand=>(
+        {...hand,...mirrorPoint(hand.x,hand.y,view)}))}
       const masks = result.masks
       this.mask = masks?.length
-        ? (this.silhouette ??= new Silhouette()).paint(masks, view, width, height, this.mirrored)
+        ? (this.silhouette ??= new Silhouette()).paint(masks, view, width, height)
         : null
     }
     const poses = this.players.read(nowMs)

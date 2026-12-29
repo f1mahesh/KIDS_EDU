@@ -11,6 +11,10 @@ import { balletColours, cover, drawDancer, drawFigure, type BalletColour } from 
 import { balletMoves, basicMoves, isBalletMove, moves, mannequin, type Move } from './pose'
 import { Stage } from './stage'
 import { Round, playerColors } from './game'
+import { blooms } from './garden'
+import { danceMoves, levels } from './lessons'
+import { DanceIcon, IslandBoard, PatternStrip } from './LessonUI'
+import './lessons.css'
 
 let costumeUnlocked=false
 const groups=['All','Transform','Discover','Challenge']
@@ -27,16 +31,20 @@ const voice=()=>{
   }
   return {stop,speak}
 }
-function Picture({id}:{id:Id}) {
+function Picture({id,flowers=0}:{id:Id;flowers?:number}) {
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
     function draw(){
       const c=ref.current?.getContext('2d')
-      if(c){c.setTransform(2,0,0,2,0,0);cover(c,id)}
+      if(c){
+        c.setTransform(2,0,0,2,0,0)
+        cover(c,id)
+        if(flowers)blooms(c,320,188,flowers,Infinity,0,true,false)
+      }
     }
     draw()
     void document.fonts.ready.then(draw)
-  },[id])
+  },[id,flowers])
   return <canvas ref={ref} width="640" height="376" aria-hidden="true" className="ba-picture"/>
 }
 function Guide({move}:{move:Move}){
@@ -84,7 +92,18 @@ function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(o
     {!edit && <Picture id={activity.id}/>}
     <section>
       <h2>{activity.name}</h2>
-      <p>{activity.hint}</p>
+      <p>{options.dance==='routine'?'Follow each pose to open and fold your wings.':
+        options.dance==='free'?'Flap your wings any way you like.':activity.hint}</p>
+      {activity.id==='wings' && <fieldset className="ba-dances">
+        <legend>Choose a dance</legend>
+        {(['patterns','routine','free'] as const).map((mode,i)=><button key={mode} aria-pressed={options.dance===mode}
+          onClick={()=>{customize(false);set({...options,dance:mode})}}>{['Pattern Dance','Follow moves','Free play'][i]}</button>)}
+      </fieldset>}
+      {activity.id==='lava' && <label className="ba-level">Choose a level
+        <select value={options.level} onChange={e=>set({...options,level:Number(e.target.value)})}>
+          {levels.map((title,i)=><option value={i} key={title}>{i+1}. {title}</option>)}
+        </select>
+      </label>}
       {activity.id==='family' && <fieldset>
         <legend>Players</legend>
         {[2,3,4].map(n=><button key={n} aria-pressed={players===n} onClick={()=>set({...options,players:n})}><Users size={18}/>{n}</button>)}
@@ -94,7 +113,7 @@ function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(o
         {words.map(x=><button key={x} aria-pressed={word===x} onClick={()=>set({...options,word:x})}>{x}</button>)}
       </fieldset>}
       {activity.id==='ballet' && <p className="ba-ballet-setup">Try four shapes with your arms, then a little knee bend. Choose Seated play to practise the arm shapes only.</p>}
-      {routine.length>0 && activity.id!=='ballet' && <>
+      {routine.length>0 && activity.id!=='ballet' && (!options.dance || options.dance==='routine') && <>
         <button className="ba-link" onClick={()=>customize(!edit)} aria-expanded={edit}><SlidersHorizontal size={18}/>{edit?'Done editing':'Make your own routine'}</button>
         {edit && <div className="ba-editor">
           {routine.map((move,i)=><label key={i}>
@@ -116,12 +135,12 @@ function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(o
         <button onClick={()=>start({...options,camera:false,seated})}><Hand/> Play with buttons</button>
       </div>
       {cameraCheck && <p role="status">Grown-ups, check the space around the player before choosing Start camera.</p>}
-      <small>Make room to move. Camera video stays on this device and is never recorded.</small>
+      <small>Face the camera. Both lenses act like a mirror. Camera video stays on this device and is never recorded.</small>
     </section>
   </Dialog>
 }
 
-function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;replay:()=>void;sound:boolean;toggle:()=>void}){
+function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;replay:(level?:number)=>void;sound:boolean;toggle:()=>void}){
   const [talk]=useState(voice)
   const enabled=useRef(sound)
   enabled.current=sound
@@ -138,7 +157,9 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   const {players,activity,camera,rear}=g.options
   const s=ref.current
   const ballet=g.id==='ballet'
-  const moveList=ballet?balletMoves.filter(move=>!g.seated || move!=='plie'):basicMoves
+  const lava=g.id==='lava'
+  const level=g.options.level??0
+  const moveList=g.pattern?danceMoves:ballet?balletMoves.filter(move=>!g.seated || move!=='plie'):basicMoves
   const lesson=isBalletMove(g.move)?balletLessons[g.move]:undefined
   const turn=Math.max(0,g.done.indexOf(false))
   const pause=(on:boolean)=>{
@@ -162,7 +183,14 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
     refresh()
     const hide=()=>{if(document.hidden){talk.stop();stage.pause(true)}}
     const escape=(e:KeyboardEvent)=>{
-      if(e.key==='Escape' && !stage.paused && !g.finished)stage.pause(true)
+      if(document.querySelector('dialog[open]'))return
+      if(e.key==='Escape' && !stage.paused && !g.finished){talk.stop();stage.pause(true)}
+      if(g.question && !g.waiting && ['ArrowLeft','ArrowRight'].includes(e.key)){
+        const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('.ba-island'))
+        const current=buttons.findIndex(b=>b===document.activeElement)
+        e.preventDefault()
+        buttons[current===-1?1:(current+(e.key==='ArrowRight'?1:2))%3]?.focus()
+      }
     }
     document.addEventListener('visibilitychange',hide)
     window.addEventListener('keydown',escape)
@@ -174,7 +202,7 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   },[g,talk])
   const switchSound=()=>{
     if(sound) talk.stop()
-    else talk.speak(lesson && !g.waiting?g.message+'. '+lesson.cue:g.message)
+    else talk.speak(lesson && !g.waiting?g.message+'. '+lesson.cue:g.speech)
     toggle()
   }
   const cameraControl=<button disabled={g.finished} className="ba-camera" onClick={()=>{
@@ -183,24 +211,29 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   }}>
     {camera?<><CameraOff/> Buttons</>:<><Camera/> Camera</>}
   </button>
-  return <main className={'ba-session'+(camera?' ba-live':'')+(s?.classroom?' ba-classroom':'')} data-game={g.id} data-step={g.index}>
+  return <main className={'ba-session'+(camera&&!lava?' ba-live':'')+(s?.classroom?' ba-classroom':'')+(g.pattern?' ba-pattern':'')} data-game={g.id} data-step={g.index}>
     <header>
       <button aria-label="All activities" className="ba-icon" onClick={exit}><ArrowLeft/></button>
-      <h1>{activity.name}</h1>
+      <h1>{activity.name}{g.pattern && <span>Pattern Dance</span>}</h1>
       <button onClick={switchSound} aria-label={sound?'Mute':'Read aloud'} className="ba-icon">{sound?<Volume2/>:<VolumeX/>}</button>
       <button aria-label="Help and settings" className="ba-icon" onClick={()=>{setTools(true);pause(true)}}><CircleHelp/></button>
       <button aria-label="Pause" className="ba-icon" onClick={()=>pause(true)}><Pause fill="currentColor" size={18}/></button>
     </header>
-    <div className={'ba-instruction'+(g.showing?' good':'')}>
+    {g.pattern?<PatternStrip round={g} repeat={()=>{
+      g.replayDance()
+      if(sound)talk.speak(g.speech)
+      refresh()
+    }}/>:!lava && <div className={'ba-instruction'+(g.showing?' good':'')}>
       {g.move && !g.freestyle && <Guide move={g.move}/>}
       <div aria-live="polite">{g.message}
         {lesson && !g.waiting && <small className="ba-ballet-cue">{lesson.cue}</small>}
       </div>
       {!g.freestyle && <span className="ba-count">{Math.min(g.index+(g.showing?1:0),g.total)} / {g.total}</span>}
-    </div>
+    </div>}
     <section className="ba-scene" aria-label={activity.name+' play area'}>
       <canvas className="ba-layer" aria-hidden="true" ref={back}/>
-      <video ref={video} className={'ba-layer'+(!rear?' mirror':'')} style={{objectFit:s?.fit?'contain':'cover'}} autoPlay muted playsInline hidden={!camera}/>
+      {lava && <IslandBoard round={g} refresh={refresh} paused={!!s?.paused || g.finished}/>}
+      <video ref={video} className="ba-layer mirror" style={{objectFit:s?.fit?'contain':'cover'}} autoPlay muted playsInline hidden={!camera}/>
       <canvas className="ba-layer" aria-hidden="true" ref={model} style={{filter:palette==='Berry'?'hue-rotate(110deg)':palette==='Ocean'?'hue-rotate(55deg)':undefined}}/>
       <canvas className="ba-layer" aria-hidden="true" ref={art}/>
       {!g.waiting && !s?.loading && g.targets.map(({label},i)=>
@@ -211,7 +244,7 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
       {g.showing && <button className="ba-next" onClick={()=>s?.advance()}>Next <ChevronRight/></button>}
       {g.move && !g.freestyle && !g.waiting && (camera || players>1) && <div className="ba-players">
         {g.done.map((done,i)=><span key={i} style={{borderColor:playerColors[i]}}>
-          {players>1?'P'+(i+1):ballet?'Hold one second':'Hold'}
+          {players>1?'P'+(i+1):ballet?'Hold one second':g.pattern && g.demoBeat>=0?'Watch':'Hold'}
           {done?<Check size={19}/>:<progress max={1} value={g.held[i]} aria-label={ballet?'Pose hold progress':'Player '+(i+1)+' hold'}/>}
         </span>)}
       </div>}
@@ -221,18 +254,19 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
         {players>1 && <span className="ba-turn">{g.showing?'Team complete':'Player '+(turn+1)+'’s turn'}</span>}
         <div className="ba-poses">
           {moveList.map(m=><button key={m} data-move={m} disabled={g.waiting} onClick={()=>{g.chooseMove(turn,m);refresh()}}>
-            <Guide move={m}/>{moves[m]}
+            {g.pattern?<DanceIcon move={m}/>:<Guide move={m}/>}{moves[m]}
           </button>)}
         </div>
       </>}
-      {!g.move && !camera && <span>{g.id==='skeleton'?'Tap a circle on the skeleton.':g.id==='football'?'Tap the ball or press Tab and Enter.':g.id==='letters'?'Tap a letter.':'Tap a planet.'}</span>}
-      {camera && !s?.loading && <span>{g.move?'Hold the pose for a moment.':activity.hint}</span>}
+      {!g.move && !camera && !lava && <span>{g.id==='skeleton'?'Tap a circle on the skeleton.':g.id==='football'?'Tap the ball or press Tab and Enter.':g.id==='letters'?'Tap a letter.':'Tap a planet.'}</span>}
+      {camera && !s?.loading && !lava && <span>{g.move?'Hold the pose for a moment.':activity.hint}</span>}
       <div className="ba-actions">
         {cameraControl}
-        {camera && s && <button onClick={()=>{s.manualFit=true;s.fit=!s.fit;refresh()}}
+        {camera && s && !lava && <button onClick={()=>{s.manualFit=true;s.fit=!s.fit;refresh()}}
           title={s.fit?'Fill the screen':'Show the entire camera image'}>
           {s.fit?<><Expand/> Fill</>:<><Scan/> Fit</>}
         </button>}
+        {camera && lava && <button onClick={()=>{g.resetInput();refresh()}}><Scan/>Recenter</button>}
         {g.move && players===1 && <button onClick={()=>{setTools(true);pause(true)}}><Sparkles/> Styles</button>}
       </div>
     </footer>
@@ -242,8 +276,10 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
     </section></Dialog>}
     {s?.paused && <Dialog label="Paused"><section>
       <h2>{tools?activity.name:'Paused'}</h2>
-      <p>{s.notice || activity.hint}</p>
-      {camera && !ballet && <label className="ba-setting"><input type="checkbox" checked={s.gestures} onChange={e=>{s.gestures=e.target.checked;refresh()}}/> Raise both hands for Next after a correct answer</label>}
+      <p>{s.notice || (g.id==='wings'&&!g.pattern?'Open and fold your wings by moving your arms.':activity.hint)}</p>
+      {camera && g.id==='wings' && <label className="ba-setting"><input type="checkbox" checked={s.garden}
+        onChange={e=>{s.garden=e.target.checked;refresh()}}/> Garden background</label>}
+      {camera && !ballet && !lava && !g.patterns && <label className="ba-setting"><input type="checkbox" checked={s.gestures} onChange={e=>{s.gestures=e.target.checked;refresh()}}/> Raise both hands for Next after a correct answer</label>}
       {g.move && players===1 && <fieldset><legend>Wear a costume</legend>
         {['Plain','Crown','Glasses','Stars',...(costumeUnlocked?['Halo']:[])].map(item=><button key={item} aria-pressed={item===accessories}
           onClick={()=>{s.costume=item;setAccessories(item)}}>{item}</button>)}
@@ -260,7 +296,7 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
       {camera && players===1 && g.move && !ballet && <label className="ba-setting"><input type="checkbox" checked={s.expressions} onChange={e=>{s.expressions=e.target.checked;refresh()}}/> Smile, blink and pinch effects</label>}
       <label className="ba-setting"><input type="checkbox" checked={s.classroom} onChange={e=>{s.classroom=e.target.checked;refresh()}}/> Large prompts for TV or classroom</label>
       {g.move && players===1 && !g.showing && !ballet && <fieldset><legend>Play style</legend>
-        <button aria-pressed={!g.freestyle} onClick={()=>{g.freestyle=false;refresh()}}>Follow moves</button>
+        <button aria-pressed={!g.freestyle} onClick={()=>{g.freestyle=false;if(g.pattern)g.replayDance();refresh()}}>{g.patterns?'Pattern Dance':'Follow moves'}</button>
         <button aria-pressed={g.freestyle} onClick={()=>{g.freestyle=true;refresh()}}>Free play</button>
       </fieldset>}
       {g.id==='robot' && s.canLoad && <div className="ba-rig">
@@ -277,15 +313,21 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
       <div className="ba-modes">
         <button className="ba-primary" onClick={()=>pause(false)}><Play size={18}/>{camera?'Resume camera':'Resume'}</button>
         {camera && <button onClick={()=>{s.touch();s.pause(false);setTools(false)}}>Continue with buttons</button>}
-        <button aria-label={camera?'Restart camera round':'Restart'} onClick={replay}><RotateCcw/></button>
+        <button aria-label={camera?'Restart camera round':'Restart'} onClick={()=>replay()}><RotateCcw/></button>
         <button onClick={exit}>All activities</button>
       </div>
     </section></Dialog>}
     {g.finished && <Dialog label="Well done" onClose={exit}>
-      <Picture id={g.id}/>
-      <section><h2>{g.result}</h2><p>{ballet?'Can you show someone your favourite arm shape?':g.fact}</p><small>{ballet?g.options.routine.map(move=>moves[move]).join(' · '):g.practiceNote}{g.move && !ballet?' A halo is now available in Styles.':''}</small>
+      <Picture id={g.id} flowers={g.pattern?g.total:0}/>
+      <section><h2>{g.result}</h2>
+        <p>{ballet?'Can you show someone your favourite arm shape?':g.pattern?'You repeated these three moves twice.':g.fact}</p>
+        {g.pattern && <div className="ba-beats ba-finale">
+          {g.pattern.slice(0,3).map((m,i)=><span key={i} data-beat={m} role="img" aria-label={moves[m]}><DanceIcon move={m}/></span>)}
+        </div>}
+        <small>{ballet?g.options.routine.map(move=>moves[move]).join(' · '):g.practiceNote}{g.move && !ballet?' A halo is now available in Styles.':''}</small>
         <div className="ba-modes">
-          <button className="ba-primary" onClick={replay}><RotateCcw/>Play again</button>
+          {lava && level<levels.length-1 && <button className="ba-primary ba-level-up" onClick={()=>replay(level+1)}>Next level · {levels[level+1]} <ChevronRight/></button>}
+          <button className={lava && level<levels.length-1?'':'ba-primary'} onClick={()=>replay()}><RotateCcw/>Play again</button>
           <button onClick={exit}><House/>All activities</button>
         </div>
       </section>
@@ -317,7 +359,8 @@ function App(){
       previous.current?.focus({preventScroll:true})
     })
   }
-  if(round)return <Session key={serial} round={round} exit={exit} replay={()=>play(round.options)}
+  if(round)return <Session key={serial} round={round} exit={exit} replay={(level)=>play({...round.options,
+    level:level??round.options.level, variant:round.finished && level===undefined?(round.options.variant??0)+1:round.options.variant})}
     sound={sound} toggle={()=>toggle(!sound)}/>
   return <main className="ba-hub">
     <header>

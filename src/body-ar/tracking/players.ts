@@ -18,10 +18,15 @@ const torso = (pose: Pose) => {
   }
 }
 
-export function project(points: Pose, world: Pose | undefined, view: Frame, mirrored: boolean) {
+// Both game cameras face the player. Reflect image coordinates once, then
+// apply the same viewport crop to the pose and any hand overlays.
+export function mirrorPoint(x: number, y: number, view: Frame) {
+  return { x: view.x + (1 - x) * view.width, y: view.y + y * view.height }
+}
+
+export function project(points: Pose, world: Pose | undefined, view: Frame) {
   const pose = points.map(({ x, y, z, visibility }) => ({
-    x: view.x + (mirrored ? 1 - x : x) * view.width,
-    y: view.y + y * view.height,
+    ...mirrorPoint(x, y, view),
     z: z * view.width,
     visibility: x < 0 || x > 1 || y < 0 || y > 1 ? 0 : visibility
   }))
