@@ -457,7 +457,11 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
     if (previousPort === undefined) delete process.env.AI_PORT;
     else process.env.AI_PORT = previousPort;
   });
-  const vite = await createViteServer({ server: { host: '127.0.0.1', port: 0, ws: false, watch: null } });
+  const vite = await createViteServer({
+    // This test only reads HTML and uses SSR. Avoid racing a cold browser dependency scan at shutdown.
+    optimizeDeps: { noDiscovery: true },
+    server: { host: '127.0.0.1', port: 0, ws: false, watch: null, preTransformRequests: false }
+  });
   t.after(() => vite.close());
   await vite.listen();
   const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
