@@ -29,7 +29,7 @@ npm run build
 npm run preview
 ```
 
-Deploy the **contents of `dist/`** to a static HTTPS origin. Keep all relative paths together including the shared chunks, fonts, worker and `offline-assets.json`. GitHub Pages builds this folder in the existing workflow. The game also works below a repository subpath or on Firebase Hosting. A direct first visit warms the local game resources in production. The existing Playroom **Grown-ups → Offline Play** download also includes the game. Checkout needs connectivity. Available offline speech voices vary by device.
+Run `npm run deploy` from the project root to build and publish **`dist/`** to Firebase Hosting. Keep all relative paths together including the shared chunks, fonts, worker and `offline-assets.json`. A direct first visit warms the local game resources in production. The existing Playroom **Grown-ups → Offline Play** download also includes the game. Checkout needs connectivity. Available offline speech voices vary by device.
 
 ## Camera and controls
 

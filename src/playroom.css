@@ -272,6 +272,21 @@ html:has(.ps-expanded) { overflow: hidden; }
 .ps-coach p { font-weight: 900; line-height: 1.12; }
 .ps-coach small { font-size: .8rem; color: var(--soft-ink); }
 .ps-adults > p { color: var(--soft-ink); }
+.ps-account {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px 20px; margin: 14px 0 20px; padding: 16px 18px; border-radius: 18px;
+  border: 1px solid var(--line); background: var(--white); font: 600 .96rem/1.5 var(--body);
+  color: var(--soft-ink); overflow-wrap: anywhere;
+}
+.ps-account h2 {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--ink);
+  font: 550 1.25rem/1.25 var(--display);
+}
+.ps-account h2 svg, .ps-account [role="alert"] { color: var(--purple); }
+.ps-account [role="alert"] { flex-basis: 100%; font-weight: 800; }
+.ps-account button:disabled { cursor: wait; opacity: .65; }
+.ps-google { cursor: pointer; border-radius: 24px; padding-block: 4px; }
+.ps-google:hover:enabled img { border-radius: 24px; box-shadow: 0 2px 5px var(--line); }
 .ps-adult-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .ps-vocabulary-category { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; font-weight: 800; }
 .ps-vocabulary-category select { min-height: 44px; padding: 0.4rem; border: 1px solid var(--line); border-radius: 0.65rem; background: var(--white); color: var(--ink); }

@@ -5,5 +5,10 @@ dist/
 .env
 .env.*
 !.env.example
+.firebase/
+firebase-debug*.log
+ui-debug.log
+database-debug.log
+firebase.auth.local.json
 /public/vision/vision_bundle.mjs
 /public/vision/wasm/

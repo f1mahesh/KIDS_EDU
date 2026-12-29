@@ -4,7 +4,7 @@ An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for ki
 
 ## PlaySpark Body AR
 
-Choose **Move & Play → Body AR** or open [body-ar.html](./body-ar.html). Ten activities support a camera or touch and keyboard controls. The [Body AR guide](./src/body-ar/README.md) covers body tracking, custom routines, local robot avatars and browser checks.
+Choose **Move & Play → Body AR** or open [body-ar.html](./body-ar.html). All twelve activities work with a camera or with touch and keyboard controls. Finish a butterfly dance in **Magic Wings → Pattern Dance**, or help Pip cross **Lava Number Islands** by solving number puzzles. The [Body AR guide](./src/body-ar/README.md) covers body tracking, custom routines, local robot avatars and browser checks.
 
 ## PlaySpark AR Lab · Living Room Solar System
 
@@ -60,7 +60,7 @@ On a fresh visit, use the category links on Home, open a starter game, complete 
 
 ### Offline play and updates
 
-Use **Check Update & Hard Refresh** in Settings to check the server and reload. A saved offline download stays usable if the replacement download fails. Test this on the production build or GitHub Pages. Download once, close the app, enable airplane mode, then reopen it and try a touch game and a camera game.
+Use **Check Update & Hard Refresh** in Settings to check the server and reload. A saved offline download stays usable if the replacement download fails. Test this on the production build or Firebase Hosting. Download once, close the app, enable airplane mode, then reopen it and try a touch game and a camera game.
 
 ### Jungle Explorer art pipeline
 
@@ -79,15 +79,34 @@ gltf-transform draco artifacts/jungle-source/jaguar-light.glb public/jungle/jagu
 
 Use UASTC for new normal, ORM, and cutout textures. Use ETC1S for opaque color textures. Install Khronos KTX-Software for the glTF Transform `uastc` and `etc1s` steps. Generate mipmaps and check the result at the game camera distance. Vite bundles the Draco and Basis decoders locally, and the production manifest includes them with the jungle assets. Source foliage, lighting, and ambient audio credits ship in `public/jungle/graphics-credits.txt`.
 
-## Hosting on GitHub Pages
+## Firebase Hosting and Google sign-in
 
-PlaySpark’s word games share a practice library. Choose a category in **Grown-ups → Practice words**. Games prefer fresh words at the activity’s level, including matching words from Vocabulary Test, and use the bundled phonics curriculum when a category runs short. GitHub Pages refreshes the bundled samples on deployment. Run `npm run vocab:refresh` to refresh them locally before building.
-All asset, bundle, and service-worker paths are relative (`./` with `base: './'` in `vite.config.ts`), so it works out of the box on both root domains and repository subpaths (e.g. `https://<username>.github.io/<repo>/`):
+Open [PlaySpark on Firebase](https://playspark-edu.web.app/) and choose **Grown-ups → Sign in with Google**. Anyone can play as a guest. A grown-up can sign out in the same panel. The Google login uses Firebase Authentication and lasts for the current tab. It does not grant access to the AI backend, bypass a parent check, or sync children's profiles, scores or drawings.
 
-1. Push this repository to GitHub (`main` branch).
-2. Open **Settings → Pages** in your GitHub repository.
-3. Under **Build and deployment**, select **GitHub Actions** as the source.
-4. The workflow in `.github/workflows/deploy.yml` automatically builds `dist/` (`npm ci && npm run build`) and publishes your Liquid Glass PWA on every push!
+Browser storage belongs to each web address. Using the same address after switching hosts keeps local data available. To move profiles and stars to a different address, unlock **Grown-Ups Device Storage & Backup** on the old site, choose **Save to Files / Download JSON**, then use **Import Restore** on the new site. Import replaces its profiles, so back them up first. Download offline games again on the new address.
+
+### Publish a release
+
+GitHub Actions runs tests and builds the app. Releases are manual. With Node 24 and the [Firebase CLI](https://firebase.google.com/docs/cli) installed, run these commands from the project root.
+
+```sh
+firebase login
+npm ci
+npm test
+npm run deploy
+```
+
+`.firebaserc` selects `playspark-edu`. The deploy command builds and uploads only `dist/` to Firebase Hosting. Keep `VITE_DEV_UNLOCK=false` for a paid release. Set the public checkout link or separate AI service origin in `.env.local` if needed. Never put provider secrets in a `VITE_` variable.
+
+The hosted app reads Firebase's public web configuration from `/__/firebase/init.json` when Grown-ups opens. The service worker excludes `/__/` so OAuth callbacks and configuration stay out of the offline cache. Google is enabled in Firebase Authentication. When adding a new site, authorize its domain in Authentication and include its hostname in `GrownUpAccount.tsx`. The button artwork comes from [Google’s sign-in assets](https://developers.google.com/identity/branding-guidelines).
+
+### Test sign-in locally
+
+Local builds use guest play by default. To test with fake users, run `firebase emulators:start --project demo-playspark --only auth` in one terminal. In another, run `npx playwright install chromium` once, then `npm run check:auth`. For interactive testing, set `VITE_AUTH_EMULATOR=true` in `.env.local` and run `npm run dev`. The emulator is disabled in production.
+
+### Practice words
+
+Choose a category in **Grown-ups → Practice words**. Games prefer fresh words at the activity’s level, including matching words from Vocabulary Test, and use the bundled phonics curriculum when a category runs short. Run `npm run vocab:refresh` to refresh the samples before a release.
 
 ## Local Development & Testing
 Install dependencies once and start the Vite dev server:

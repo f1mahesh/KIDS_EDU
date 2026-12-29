@@ -44,7 +44,7 @@ If automatic routing selects an upstream that rejects image generation, the revi
 
 ## Deployment
 
-The existing GitHub Pages build stays static. For a hosted studio, serve the AI process separately over HTTPS and proxy `/api/colouring/` on the app origin, or build the frontend with the HTTPS AI origin in `VITE_AI_API_URL` and set `AI_ALLOWED_ORIGINS` to the exact frontend origin on the service. With a shared key, restrict the routes with authentication at the hosting proxy before exposing them publicly. For a BYOK-only deployment, leave the server provider keys unset.
+Firebase Hosting serves the static frontend. For a hosted studio, serve the AI process separately over HTTPS and proxy `/api/colouring/` on the app origin, or build the frontend with the HTTPS AI origin in `VITE_AI_API_URL` and set `AI_ALLOWED_ORIGINS` to the exact frontend origin on the service. With a shared key, restrict the routes with authentication at the hosting proxy before exposing them publicly. The optional Google sign-in in Grown-ups does not secure these routes. For a BYOK-only deployment, leave the server provider keys unset.
 
 The `npm run ai:serve` terminal prints `[PlaySpark AI]` worksheet diagnostics with a run ID. For Gemini native images, look for `image.response` and `gemini.output`. For line art from text, look for `gemini.text_output` and `worksheet.awaiting_approval` with `task` set to `review`. Approve the safety review in the studio to finish the worksheet. Open **Model response** below the token totals to inspect the text Gemini returned. Terminal logs omit keys, prompts, generated text, and image data. Set `AI_DEBUG=0` in `.env` and restart the service to disable the diagnostics.
 

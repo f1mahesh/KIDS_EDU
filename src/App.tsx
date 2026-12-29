@@ -9,6 +9,7 @@ import { LegacyGamesHost } from './components/LegacyGamesHost';
 import { LetterTracingGame } from './components/drawing/LetterTracingGame';
 import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
 import { PwaSettingsView } from './components/PwaSettingsView';
+import { GrownUpAccount } from './components/GrownUpAccount';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { canFullscreen, enterFullscreen, exitFullscreen, fullscreenElement } from './components/playFullscreen';
@@ -492,6 +493,7 @@ export default function App() {
         </button>}
         {activeTab === 'settings' && !isLegacyActive && <section className="ps-adults">
           <h1 className="ps-room-title">Grown-ups</h1>
+          <GrownUpAccount />
           <p>Choose an age, manage profiles, or see what your child has played.</p>
           <div className="ps-adult-actions">
             <button type="button" className="ps-listen" onClick={openProfileModal}>👤 Profile & age</button>

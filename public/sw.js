@@ -188,5 +188,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || !url.href.startsWith(scope) || url.href === manifestUrl) return;
+  // Firebase Hosting owns /__/ (including OAuth callbacks and runtime config).
+  if (url.pathname.startsWith('/__/')) return;
   event.respondWith(serve(request, url));
 });
