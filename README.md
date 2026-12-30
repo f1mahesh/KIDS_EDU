@@ -79,15 +79,24 @@ gltf-transform draco artifacts/jungle-source/jaguar-light.glb public/jungle/jagu
 
 Use UASTC for new normal, ORM, and cutout textures. Use ETC1S for opaque color textures. Install Khronos KTX-Software for the glTF Transform `uastc` and `etc1s` steps. Generate mipmaps and check the result at the game camera distance. Vite bundles the Draco and Basis decoders locally, and the production manifest includes them with the jungle assets. Source foliage, lighting, and ambient audio credits ship in `public/jungle/graphics-credits.txt`.
 
-## Firebase Hosting and Google sign-in
+## Development and production sites
+
+| Site | How updates are published |
+| --- | --- |
+| [GitHub Pages development](https://f1mahesh.github.io/KIDS_EDU/) | Push to `main`. GitHub Actions publishes the build after tests pass. |
+| [Firebase production](https://playspark-edu.web.app/) | Run the manual release command from the commit you want to publish. |
+
+If you saved games offline, use **Check Update & Hard Refresh** on the site you want to update.
+
+### Firebase Hosting and Google sign-in
 
 Open [PlaySpark on Firebase](https://playspark-edu.web.app/) and choose **Grown-ups → Sign in with Google**. Anyone can play as a guest. A grown-up can sign out in the same panel. The Google login uses Firebase Authentication and lasts for the current tab. It does not grant access to the AI backend, bypass a parent check, or sync children's profiles, scores or drawings.
 
 Browser storage belongs to each web address. Using the same address after switching hosts keeps local data available. To move profiles and stars to a different address, unlock **Grown-Ups Device Storage & Backup** on the old site, choose **Save to Files / Download JSON**, then use **Import Restore** on the new site. Import replaces its profiles, so back them up first. Download offline games again on the new address.
 
-### Publish a release
+### Publish a production release
 
-GitHub Actions runs tests and builds the app. Releases are manual. With Node 24 and the [Firebase CLI](https://firebase.google.com/docs/cli) installed, run these commands from the project root.
+With Node 24 and the [Firebase CLI](https://firebase.google.com/docs/cli) installed, run these commands from the project root at the revision you want to release.
 
 ```sh
 firebase login
