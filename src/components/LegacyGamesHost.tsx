@@ -10,9 +10,6 @@ const gameViews = LEGACY_VIEWS_HTML + `
     <div id="space-explorer-mount">
       <button type="button" class="back-btn" data-action="go-home">← Home</button>
     </div>
-  </section>
-  <section id="view-rooftop-rescue" class="view" aria-label="Rooftop Rescue">
-    <div id="rooftop-rescue-mount"></div>
   </section>`;
 
 interface LegacyGamesHostProps {

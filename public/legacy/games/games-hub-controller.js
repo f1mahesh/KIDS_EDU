@@ -23,7 +23,6 @@ class GamesHubController {
     this.birdGame = null;
     this.jungleSession = null;
     this.spaceSession = null;
-    this.rooftopSession = null;
     this.snakeGame = null;
     this.snake2dGame = null;
     this.magicMixer = new MagicMixerGame({
@@ -85,10 +84,6 @@ class GamesHubController {
     if (exceptView !== 'spaceExplorer') {
       this.spaceSession?.abort();
       this.spaceSession = null;
-    }
-    if (exceptView !== 'rooftopRescue') {
-      this.rooftopSession?.abort();
-      this.rooftopSession = null;
     }
     if (exceptView !== 'funSnake2d' && this.snake2dGame) this.snake2dGame.stop();
     if (exceptView !== 'puzzle' && this.picturePuzzle) this.picturePuzzle.stop();
@@ -761,23 +756,6 @@ class GamesHubController {
         console.error(error);
         mount.textContent = 'The rainforest could not open. Go home and try again.';
       }
-    });
-  }
-
-  openRooftopRescue(input) {
-    this.showView('rooftopRescue');
-    this.rooftopSession?.abort();
-    const session = new AbortController();
-    this.rooftopSession = session;
-    const mount = $('rooftop-rescue-mount');
-    mount.innerHTML = '<div class="rr-loading"><button type="button" data-rooftop-exit>← Back</button> <span role="status">Opening Rooftop Rescue…</span></div>';
-    mount.addEventListener('click', (event) => {
-      if (event.target.closest('[data-rooftop-exit]')) this.goBack('home');
-    }, { signal: session.signal });
-    app.loadRooftopRescue(mount, input === 'camera', session.signal).catch((error) => {
-      if (session.signal.aborted) return;
-      console.error(error);
-      mount.querySelector('.rr-loading [role="status"]').textContent = 'The 3D game could not open. Go back and try again.';
     });
   }
 

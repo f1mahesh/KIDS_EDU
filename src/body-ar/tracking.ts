@@ -1,6 +1,7 @@
 import type { Pose } from './pose'
 import { fitFrame, mirrorPoint, Players, project } from './tracking/players.ts'
 import { Runner } from './tracking/runner.ts'
+import { openBodyCamera } from './tracking/openBodyCamera.ts'
 import type { Detection, Expression } from './tracking/worker'
 
 type Options = { people: number; mask: boolean; rear: boolean; expressive?:boolean }
@@ -74,15 +75,7 @@ export class BodyTracker {
     this.players = new Players(this.count)
     try {
       window.addEventListener('pagehide', this.interrupted, { once: true })
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: rear ? { exact: 'environment' } : 'user',
-          width: { ideal: this.count > 1 ? 960 : 640 },
-          height: { ideal: this.count > 1 ? 540 : 480 },
-          frameRate: { ideal: 30 }
-        }
-      })
+      const stream = await openBodyCamera(rear, this.count)
       if (this.closed) {
         stream.getTracks().forEach(t => t.stop())
         return

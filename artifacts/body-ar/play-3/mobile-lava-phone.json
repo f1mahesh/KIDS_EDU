@@ -1,0 +1,31 @@
+{
+  "mode": "mobile",
+  "state": "lava-phone",
+  "report": "artifacts/body-ar/play-3/mobile-lava-phone.json",
+  "runId": "play-3",
+  "path": "artifacts/body-ar/play-3/mobile-lava-phone.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 0,
+    "canvases": [
+      [
+        390,
+        844
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        300,
+        150
+      ]
+    ],
+    "game": "lava",
+    "step": "1"
+  },
+  "width": 390,
+  "height": 844,
+  "colors": 4964,
+  "errors": []
+}

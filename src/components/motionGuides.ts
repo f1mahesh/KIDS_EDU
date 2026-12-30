@@ -125,13 +125,6 @@ export const MOTION_GUIDES = {
     motion: 'Hold one hand, or both hands together, near the center of the camera. Move wide left or right to turn, and up or down to climb or dive. Return to center to fly straight.',
     touch: 'Drag the flight pad or use the arrow keys. Hold Boost or Space to speed up.'
   },
-  'fun-rooftop-rescue': {
-    view: 'rooftopRescue', help: 'fun-rooftop-rescue', color: '#176b58',
-    goal: 'Bring at least 12 sunshine seeds to the rooftop garden.',
-    rules: ['The robot moves forward on its own. Switch lanes to collect gold seeds and avoid planters.', 'Duck under low arches. If you bump into something, keep going.'],
-    motion: 'Clear a little space. Stand centered with your shoulders and feet visible. Take a small step left or right to change lanes, and bend your knees to duck.',
-    touch: 'Tap a lane or use Left and Right. Hold Duck, Down, or Space to duck.'
-  },
   'fun-birds': {
     view: 'funBirds', help: 'fun-birds', color: '#287fa3',
     goal: 'Take pictures of birds with the matching symbol.',

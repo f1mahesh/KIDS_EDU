@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {activities, defaultSettings, planets, words} from './activities.ts'
+import {roundActivities, defaultSettings, planets, words} from './activities.ts'
 import {Round,videoRect} from './game.ts'
 import {balletMoves, basicMoves, mannequin, matches} from './pose.ts'
 import {levels,crossing,dancePatterns,IslandInput} from './lessons.ts'
 
 const frame={x:0,y:0,w:680,h:510}
 const pose=move=>mannequin(340,255,500,move)
-const setup=id=>defaultSettings(activities.find(a=>a.id===id))
+const setup=id=>defaultSettings(roundActivities.find(a=>a.id===id))
 test('Each icon demonstrates its move in both camera directions, with distinct arm cues',()=>{
   for(const m of basicMoves){
     const body=pose(m)
@@ -19,9 +19,9 @@ test('Each icon demonstrates its move in both camera directions, with distinct a
     assert.ok(!matches(body,m))
   }
 })
-test('All twelve activities reject a wrong attempt, advance on the right action, and restart independently',()=>{
-  assert.equal(activities.length,12)
-  for(const {id} of activities){
+test('All pose and target rounds reject a wrong attempt, advance on the right action, and restart independently',()=>{
+  assert.equal(roundActivities.length,12)
+  for(const {id} of roundActivities){
     const options=setup(id), g=new Round(options)
     for(let i=0;i<g.total;i++){
       g.tick(40,[pose('rest')],frame)

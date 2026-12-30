@@ -1,0 +1,31 @@
+{
+  "mode": "desktop",
+  "state": "pattern-garden",
+  "report": "artifacts/body-ar/play-3/desktop-pattern-garden.json",
+  "runId": "play-3",
+  "path": "artifacts/body-ar/play-3/desktop-pattern-garden.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 850,
+    "canvases": [
+      [
+        1252,
+        541
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        1252,
+        541
+      ]
+    ],
+    "game": "wings",
+    "step": "4"
+  },
+  "width": 1360,
+  "height": 850,
+  "colors": 5339,
+  "errors": []
+}

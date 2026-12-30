@@ -1,12 +1,14 @@
-import { createRoot } from 'react-dom/client'
-import { useEffect, useState, useRef, useReducer, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { lazy, Suspense, useEffect, useState, useRef, useReducer, type ReactNode } from 'react'
 import { ArrowLeft, Camera, CameraOff, ChevronRight, Check, CircleHelp, FlipHorizontal2, Hand, House,
-  Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X, SlidersHorizontal, Upload, Plus, Users, Scan, Expand } from 'lucide-react'
+  Heart, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X, SlidersHorizontal, Upload, Plus, Users, Scan, Expand } from 'lucide-react'
 import { startCameraFullscreen, endCameraFullscreen } from '../components/playFullscreen'
-import '@fontsource-variable/fredoka'
-import '@fontsource-variable/nunito'
 import './body.css'
-import { activities, balletLessons, defaultSettings, words, type Activity, type Options, type Id } from './activities'
+import { activities, balletLessons, bowling, defaultSettings, rooftop, words, type Activity, type Options, type Id } from './activities'
+import { BowlSetup, type BowlSettings } from '../bowling/Setup'
+import prismLogo from '../bowling/prism-bowl.png'
+import { RooftopSession } from './RooftopSession'
+import rooftopCover from '../previews/fun-rooftop-rescue.webp'
 import { balletColours, cover, drawDancer, drawFigure, type BalletColour } from './art'
 import { balletMoves, basicMoves, isBalletMove, moves, mannequin, type Move } from './pose'
 import { Stage } from './stage'
@@ -17,6 +19,7 @@ import { DanceIcon, IslandBoard, PatternStrip } from './LessonUI'
 import './lessons.css'
 
 let costumeUnlocked=false
+const Bowling = lazy(() => import('../bowling/Bowling'))
 const groups=['All','Transform','Discover','Challenge']
 const voice=()=>{
   const synth=window.speechSynthesis
@@ -74,7 +77,7 @@ function Dialog({children,label,onClose}:{children:ReactNode;label:string;onClos
     dialog.showModal()
     return ()=>dialog.close()
   },[])
-  return <dialog aria-label={label} ref={el} onCancel={e=>{e.preventDefault();onClose?.()}} onClick={e=>{if(e.target===el.current)onClose?.()}}>
+  return <dialog className="ba-ui" aria-label={label} ref={el} onCancel={e=>{e.preventDefault();onClose?.()}} onClick={e=>{if(e.target===el.current)onClose?.()}}>
     <div className="ba-dialog">
       {onClose && <button className="ba-close ba-icon" aria-label="Close" onClick={onClose}><X/></button>}
       {children}
@@ -82,12 +85,26 @@ function Dialog({children,label,onClose}:{children:ReactNode;label:string;onClos
   </dialog>
 }
 
+function PlayModes({start}:{start:(camera:boolean,rear:boolean)=>void}){
+  const [rear,setRear]=useState(false)
+  const [cameraCheck,setCameraCheck]=useState(false)
+  return <>
+    <div className="ba-modes">
+      <button className="ba-primary" onClick={()=>{if(cameraCheck)start(true,rear);else setCameraCheck(true)}}><Camera/> {cameraCheck?'Start camera':'Use camera'}</button>
+      <button aria-label={rear?'Use front camera':'Use rear camera'} title={rear?'Use front camera':'Use rear camera'}
+        onClick={()=>setRear(!rear)}><FlipHorizontal2 size={20}/>{rear?'Rear':'Front'}</button>
+      <button onClick={()=>start(false,rear)}><Hand/> Play with buttons</button>
+    </div>
+    {cameraCheck && <p role="status">Grown-ups, check the space around the player before choosing Start camera.</p>}
+    <small>Face the camera. Both lenses act like a mirror. Camera video stays on this device and is never recorded.</small>
+  </>
+}
+
 function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(options:Options)=>void}){
   const [options,set]=useState(()=>defaultSettings(activity))
   const [edit,customize]=useState(false)
   const [seated,setSeated]=useState(false)
-  const [cameraCheck,setCameraCheck]=useState(false)
-  const {routine,word,players,rear}=options
+  const {routine,word,players}=options
   return <Dialog label={activity.name} onClose={close}>
     {!edit && <Picture id={activity.id}/>}
     <section>
@@ -128,14 +145,7 @@ function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(o
         </div>}
       </>}
       {activity.id!=='family' && <label className="ba-setting"><input type="checkbox" checked={seated} onChange={e=>setSeated(e.target.checked)}/> Seated play</label>}
-      <div className="ba-modes">
-        <button className="ba-primary" onClick={()=>{if(cameraCheck)start({...options,camera:true,seated});else setCameraCheck(true)}}><Camera/> {cameraCheck?'Start camera':'Use camera'}</button>
-        <button aria-label={rear?'Use front camera':'Use rear camera'} title={rear?'Use front camera':'Use rear camera'}
-          onClick={()=>set({...options,rear:!rear})}><FlipHorizontal2 size={20}/>{rear?'Rear':'Front'}</button>
-        <button onClick={()=>start({...options,camera:false,seated})}><Hand/> Play with buttons</button>
-      </div>
-      {cameraCheck && <p role="status">Grown-ups, check the space around the player before choosing Start camera.</p>}
-      <small>Face the camera. Both lenses act like a mirror. Camera video stays on this device and is never recorded.</small>
+      <PlayModes start={(camera,rear)=>start({...options,camera,rear,seated})}/>
     </section>
   </Dialog>
 }
@@ -335,76 +345,106 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   </main>
 }
 
-function App(){
+export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRooftop}:{
+  openRooftop:boolean;onRooftopOpened:()=>void;rooftopFavorite:boolean;onFavoriteRooftop:()=>void
+}){
   const [category,filter]=useState('All')
-  const [selected,select]=useState<Activity>()
+  const [selected,select]=useState<(typeof activities)[number]>()
+  const [run,setRun]=useState<{camera:boolean;rear:boolean}>()
+  const [bowl,setBowl]=useState<BowlSettings>()
   const [sound,toggle]=useState(false)
   const [round,start]=useState<Round>()
   const [serial,next]=useReducer(v=>v+1,0)
   const [talk]=useState(voice)
-  const origin=useRef(0)
+  const app=useRef<HTMLDivElement>(null)
+  const playArea=useRef<HTMLDivElement>(null)
+  const rooftopTile=useRef<HTMLButtonElement>(null)
   const previous=useRef<HTMLButtonElement|null>(null)
-  function play(options:Options){
-    if(options.camera)startCameraFullscreen()
+  const playing=Boolean(run||round||bowl)
+  useEffect(()=>{
+    if(!openRooftop)return
+    previous.current=null
+    filter('Challenge')
+    select(rooftop)
+    onRooftopOpened()
+  },[openRooftop,onRooftopOpened])
+  useEffect(()=>{
+    if(!playing)return
+    const playroom=app.current?.closest<HTMLElement>('.ps-app')
+    if(playroom)playroom.inert=true
+    playArea.current?.focus({preventScroll:true})
+    return ()=>{
+      if(playroom)playroom.inert=false
+      endCameraFullscreen()
+      talk.stop()
+    }
+  },[playing,talk])
+  function close(){
+    select(undefined)
     talk.stop()
-    if(!round)origin.current=window.scrollY
-    select(undefined);start(new Round({...options}));next()
-    window.scrollTo(0,0)
+    const source=previous.current??rooftopTile.current
+    requestAnimationFrame(()=>source?.focus({preventScroll:true}))
+  }
+  function begin(camera:boolean){
+    if(camera)startCameraFullscreen()
+    select(undefined)
+    talk.stop()
+  }
+  function play(options:Options){
+    begin(options.camera)
+    start(new Round({...options}));next()
   }
   function exit(){
     endCameraFullscreen()
     start(undefined)
-    requestAnimationFrame(()=>{
-      window.scrollTo(0,origin.current)
-      previous.current?.focus({preventScroll:true})
-    })
+    setRun(undefined)
+    setBowl(undefined)
+    const source=previous.current??rooftopTile.current
+    requestAnimationFrame(()=>source?.focus({preventScroll:true}))
   }
-  if(round)return <Session key={serial} round={round} exit={exit} replay={(level)=>play({...round.options,
-    level:level??round.options.level, variant:round.finished && level===undefined?(round.options.variant??0)+1:round.options.variant})}
-    sound={sound} toggle={()=>toggle(!sound)}/>
-  return <main className="ba-hub">
-    <header>
-      <a href="./#playroom-move-and-play" className="ba-home"><ArrowLeft size={20}/> Playroom</a>
-      <span className="ba-brand"><Sparkles fill="#ffcf52" color="#ca7221" size={26}/> PlaySpark</span>
-      <button aria-label={sound?'Mute':'Read aloud'} className="ba-icon" onClick={()=>{
+  return <div className="ps-body-ar" ref={app}>
+    <div className="ps-body-ar-header">
+      <h3>Body AR</h3>
+      <button type="button" aria-label={sound?'Mute':'Read aloud'} className="ps-read" onClick={()=>{
         if(sound)talk.stop()
         else talk.speak('Choose a game. Play with your camera or use the buttons.')
         toggle(!sound)
       }}>{sound?<Volume2/>:<VolumeX/>}</button>
-    </header>
-    <div className="ba-intro">
-      <h1>Body <em>AR</em></h1>
-      <p>Pick a game. Play with your camera or use the buttons.</p>
     </div>
-    <nav aria-label="Filter activities">
-      {groups.map(group=><button key={group} aria-pressed={group===category} onClick={()=>filter(group)}>{group}</button>)}
-    </nav>
-    <div className="ba-grid">
+    <div className="ps-body-ar-filters" role="group" aria-label="Filter Body AR activities">
+      {groups.map(group=><button type="button" key={group} aria-pressed={group===category} onClick={()=>filter(group)}>{group}</button>)}
+    </div>
+    <div className="ps-grid">
       {activities.filter(a=>category==='All'||a.group===category).map(a=>
-        <button type="button" className="ba-card" data-id={a.id} key={a.id} ref={el=>{if(el&&el.dataset.id===previous.current?.dataset.id)previous.current=el}}
-          onClick={e=>{previous.current=e.currentTarget;select(a);if(sound)talk.speak(a.name+'. '+a.hint)}}>
-          <Picture id={a.id}/>
-          <span className="ba-copy"><strong>{a.name}</strong><span>{a.tip}</span></span>
-        </button>)}
+        <div className="ps-tile-wrap" key={a.id}>
+          <button type="button" className="ps-tile ba-card" data-id={a.id} ref={a.id==='rooftop'?rooftopTile:undefined}
+            onClick={e=>{previous.current=e.currentTarget;select(a);if(sound)talk.speak(a.name+'. '+a.hint)}}>
+            {a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
+              a.id==='bowling'?<img className="ps-tile-picture prism-tile-logo" src={prismLogo} alt=""/>:<Picture id={a.id}/>}
+            <span className="ps-tile-label">{a.name}<small>{a.tip}</small></span>
+          </button>
+          {a.id==='rooftop' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Rooftop Rescue"
+            aria-pressed={rooftopFavorite} onClick={onFavoriteRooftop}><Heart aria-hidden="true" size={22} fill={rooftopFavorite?'currentColor':'none'}/></button>}
+        </div>)}
     </div>
-    {selected && <Setup activity={selected} start={play} close={()=>{select(undefined);talk.stop()}}/>}
-  </main>
+    {selected?.id==='rooftop'?<Dialog label={rooftop.name} onClose={close}>
+      <img className="ba-picture" src={rooftopCover} alt=""/>
+      <section>
+        <h2>{rooftop.name}</h2>
+        <p>{rooftop.hint}</p>
+        <PlayModes start={(camera,rear)=>{begin(camera);setRun({camera,rear})}}/>
+      </section>
+    </Dialog>:selected?.id==='bowling'?<Dialog label={bowling.name} onClose={close}>
+      <BowlSetup start={settings=>{begin(settings.camera);setBowl(settings)}}/>
+    </Dialog>:selected && <Setup activity={selected} start={play} close={close}/>}
+    {playing && createPortal(<div className="ba-ui ba-play" ref={playArea} tabIndex={-1}>
+      {run && <RooftopSession {...run} sound={sound} exit={exit}/>}
+      {bowl && <Suspense fallback={<div className="rr-loading">
+        <button type="button" onClick={exit}>← Back</button><span role="status">Opening Prism Bowl…</span>
+      </div>}><Bowling settings={bowl} exit={exit}/></Suspense>}
+      {round && <Session key={serial} round={round} exit={exit} replay={level=>play({...round.options,
+        level:level??round.options.level,variant:round.finished && level===undefined?(round.options.variant??0)+1:round.options.variant})}
+        sound={sound} toggle={()=>toggle(!sound)}/>}
+    </div>,document.getElementById('root')!)}
+  </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
-
-// The first visit from a shared URL can finish loading before the worker
-// takes control. Cache the page and its already used chunks for offline replay.
-async function install(){
-  const first=!navigator.serviceWorker.controller
-  await navigator.serviceWorker.register('./sw.js')
-  if(!first)return
-  await navigator.serviceWorker.ready
-  if(!navigator.serviceWorker.controller){
-    await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))
-  }
-  await document.fonts.ready
-  const assets=new URL('./assets/',location.href).href
-  const resources=performance.getEntriesByType('resource').map(entry=>entry.name).filter(url=>url.startsWith(assets))
-  await Promise.all([...new Set(['./body-ar.html','./ar-lab.svg',...resources])].map(url=>fetch(url)))
-}
-if(import.meta.env.PROD && 'serviceWorker' in navigator)void install().catch(()=>{})

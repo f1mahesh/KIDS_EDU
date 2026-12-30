@@ -1,6 +1,6 @@
 # Body AR
 
-Choose **Move & Play → Body AR** or open `/body-ar.html` on the PlaySpark site. One person can play all activities except Family Challenge, which takes two to four players.
+Open the **Move** shelf to find Body AR under **Move & Play**. Use **All**, **Transform**, **Discover**, or **Challenge** to filter the games. One person can play all activities except Family Challenge, which takes two to four players.
 
 ## Playing
 
@@ -26,6 +26,8 @@ Choose **Seated play** for hand-based targets and pose alternatives. Catching ga
 | Ballet Basics | Wear a virtual tutu, copy four arm shapes and a small plié, and hold each shape for a second. Choose Seated play for the four arm shapes. |
 | Virtual Football | Stand in view and move a foot gently through the ball. In button mode, tap the ball. |
 | Family Challenge | Each player matches the cue once per round. On a shared touchscreen, pass the turn in player order. |
+| Prism Bowl | Follow an unscored practice roll. Make a fist to grab the ball, lean to aim and open your palm to release it. |
+| Rooftop Rescue | Choose **Challenge**, then step sideways to switch lanes and bend your knees to duck. With buttons, tap a lane or use the arrow keys and hold Duck, Down or Space under arches. Collect 12 sunshine seeds for the garden. |
 
 Ballet Basics uses everyday names for the arm shapes in [The Royal Ballet’s arm-position demonstration](https://www.youtube.com/watch?v=S5HwZJQ8NuA). The camera checks approximate body shapes. Foot turnout, heel position and technique are outside the lesson’s scoring.
 
@@ -49,11 +51,19 @@ Use Tab, Shift+Tab, Enter and Space to play with a keyboard. Escape pauses a gam
 
 **Robot Dance → Styles → My avatar** accepts a self-contained skinned GLB up to 20 MB with standard Mixamo hips, head, arms, forearms, hands, upper legs, legs and feet. The model is loaded locally and resets when you restart or leave. Rig proportions, bind orientations and outfits vary. No external textures or animation downloads are needed.
 
+### Prism Bowl
+
+Face the camera so it can see both shoulders, then stand still while the lane centers your aim. Raise a hand to chest height, close it into a fist and hold until you see **Ball held**. Lean to move the dotted line, then open the same hand to release the ball. A faster swing adds power, and a roll aimed wide can reach the gutter when bumpers are off. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. You can also set direction and power with sliders or focus the lane and use Left, Right and Space.
+
+The virtual bowler mirrors the detected body and bowling hand. Choose a character under **Bowler look**.
+
+After a roll, **Explain last roll** opens a summary and a lane tip. The optional LiteRT-LM coach requires WebGPU and a local compatible `.litertlm` file, such as the GPU build of [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm). The coach uses the roll's game statistics to pick a tip on the device. Its runtime loads the first time you ask for a tip. Model weights are supplied separately.
+
 ## Running and testing
 
-Use `npm run dev` at the project root. Open the printed localhost address followed by `/body-ar.html`. Phone camera access requires HTTPS when connecting over the network. Use `npm run build` and deploy the contents of `dist` together. The existing **Grown-ups → Offline Play** download includes the HTML, local WASM, pose model and 3D modules. On a direct visit, online games warm their own resources as they load. Speech availability offline depends on the browser and installed voices.
+Use `npm run dev` at the project root. Open the printed localhost address and select **Move**. Phone camera access requires HTTPS when connecting over the network. Use `npm run build` and deploy the contents of `dist` together. The existing **Grown-ups → Offline Play** download includes the HTML, local WASM, pose model and 3D modules. On a direct visit, online games warm their own resources as they load. Speech availability offline depends on the browser and installed voices.
 
-Run `npm test`, then `npm run build` and `npm run check:body`. The browser check starts its own preview, uses Playwright Chromium, and writes captures and JSON to the folder identified by `artifacts/body-ar/evidence.json`. It exercises all twelve activities with buttons and uses synthetic video frames with the actual MediaPipe model. It never opens the user's camera.
+Run `npm test`, then `npm run build` and `npm run check:body`. The browser check starts its own preview, uses Playwright Chromium, and writes captures and JSON to the folder identified by `artifacts/body-ar/evidence.json`. It checks button play and uses synthetic video frames with MediaPipe. It never opens the user's camera.
 
 ## Tracking limits
 

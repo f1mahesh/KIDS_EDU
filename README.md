@@ -4,7 +4,7 @@ An interactive, responsive, offline-ready HTML5 Progressive Web App (PWA) for ki
 
 ## PlaySpark Body AR
 
-Choose **Move & Play → Body AR** or open [body-ar.html](./body-ar.html). All twelve activities work with a camera or with touch and keyboard controls. Finish a butterfly dance in **Magic Wings → Pattern Dance**, or help Pip cross **Lava Number Islands** by solving number puzzles. The [Body AR guide](./src/body-ar/README.md) covers body tracking, custom routines, local robot avatars and browser checks.
+Open the **Move** shelf to find Body AR under **Move & Play**. The games support camera, touch and keyboard controls. Bowl in **Challenge → Prism Bowl**, collect sunshine seeds in **Rooftop Rescue**, or finish a butterfly dance in **Magic Wings → Pattern Dance**. The [Body AR guide](./src/body-ar/README.md) covers body tracking, custom routines, local robot avatars and browser checks.
 
 ## PlaySpark AR Lab · Living Room Solar System
 
@@ -125,7 +125,7 @@ npx vite preview --port 8080 --host
 
 ### AI Activity Studio
 
-Select **AI Activity Maker** under the fox on the Playroom homepage to reveal Picture Creation, Puzzles & School Practice, School Project Ideas, Story Studio, and Writing Notebook. Select it again to hide the choices. Share the homepage link ending in `#playroom-worksheets` to open the choices directly. The standalone worksheet maker is also available at `worksheet-maker.html`.
+Select **AI Activity Maker** under the fox on the Playroom homepage to reveal Picture Creation, Puzzles & School Practice, School Project Ideas, and Story Studio. Select it again to hide the choices. Share the homepage link ending in `#playroom-worksheets` to open the choices directly. The standalone worksheet maker is also available at `worksheet-maker.html`.
 
 **Writing Notebook** is also available under Letters. Trace eight practice pages or select **New page** to write freely. Choose lines, a grid, or blank paper. Use touch, a stylus, or a mouse. With the writing area focused, move with the arrow keys and press Space to start or stop a stroke. Hold Shift for larger steps. Pages save in this browser for the current profile. Use Undo to recover a cleared page before leaving the notebook. No AI service is needed.
 
@@ -135,7 +135,7 @@ For in-app generation, choose **BYOK → Image generation** in the AI Studio. Se
 
 ### Testing on your phone
 
-Use `https://playspark.loca.lt` for public previews, including `https://playspark.loca.lt/body-ar.html` for camera games. Reuse the existing tunnel if it serves the current build.
+Use `https://playspark.loca.lt` for public previews. The Body AR games are in the **Move** shelf at `https://playspark.loca.lt/#playroom-move-and-play`. Reuse the existing tunnel if it serves the current build.
 
 If the static server is stopped, build and serve the site in one terminal.
 

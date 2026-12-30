@@ -1,4 +1,4 @@
-#view-rooftop-rescue.active {
+.rr-session {
   position: fixed;
   z-index: 10;
   inset: 0;
@@ -9,8 +9,7 @@
   background: #122c30;
 }
 
-#rooftop-rescue-mount,
-.rr-game { height: 100%; width: 100%; }
+.rr-mount, .rr-game { height: 100%; width: 100%; }
 
 .rr-loading {
   display: flex;

@@ -31,3 +31,11 @@ Encounter plan. Use a fixed front stage with the whole body visible. Mirror game
 Implementation in progress. The Body AR entry is independent of the existing Solar System and shares the production offline pack. Models, illustration, tracking and tests are local. Browser checks follow integration.
 
 Body AR integrated. All ten activities run from Move & Play with button and camera paths. The final pass isolated the celebration opacity from later frames, improved the on-screen coach, added a deliberate foot motion threshold and confirmed that moving to the end screen closes tracking. No external jobs or new dependencies were necessary. See the Body AR section in final-evidence.md for the browser run and remaining physical-device checks.
+
+## Body AR garden and islands
+
+Magic Wings stays in its original slot. The player watches a short sequence and predicts the next pose to grow a flower. Five patterns build from alternating two moves to a three-move repeat. The existing routine editor, camera mask and free play remain available.
+
+Lava Number Islands uses three positions and a deliberate arm raise to guide a little dinosaur across the lava. Five untimed crossings practise one chosen number skill. Touch and keyboard choose the same islands. Feedback preserves the challenge after a miss, and the end screen allows replay.
+
+Both activities use the existing local pose model and camera lifecycle. Completed checks cover repeat inputs, tracking gaps, lesson correctness, screen sizes and a production browser run using the simulated camera. The garden uses the same foreground mask as the butterfly wings. Lava uses a Three.js scene with an illustrated fallback. All artwork is procedural and the release has no new dependencies. See the garden and islands section in final-evidence.md.

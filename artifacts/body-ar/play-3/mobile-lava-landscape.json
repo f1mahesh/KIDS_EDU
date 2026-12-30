@@ -1,0 +1,31 @@
+{
+  "mode": "mobile",
+  "state": "lava-landscape",
+  "report": "artifacts/body-ar/play-3/mobile-lava-landscape.json",
+  "runId": "play-3",
+  "path": "artifacts/body-ar/play-3/mobile-lava-landscape.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 0,
+    "canvases": [
+      [
+        844,
+        390
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        300,
+        150
+      ]
+    ],
+    "game": "lava",
+    "step": "2"
+  },
+  "width": 844,
+  "height": 390,
+  "colors": 3653,
+  "errors": []
+}

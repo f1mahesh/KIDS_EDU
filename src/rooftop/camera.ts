@@ -1,5 +1,5 @@
 import type { FilesetResolver, NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision';
-import { getKidApp } from '../types/kidapp.ts';
+import { openBodyCamera } from '../body-ar/tracking/openBodyCamera';
 import { RooftopPose, type RooftopReading } from './pose';
 
 type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker };
@@ -30,12 +30,12 @@ export class RooftopCamera {
     private readonly onFailure: () => void
   ) {}
 
-  async open() {
+  async open(rear: boolean) {
     if (this.closed || this.opening) return;
     this.opening = true;
     this.publish({ lane: 0, duck: false, status: 'calibrating' });
     try {
-      const stream = await getKidApp()!.openMotionCamera({ frameRate: 30 });
+      const stream = await openBodyCamera(rear);
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop());
         return;

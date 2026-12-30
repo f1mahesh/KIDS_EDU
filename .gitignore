@@ -12,3 +12,4 @@ database-debug.log
 firebase.auth.local.json
 /public/vision/vision_bundle.mjs
 /public/vision/wasm/
+/public/litert-lm/

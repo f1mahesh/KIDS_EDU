@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: [react(), tailwindcss()],
+    optimizeDeps: { include: ['@litert-lm/core'] },
+    worker: {
+      rollupOptions: { output: { inlineDynamicImports: true } }
+    },
     build: {
       rollupOptions: {
         input: {

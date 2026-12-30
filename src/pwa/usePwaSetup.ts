@@ -2,6 +2,25 @@ import { useEffect, useState } from 'react';
 import { isIOS } from './device';
 import { OfflineProgress, offlineCommand } from './offlinePlay';
 
+// The first load can finish before the service worker controls the page.
+async function cacheFirstVisit(registration: ServiceWorkerRegistration) {
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    await new Promise<void>(resolve =>
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+  }
+  if (document.readyState !== 'complete') {
+    await new Promise<void>(resolve => window.addEventListener('load', () => resolve(), { once: true }));
+  }
+  const prefixes = ['assets/', 'legacy/', 'icons/'].map(path => new URL(path, registration.scope).href);
+  const urls = performance.getEntriesByType('resource').map(entry => entry.name).filter(url => {
+    if (prefixes.some(prefix => url.startsWith(prefix))) return true;
+    return url.startsWith(registration.scope) && /\.(?:jpe?g|png|webp|svg)$/i.test(new URL(url).pathname);
+  });
+  urls.push(new URL('index.html', registration.scope).href);
+  await Promise.allSettled([...new Set(urls)].map(url => fetch(url)));
+}
+
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -284,9 +303,11 @@ export function usePwaSetup(isDark: boolean, config: PwaAppConfig) {
     }
 
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      const firstVisit = import.meta.env.PROD && !navigator.serviceWorker.controller;
       navigator.serviceWorker
         .register('./sw.js', { scope: './', updateViaCache: 'none' })
         .then((reg) => {
+          if (firstVisit) void cacheFirstVisit(reg).catch(() => undefined);
           if (reg.waiting) {
             setPwaStatus((prev) => ({ ...prev, updateAvailable: true }));
           }

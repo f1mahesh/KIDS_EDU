@@ -1,21 +1,25 @@
-import type { FaceLandmarker, HandLandmarker, FilesetResolver, PoseLandmarker, PoseLandmarkerOptions } from '@mediapipe/tasks-vision'
+import type { FaceLandmarker, HandLandmarker, FilesetResolver, GestureRecognizer, GestureRecognizerOptions,
+  GestureRecognizerResult, PoseLandmarker, PoseLandmarkerOptions } from '@mediapipe/tasks-vision'
 import type { Pose } from '../pose'
 
 export type Expression = {smile:number; blink:number; hands:{x:number;y:number;pinch:boolean}[]}
-export type Setup = { base: string; options: PoseLandmarkerOptions; expressive?:boolean }
+export type Setup = { base: string; options: PoseLandmarkerOptions; expressive?:boolean; gestures?: GestureRecognizerOptions }
 export type Detection = {
   landmarks: Pose[]; worldLandmarks: Pose[]
+  capturedAt?: number; gestures?: GestureRecognizerResult
   expression?:Expression
   expressionReady?:boolean
   masks?: { width: number; height: number; pixels: Float32Array }[]
 }
-export type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker; FaceLandmarker: typeof FaceLandmarker; HandLandmarker: typeof HandLandmarker }
+export type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker;
+  FaceLandmarker: typeof FaceLandmarker; HandLandmarker: typeof HandLandmarker; GestureRecognizer: typeof GestureRecognizer }
 type Input = Setup | { frame: ImageBitmap; now: number }
 
 // The bundled MediaPipe version loads its WASM glue using importScripts.
 // Keep this a classic worker without static runtime imports, including in Vite dev.
 const scope = self as unknown as Pick<Worker, 'onmessage' | 'postMessage'>
 let detector: PoseLandmarker
+let recognizer: GestureRecognizer | undefined
 let face: FaceLandmarker | undefined
 let hands: HandLandmarker | undefined
 let expression: Expression | undefined
@@ -29,6 +33,9 @@ scope.onmessage = async ({ data }: MessageEvent<Input>) => {
       const wasm = await vision.FilesetResolver.forVisionTasks(data.base + 'wasm')
       detector = await vision.PoseLandmarker.createFromOptions(wasm, {
         ...data.options, canvas: new OffscreenCanvas(1, 1)
+      })
+      if (data.gestures) recognizer = await vision.GestureRecognizer.createFromOptions(wasm, {
+        ...data.gestures, canvas: new OffscreenCanvas(1, 1)
       })
       scope.postMessage('ready')
       if(data.expressive){
@@ -63,12 +70,14 @@ scope.onmessage = async ({ data }: MessageEvent<Input>) => {
         lastExpression=data.now
         expressionInterval=Math.max(180,(performance.now()-start)*5)
       }
+      const gestures = recognizer?.recognizeForVideo(data.frame, data.now)
       detector.detectForVideo(data.frame, data.now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
         // Mask memory belongs to WASM and is valid only in the callback.
         const masks = segmentationMasks?.map(m => ({
           width: m.width, height: m.height, pixels: m.getAsFloat32Array().slice()
         }))
-        scope.postMessage({ landmarks, worldLandmarks, masks, expression, expressionReady }, masks?.map(m => m.pixels.buffer) ?? [])
+        scope.postMessage({ landmarks, worldLandmarks, masks, expression, expressionReady, capturedAt: data.now, gestures },
+          masks?.map(m => m.pixels.buffer) ?? [])
       })
     }
   } catch {

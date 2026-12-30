@@ -77,7 +77,6 @@
       funBirds: $('view-fun-birds'),
       jungleExplorer: $('view-jungle-explorer'),
       spaceExplorer: $('view-space-explorer'),
-      rooftopRescue: $('view-rooftop-rescue'),
       funSnake: $('view-fun-snake'),
       funSnake2d: $('view-fun-snake-2d'),
       puzzle: $('view-puzzle')
@@ -307,7 +306,8 @@
           gamesHub.openSpaceExplorer(input);
           break;
         case 'open-rooftop-rescue':
-          gamesHub.openRooftopRescue(input);
+          // Keep previously saved favorites and recent games working.
+          window.location.assign('./#playroom-rooftop');
           break;
         case 'open-fun-snake':
           gamesHub.openSnake(input);

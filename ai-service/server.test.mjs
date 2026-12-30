@@ -502,7 +502,7 @@ test('the Vite app renders the studio form and proxies same-origin generation', 
   assert.match(home, /<button[^>]*aria-expanded="false"[^>]*aria-controls="ps-maker-tools"[^>]*>.*?AI Activity Maker.*?<\/button>/);
   const makerTools = home.match(/<div[^>]*id="ps-maker-tools"[^>]*hidden=""[^>]*>(.*?)<\/div>/);
   assert.ok(makerTools, 'The activity links start collapsed on Home');
-  assert.match(makerTools[1], /<button[^>]*ps-notebook-tile[^>]*>.*?Writing Notebook/);
+  assert.doesNotMatch(makerTools[1], /Writing Notebook/);
   assert.match(home, /aria-label="Favorite Writing Notebook"/);
   assert.deepEqual([...makerTools[1].matchAll(/class="ps-worksheet-tile [^"]+" href="([^"]+)"/g)].map((match) => match[1]),
     formPages.map(([path]) => path));

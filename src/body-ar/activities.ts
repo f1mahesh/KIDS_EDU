@@ -8,7 +8,7 @@ export const balletLessons:Record<BalletMove,{cue:string; feedback:string}>={
   plie:{cue:'Plié means bend. Keep both feet flat and bend your knees a little.',feedback:'Now gently straighten your knees.'}
 }
 
-export const activities = [
+export const roundActivities = [
   { id:'dino', name:'Dinosaur Mirror', group:'Transform', tip:'Stretch with a tiny T. rex.', hint:'Let the dinosaur copy you. Try each move on the card.' },
   { id:'wings', name:'Magic Wings', group:'Transform', tip:'Dance a butterfly pattern to grow flowers.', hint:'Watch the butterfly dance. Do the next move in the pattern to grow a flower.' },
   { id:'lava', name:'Lava Number Islands', group:'Challenge', tip:'Cross the lava on number islands.', hint:'Tap the answer to help Pip cross. With a camera, step or lean to choose an island, then raise both hands.' },
@@ -22,7 +22,17 @@ export const activities = [
   { id:'football', name:'Virtual Football', group:'Challenge', tip:'Kick five balls into the net.', hint:'Stand with both feet in view. Move a foot gently through the ball to kick it.' },
   { id:'family', name:'Family Challenge', group:'Challenge', tip:'Strike poses together.', hint:'Stand side by side with space between you. Each player matches the pose to finish a round.' }
 ] as const
-export type Activity = (typeof activities)[number]
+// Rooftop uses its own timed course instead of the pose and target round engine.
+export const rooftop = {
+  id:'rooftop', name:'Rooftop Rescue', group:'Challenge', tip:'Run and duck to collect sunshine seeds.',
+  hint:'Help the robot collect 12 seeds for the garden. Switch lanes to avoid planters and duck under arches.'
+} as const
+export const bowling = {
+  id:'bowling', name:'Prism Bowl', group:'Challenge', tip:'Lean to aim and swing for a strike.',
+  hint:'Make a fist to pick up the ball. Swing up gently and open your palm to roll.'
+} as const
+export const activities = [...roundActivities, bowling, rooftop] as const
+export type Activity = (typeof roundActivities)[number]
 export type Id = Activity['id']
 export const routines:Partial<Record<Id, Move[]>> = {
   dino:['wave','wide','knee','up'],

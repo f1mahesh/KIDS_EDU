@@ -13,3 +13,8 @@ The optional MediaPipe Face Landmarker uses Google's published model.
 Model documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
 Model source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
 Model SHA-256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+
+The MediaPipe Gesture Recognizer uses Google's published FP16 model bundle.
+Model documentation: https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer
+Model source: https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
+Model SHA-256: 97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482

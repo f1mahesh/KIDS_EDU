@@ -1,6 +1,6 @@
 import { RooftopCamera } from './camera';
 import { RooftopRun, SEED_GOAL, type Lane } from './course';
-import type { RooftopSounds } from './register';
+import type { KidAppBridge } from '../types/kidapp';
 import { RooftopScene } from './scene';
 
 type Phase = 'briefing' | 'countdown' | 'running' | 'paused' | 'tracking' | 'finish' | 'unavailable';
@@ -8,7 +8,14 @@ const duckKeys = new Set(['ArrowDown', 'KeyS', 'Space']);
 const laneKeys: Record<string, -1 | 1> = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const betweenLanes = (lane: number) => Math.max(-1, Math.min(1, lane)) as Lane;
 
-export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signal: AbortSignal, sounds?: RooftopSounds) {
+type RooftopOptions = {
+  camera: boolean;
+  rear: boolean;
+  signal: AbortSignal;
+  sounds?: Pick<KidAppBridge['AudioEngine'], 'pop' | 'correct' | 'wrong' | 'fanfare'>;
+};
+
+export function startRooftopRescue(mount: HTMLElement, { camera: useCamera, rear, signal, sounds }: RooftopOptions) {
   const stage = document.createElement('div');
   stage.className = 'rr-game';
   stage.innerHTML = `
@@ -95,9 +102,9 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
   }
 
   function syncCamera() {
-    const waiting = cameraMode && tracking !== 'ready';
+    const waiting = !!camera && tracking !== 'ready';
     start.disabled = waiting || phase === 'tracking';
-    const message = cameraMode ? {
+    const message = camera ? {
       opening: 'Waiting for the camera…',
       calibrating: 'Stand centered and still with your shoulders and feet in view.',
       lost: 'Step back into view so the camera can see your shoulders and feet.',
@@ -105,12 +112,12 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
     }[tracking] : cameraNotice;
     if (cameraStatus.textContent !== message) cameraStatus.textContent = message;
     cameraStatus.hidden = !message;
-    video.hidden = !cameraMode || video.readyState < 2 ||
-      (phase !== 'briefing' && phase !== 'tracking' && !(phase === 'paused' && waiting));
+    video.hidden = !camera || video.readyState < 2 || (phase !== 'briefing' && phase !== 'tracking');
   }
 
   function setPhase(next: Phase) {
     phase = next;
+    if (next === 'paused' || next === 'finish' || next === 'unavailable') closeCamera();
     lastSceneDraw = -Infinity;
     stage.dataset.phase = next;
     const active = next === 'running' || next === 'countdown';
@@ -128,13 +135,13 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
       description.textContent = cameraMode
         ? 'Sidestep for sunshine seeds. Bend your knees to duck under arches.'
         : 'Collect sunshine seeds for the garden. Pick a lane and duck under low arches.';
-      start.textContent = 'Start run →';
+      start.textContent = cameraMode && !camera ? 'Start camera' : 'Start run →';
     } else if (next === 'paused') {
       heading.textContent = 'Taking a break';
       description.textContent = cameraMode
         ? 'Sidestep to pick a lane. Bend your knees to duck.'
         : 'Pick a lane with the arrows. Hold Duck, Down, or Space under low arches.';
-      start.textContent = 'Resume →';
+      start.textContent = cameraMode ? 'Resume camera' : 'Resume →';
     } else if (next === 'tracking') {
       heading.textContent = 'Back in view';
       description.textContent = 'Your robot will wait right here.';
@@ -143,7 +150,7 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
       description.textContent = run.seeds >= SEED_GOAL
         ? `You brought ${run.seeds} sunshine seeds to the rooftop garden.`
         : `You collected ${run.seeds} of the ${SEED_GOAL} seeds the garden needs. Try following the gold trails next run.`;
-      start.textContent = 'Run again →';
+      start.textContent = cameraMode ? 'Run again with camera' : 'Run again →';
     } else if (next === 'unavailable') {
       heading.textContent = '3D view disconnected';
       description.textContent = 'Go back and reopen Rooftop Rescue.';
@@ -170,18 +177,27 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
     if (run.seeds !== lastCount) seedCount.textContent = String(lastCount = run.seeds);
   }
 
+  function closeCamera() {
+    camera?.close();
+    camera = undefined;
+    tracking = 'opening';
+    poseDuck = false;
+  }
+
   function switchToTouch(notice = '') {
     cameraMode = false;
     cameraNotice = notice;
-    camera?.close();
-    camera = undefined;
+    closeCamera();
     lane = 0;
-    poseDuck = false;
     setPhase(phase === 'tracking' || phase === 'countdown' || phase === 'running' ? 'paused' : phase);
   }
 
   function pauseGame() {
     clearInput();
+    if (phase === 'briefing' && camera) {
+      closeCamera();
+      setPhase('briefing');
+    }
     if (phase === 'running' || phase === 'countdown' || phase === 'tracking') setPhase('paused');
   }
 
@@ -236,6 +252,11 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
 
   const options = { signal };
   start.addEventListener('click', () => {
+    if (cameraMode && !camera) {
+      openCamera();
+      if (cameraMode) setPhase(phase === 'paused' ? 'tracking' : 'briefing');
+      return;
+    }
     if (cameraMode && tracking !== 'ready') return;
     sounds?.pop();
     const resume = phase === 'paused';
@@ -290,28 +311,25 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
     if (heldDuck.delete(event.code)) syncControls();
   }, options);
   window.addEventListener('blur', clearInput, options);
+  window.addEventListener('pagehide', pauseGame, options);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseGame();
   }, options);
   video.addEventListener('loadeddata', syncCamera, options);
   canvas.addEventListener('webglcontextlost', () => {
     cancelAnimationFrame(frameId);
-    camera?.close();
-    camera = undefined;
     cameraMode = false;
     cameraNotice = '';
     setPhase('unavailable');
   }, options);
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(frameId);
-    camera?.close();
+    closeCamera();
     scene.dispose();
     stage.remove();
   }, { once: true });
 
-  setPhase('briefing');
-  frameId = requestAnimationFrame(update);
-  if (cameraMode) {
+  function openCamera() {
     camera = new RooftopCamera(video, (reading) => {
       if (signal.aborted || !cameraMode) return;
       if (reading.status === 'ready') {
@@ -326,6 +344,10 @@ export function startRooftopRescue(mount: HTMLElement, useCamera: boolean, signa
     }, () => {
       if (!signal.aborted && cameraMode) switchToTouch('Camera unavailable. You can play with touch or keys.');
     });
-    void camera.open();
+    void camera.open(rear);
   }
+
+  if (cameraMode && !document.hidden) openCamera();
+  setPhase('briefing');
+  frameId = requestAnimationFrame(update);
 }

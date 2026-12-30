@@ -119,3 +119,15 @@ This is a new activity. There is no prior Body AR baseline. Reviewer scores use 
 | Performance evidence | 2 | Renderer statistics and software-browser coverage, pending real-device timing |
 
 The design used Calm Kids Web and the Three.js game director, gameplay systems, graphics builder, game UI designer and QA release skills. The local browser harness exercises production controls without adding a debug API to the game.
+
+## Body AR garden and islands
+
+Open **Move & Play → Body AR**. [Magic Wings](body-ar/play-3/desktop-pattern.png) starts with Pattern Dance, with the original editable routine and free play in the same activity. A correct final pose grows a flower in the [completed meadow](body-ar/play-3/desktop-pattern-garden.png). In camera mode, Styles also lets the player switch the [garden background](body-ar/play-3/wings-next.png) off.
+
+[Lava Number Islands](body-ar/play-3/desktop-lava.png) offers seven levels. Step or lean to choose a platform, then raise both hands. Touch or arrow keys and Enter work too. A successful answer raises stepping stones for [Pip’s jump](body-ar/play-3/desktop-lava-moving.png) and [landing](body-ar/play-3/desktop-lava-landed.png). The WebGL scene caps pixel ratio at 1.5, draws at up to 30 frames per second and pauses when the game does. An illustrated scene provides the same number choices when WebGL is unavailable.
+
+- `npm test` passed 122 tests, including 420 generated math questions across seven levels, missing frames and held inputs.
+- `npm run build` passed TypeScript and generated the offline package. Vite reported the existing legacy script and large shared Three.js bundle warnings.
+- `npm run check:body` completed all twelve activities, replay, keyboard and touch input, permission denial, camera pause and offline reload. The [browser report](body-ar/play-3/results.json) and [capture list](body-ar/evidence.json) cover desktop and phone layouts. Active camera checks used the local MediaPipe model and a simulated stream. They included a centre crossing followed by a lateral move and another crossing.
+
+The checks used Chromium on this computer. Real children, physical cameras, differences in room lighting, and performance on phones still need playtesting.

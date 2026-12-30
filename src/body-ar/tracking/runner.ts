@@ -1,4 +1,4 @@
-import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { GestureRecognizer, PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Detection, Setup, Vision } from './worker'
 
 /** At most one camera frame in flight. Slow devices skip frames instead of queuing stale poses. */
@@ -7,6 +7,7 @@ export class Runner {
   private worker?: Worker
   private failed?: Error
   private fallback?: PoseLandmarker
+  private recognizer?: GestureRecognizer
   private stopWorker?: () => void
   private lastTime = -Infinity
   private lastVideoTime = -1
@@ -55,14 +56,25 @@ export class Runner {
     })
   }
 
-  private async startFallback({ base, options }: Setup) {
+  private async startFallback({ base, options, gestures }: Setup) {
     this.interval = 65
     const vision: Vision = await import(/* @vite-ignore */ base + 'vision_bundle.mjs')
     const wasm = await vision.FilesetResolver.forVisionTasks(base + 'wasm')
     if (this.closed) return
     const detector = await vision.PoseLandmarker.createFromOptions(wasm, options)
-    if (this.closed) detector.close()
-    else this.fallback = detector
+    if (this.closed) return detector.close()
+    this.fallback = detector
+    if (gestures) {
+      try {
+        const recognizer = await vision.GestureRecognizer.createFromOptions(wasm, gestures)
+        if (this.closed) recognizer.close()
+        else this.recognizer = recognizer
+      } catch (error) {
+        this.fallback?.close()
+        this.fallback = undefined
+        throw error
+      }
+    }
   }
 
   private async send(video: HTMLVideoElement, now: number, worker: Worker) {
@@ -90,11 +102,12 @@ export class Runner {
       if (this.worker) void this.send(video, now, this.worker)
       else if (this.fallback) {
         const start = performance.now()
+        const gestures = this.recognizer?.recognizeForVideo(video, now)
         this.fallback.detectForVideo(video, now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
           const masks = segmentationMasks?.map(m => ({
             width: m.width, height: m.height, pixels: m.getAsFloat32Array().slice()
           }))
-          this.latest = { landmarks, worldLandmarks, masks }
+          this.latest = { landmarks, worldLandmarks, masks, capturedAt: now, gestures }
         })
         this.interval = Math.max(60, Math.min(150, (performance.now() - start) * 3))
       }
@@ -108,6 +121,8 @@ export class Runner {
     this.closed = true
     this.stopWorker?.()
     this.fallback?.close()
+    this.recognizer?.close()
+    this.recognizer = undefined
     this.fallback = this.latest = undefined
   }
 }

@@ -1,0 +1,16 @@
+{
+  "mode": "desktop",
+  "state": "hub",
+  "report": "artifacts/body-ar/play-3/desktop-hub.json",
+  "runId": "play-3",
+  "path": "artifacts/body-ar/play-3/desktop-hub.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 1100,
+    "canvases": []
+  },
+  "width": 1360,
+  "height": 850,
+  "colors": 4930,
+  "errors": []
+}

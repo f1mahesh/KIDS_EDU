@@ -1,0 +1,31 @@
+{
+  "mode": "mobile",
+  "state": "copy",
+  "report": "artifacts/body-ar/play-3/mobile-copy.json",
+  "runId": "play-3",
+  "path": "artifacts/body-ar/play-3/mobile-copy.png",
+  "metrics": {
+    "overflow": 0,
+    "height": 844,
+    "canvases": [
+      [
+        374,
+        508
+      ],
+      [
+        300,
+        150
+      ],
+      [
+        374,
+        508
+      ]
+    ],
+    "game": "copy",
+    "step": "0"
+  },
+  "width": 390,
+  "height": 844,
+  "colors": 745,
+  "errors": []
+}

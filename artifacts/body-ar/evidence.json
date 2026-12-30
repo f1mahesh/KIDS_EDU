@@ -1,47 +1,86 @@
 {
   "version": 1,
-  "runId": "play-2",
+  "runId": "play-3",
   "captures": [
     {
       "mode": "desktop",
       "state": "hub",
-      "report": "artifacts/body-ar/play-2/desktop-hub.json"
+      "report": "artifacts/body-ar/play-3/desktop-hub.json"
     },
     {
       "mode": "desktop",
       "state": "dino",
-      "report": "artifacts/body-ar/play-2/desktop-dino.json"
+      "report": "artifacts/body-ar/play-3/desktop-dino.json"
     },
     {
       "mode": "mobile",
       "state": "robot",
-      "report": "artifacts/body-ar/play-2/mobile-robot.json"
+      "report": "artifacts/body-ar/play-3/mobile-robot.json"
     },
     {
       "mode": "mobile",
       "state": "copy",
-      "report": "artifacts/body-ar/play-2/mobile-copy.json"
+      "report": "artifacts/body-ar/play-3/mobile-copy.json"
     },
     {
       "mode": "mobile",
       "state": "wings",
-      "report": "artifacts/body-ar/play-2/mobile-wings.json"
+      "report": "artifacts/body-ar/play-3/mobile-wings.json"
     },
     {
       "mode": "desktop",
       "state": "family",
-      "report": "artifacts/body-ar/play-2/desktop-family.json"
+      "report": "artifacts/body-ar/play-3/desktop-family.json"
     },
     {
       "mode": "mobile",
       "state": "retry",
-      "report": "artifacts/body-ar/play-2/mobile-retry.json"
+      "report": "artifacts/body-ar/play-3/mobile-retry.json"
     },
     {
       "mode": "mobile",
       "state": "finish",
-      "report": "artifacts/body-ar/play-2/mobile-finish.json"
+      "report": "artifacts/body-ar/play-3/mobile-finish.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "pattern",
+      "report": "artifacts/body-ar/play-3/desktop-pattern.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "pattern-garden",
+      "report": "artifacts/body-ar/play-3/desktop-pattern-garden.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lava",
+      "report": "artifacts/body-ar/play-3/desktop-lava.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lava-moving",
+      "report": "artifacts/body-ar/play-3/desktop-lava-moving.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "lava-landed",
+      "report": "artifacts/body-ar/play-3/desktop-lava-landed.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "lava-phone",
+      "report": "artifacts/body-ar/play-3/mobile-lava-phone.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "lava-camera",
+      "report": "artifacts/body-ar/play-3/mobile-lava-camera.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "lava-landscape",
+      "report": "artifacts/body-ar/play-3/mobile-lava-landscape.json"
     }
   ]
 }
-

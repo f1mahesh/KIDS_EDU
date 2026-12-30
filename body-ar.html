@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#f6fbf9" />
-    <meta name="description" content="Become a dinosaur, grow wings, catch planets and play together with PlaySpark Body AR." />
     <link rel="icon" href="./ar-lab.svg" />
     <title>Body AR | PlaySpark</title>
+    <script>
+      window.location.replace(location.hash === '#rooftop' ? './#playroom-rooftop' : './#playroom-move-and-play');
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="./src/body-ar/main.tsx"></script>
+    <a href="./#playroom-move-and-play">Open Body AR in Move &amp; Play</a>
   </body>
 </html>

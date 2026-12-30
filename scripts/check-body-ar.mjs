@@ -3,7 +3,7 @@ import {chromium,expect} from '@playwright/test'
 import {preview} from 'vite'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {PNG} from 'pngjs'
-import {activities,defaultSettings} from '../src/body-ar/activities.ts'
+import {activities,defaultSettings,roundActivities} from '../src/body-ar/activities.ts'
 import {Round} from '../src/body-ar/game.ts'
 import {mockCamera} from '../src/body-ar/tracking/mockCamera.mjs'
 
@@ -12,7 +12,7 @@ const {runId,captures}=manifest
 const output='artifacts/body-ar/'+runId
 await mkdir(output,{recursive:true})
 const server=await preview({preview:{port:5296,host:'127.0.0.1'}})
-const url=server.resolvedUrls.local[0]+'body-ar.html'
+const url=server.resolvedUrls.local[0]+'#playroom-move-and-play'
 const browser=await chromium.launch({channel:'chromium'})
 const errors=[],results={runId,rounds:[],captures:[],errors}
 const desktop={width:1360,height:850},mobile={width:390,height:844}
@@ -62,10 +62,24 @@ async function capture(page,state) {
 async function testGames(){
   const page=await pageFor(desktop)
   await capture(page,'hub')
+  await expect(page.locator('.ba-card')).toHaveCount(activities.length)
+  await byName(page,'Challenge').click()
+  const rooftop=activity(page,'rooftop')
+  await expect(rooftop).toContainText('Rooftop Rescue')
+  await rooftop.click()
+  await byName(page,'Play with buttons').click()
+  await page.getByRole('button',{name:/Start run/}).click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(byName(page,'Left lane')).toHaveAttribute('aria-pressed','true')
+  await byName(page,'Pause game').click()
+  await page.locator('[data-rooftop-exit]').click()
+  await expect(rooftop).toBeFocused()
+  await expect(byName(page,'Challenge')).toHaveAttribute('aria-pressed','true')
+  results.rounds.push('rooftop')
   await byName(page,'Discover').click()
   await expect(page.locator('.ba-card')).toHaveCount(4)
   await byName(page,'All').click()
-  for(const a of activities) {
+  for(const a of roundActivities) {
     const settings=defaultSettings(a),game=new Round(settings)
     if(a.id==='robot')await page.setViewportSize(mobile)
     await activity(page,a.id).click()
@@ -93,9 +107,9 @@ async function testGames(){
       await expect(page.locator('.ba-instruction')).toContainText('Try again')
       await page.waitForTimeout(300)
       await capture(page,a.id+'-hug')
-      await byName(page,'Read aloud').click()
+      await main.getByRole('button',{name:'Read aloud',exact:true}).click()
       await expect.poll(()=>page.evaluate(()=>window.spoken.length)).toBeGreaterThan(0)
-      await byName(page,'Mute').click()
+      await main.getByRole('button',{name:'Mute',exact:true}).click()
     }
     if(a.id==='wings'){
       await capture(page,'pattern')
@@ -206,7 +220,7 @@ async function testDenied(){
 }
 async function checkCameraScreen(page){
   await expect.poll(()=>page.evaluate(()=>{
-    const rect=document.querySelector('video').getBoundingClientRect()
+    const rect=document.querySelector('.ba-scene video').getBoundingClientRect()
     return rect.x===0 && rect.y===0 && rect.width===innerWidth && rect.height===innerHeight &&
       (!document.fullscreenEnabled || document.fullscreenElement?.id==='root')
   })).toBe(true)
@@ -234,22 +248,22 @@ async function skeletonCamera(){
   expect(await page.evaluate(()=>window.bodyStreams.length)).toBe(0)
   await byName(page,'Start camera').tap()
   await checkCameraScreen(page)
-  await page.waitForFunction(()=>document.querySelector('video').videoWidth && !document.querySelector('.ba-note'))
+  await page.waitForFunction(()=>document.querySelector('.ba-scene video').videoWidth && !document.querySelector('.ba-note'))
   await byName(page,'skull').waitFor()
   await capture(page,'skeleton-camera')
   await byName(page,'Fit').tap()
-  await expect(page.locator('video')).toHaveCSS('object-fit','contain')
+  await expect(page.locator('.ba-scene video')).toHaveCSS('object-fit','contain')
   await byName(page,'Fill').tap()
-  await expect(page.locator('video')).toHaveCSS('object-fit','cover')
+  await expect(page.locator('.ba-scene video')).toHaveCSS('object-fit','cover')
   await page.evaluate(()=>{window.bodyMove='wave';window.rightWrist=false})
-  await expect(page.locator('video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
+  await expect(page.locator('.ba-scene video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
   await expect.poll(()=>page.evaluate(()=>window.rightWrist)).toBe(true)
   await byName(page,'Pause').tap()
   await byName(page,'Use rear camera').tap()
   await page.evaluate(()=>{window.rightWrist=false})
   await byName(page,'Resume camera').tap()
   await expect.poll(()=>page.evaluate(()=>window.bodyCameraFacing)).toEqual({exact:'environment'})
-  await expect(page.locator('video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
+  await expect(page.locator('.ba-scene video')).toHaveCSS('transform','matrix(-1, 0, 0, 1, 0, 0)')
   await expect.poll(()=>page.evaluate(()=>window.rightWrist)).toBe(true)
   await byName(page,'skull').tap()
   await expect(page.locator('.ba-instruction')).toContainText('brain')
@@ -269,9 +283,9 @@ async function camera(people) {
   const active=()=>page.evaluate(()=>window.bodyStreams.at(-1)?.active)
   await expect.poll(active).toBe(true)
   await checkCameraScreen(page)
-  await expect(page.locator('video')).toBeVisible()
-  if(family)await expect(page.locator('video')).toHaveCSS('object-fit','contain')
-  await page.waitForFunction(()=>document.querySelector('video').videoWidth && !document.querySelector('.ba-note'),undefined,{timeout:25000})
+  await expect(page.locator('.ba-scene video')).toBeVisible()
+  if(family)await expect(page.locator('.ba-scene video')).toHaveCSS('object-fit','contain')
+  await page.waitForFunction(()=>document.querySelector('.ba-scene video').videoWidth && !document.querySelector('.ba-note'),undefined,{timeout:25000})
   await page.waitForFunction(()=>{
     const c=document.querySelectorAll('canvas.ba-layer')[2]
     if(!c)return false
@@ -281,7 +295,7 @@ async function camera(people) {
   })
   await capture(page,id)
   await page.evaluate(v=>window.bodyMove=v,family?'wave':'wide')
-  await expect(page.locator('main')).toHaveAttribute('data-step','1',{timeout:25000})
+  await expect(page.locator('.ba-session')).toHaveAttribute('data-step','1',{timeout:25000})
   await expect.poll(()=>page.evaluate(()=>{
     const c=document.querySelectorAll('canvas.ba-layer')[2]
     return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>100)
@@ -299,7 +313,7 @@ async function camera(people) {
   if(!family){
     await page.waitForFunction(()=>{
       const c=document.querySelectorAll('canvas.ba-layer')[2]
-      if(!document.querySelector('video').videoWidth || document.querySelector('.ba-note') || !c)return false
+      if(!document.querySelector('.ba-scene video').videoWidth || document.querySelector('.ba-note') || !c)return false
       const ctx=c.getContext('2d')
       // Only look for wings at shoulder height. Earned flowers near the
       // bottom remain visible even while the new tracker is warming up.
@@ -318,7 +332,7 @@ async function camera(people) {
 async function offline(){
   const page=await pageFor(mobile)
   await page.evaluate(async()=>{await navigator.serviceWorker.ready})
-  await page.waitForFunction(async()=>!!await caches.match('./body-ar.html'))
+  await page.waitForFunction(async()=>!!await caches.match('./index.html'))
   await activity(page,'robot').click()
   await byName(page,'Play with buttons').click()
   await page.waitForFunction(()=>document.querySelectorAll('.ba-layer')[2].width>300)
@@ -336,7 +350,7 @@ async function balletCamera(){
   await byName(page,'Use camera').tap()
   await byName(page,'Start camera').tap()
   await checkCameraScreen(page)
-  await page.waitForFunction(()=>document.querySelector('video').videoWidth>0)
+  await page.waitForFunction(()=>document.querySelector('.ba-scene video').videoWidth>0)
   await page.evaluate(()=>window.bodyMove='lowOval')
   await expect(page.locator('.ba-instruction')).toContainText('You made a low oval',{timeout:20000})
   await capture(page,'ballet-camera')
@@ -367,11 +381,11 @@ async function lavaCamera(){
   await expect(middle).toHaveAttribute('data-selected','true',{timeout:25000})
   await capture(page,'lava-camera')
   await page.evaluate(()=>window.bodyMove='up')
-  await expect(page.locator('main')).toHaveAttribute('data-step','1',{timeout:20000})
+  await expect(page.locator('.ba-session')).toHaveAttribute('data-step','1',{timeout:20000})
   await page.evaluate(()=>{window.bodyMove='rest';window.bodyOffset=86})
   await expect(byName(page,'4')).toHaveAttribute('data-selected','true',{timeout:15000})
   await page.evaluate(()=>window.bodyMove='up')
-  await expect(page.locator('main')).toHaveAttribute('data-step','2',{timeout:20000})
+  await expect(page.locator('.ba-session')).toHaveAttribute('data-step','2',{timeout:20000})
   await byName(page,'Buttons').tap()
   await expect.poll(()=>page.evaluate(()=>window.bodyStreams.at(-1).active)).toBe(false)
   await page.setViewportSize({width:844,height:390})
@@ -397,7 +411,7 @@ async function lessons(){
   await activity(page,'lava').tap()
   await page.getByLabel('Choose a level').selectOption('5')
   await byName(page,'Play with buttons').tap()
-  const round=new Round({...defaultSettings(activities.find(a=>a.id==='lava')),level:5})
+  const round=new Round({...defaultSettings(roundActivities.find(a=>a.id==='lava')),level:5})
   while(!round.finished){
     await expect(page.locator('.ba-sum b')).toContainText(round.question.puzzle)
     await byName(page,round.answer).tap()
