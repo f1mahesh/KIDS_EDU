@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { deck, Delivery, laneX, rack } from './lane.ts'
-import { handShape, MotionBowler, restingPower } from './motion.ts'
+import { handShape, MotionBowler, PalmHold, palmHoldMs, restingPower } from './motion.ts'
 import { ballMark, Scorecard } from './scoring.ts'
+import { BowlingTurns, defaultLook, scoreTotal } from './turns.ts'
 import { selectTip, tipChoices } from './tips.ts'
 
 function play(target, power, bumpers, pins = rack()) {
@@ -58,6 +59,74 @@ test('the last frame carries remaining pins after a partial bonus roll', () => {
   assert.equal(game.totals().at(-1), 20)
 })
 
+test('practice advances automatically and only the completed practice round requires starting the match', () => {
+  const match = new BowlingTurns(5, 3)
+  for (let player = 0; player < 3; player++) {
+    assert.deepEqual(match.turn, { stage: 'practice', player })
+    assert.equal(match.roll(10).scored, false)
+    assert.equal(match.canRoll, false)
+    match.settle()
+    const morePractice = player < 2
+    assert.deepEqual(match.turn, morePractice ? { stage: 'practice', player: player + 1 } : { stage: 'start', player: 0 })
+    assert.equal(match.canRoll, morePractice)
+    assert.equal(match.awaitingStart, !morePractice)
+  }
+  match.start()
+  assert.deepEqual(match.turn, { stage: 'match', player: 0 })
+  assert.ok(match.scores.every(card => card.standing === 10 && card.frames.every(balls => balls.length === 0)))
+})
+
+function startTwoPlayerMatch(frames) {
+  const match = new BowlingTurns(frames, 2)
+  for (let player = 0; player < 2; player++) {
+    match.roll(0)
+    match.settle()
+  }
+  match.start()
+  return match
+}
+
+test('a bowler keeps remaining pins for their second ball and automatically passes the lane after their frame', () => {
+  const match = startTwoPlayerMatch(10)
+  assert.equal(match.roll(8).rerack, false)
+  assert.deepEqual(match.settle(), { stage: 'match', player: 0 })
+  assert.equal(match.scores[0].standing, 2)
+  assert.equal(match.roll(2).result, 'spare')
+  assert.deepEqual(match.settle(), { stage: 'match', player: 1 })
+  assert.equal(match.canRoll, true)
+  assert.equal(match.awaitingStart, false)
+  assert.equal(match.scores[1].standing, 10)
+  assert.equal(match.roll(10).rerack, true)
+  assert.deepEqual(match.settle(), { stage: 'match', player: 0 })
+  assert.equal(match.canRoll, true)
+  assert.equal(match.roll(4).scored, true)
+  assert.equal(scoreTotal(match.scores[0]), 14)
+  assert.deepEqual(match.scores[1].frames[0], [10])
+})
+
+test('each player finishes their own last-frame bonus balls and a rematch starts immediately', () => {
+  const match = startTwoPlayerMatch(5)
+  for (let frame = 0; frame < 4; frame++) {
+    for (const player of [0, 1]) {
+      assert.equal(match.turn.player, player)
+      match.roll(10)
+      match.settle()
+    }
+  }
+  for (const player of [0, 1]) {
+    for (let ball = 0; ball < 3; ball++) {
+      assert.deepEqual(match.turn, { stage: 'match', player })
+      match.roll(10)
+      match.settle()
+    }
+  }
+  assert.deepEqual(match.turn, { stage: 'done', player: 1 })
+  assert.deepEqual(match.scores.map(scoreTotal), [150, 150])
+  assert.deepEqual(match.reset(), { stage: 'match', player: 0 })
+  assert.equal(match.canRoll, true)
+  assert.deepEqual(match.scores.map(scoreTotal), [0, 0])
+})
+
 function pose(wristY, lean = 0) {
   const points = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: 0 }))
   for (const [index, x, y] of [[0, .5, .17], [11, .43, .31], [12, .57, .31], [15, .33, wristY],
@@ -66,6 +135,29 @@ function pose(wristY, lean = 0) {
   }
   return points
 }
+
+test('the start gesture requires three seconds from one palm and resets after an interruption', () => {
+  const hold = new PalmHold()
+  const points = pose(.50)
+  const hand = { wrist: { x: .35, y: .50, visibility: 0 }, side: 'Left', name: 'Open_Palm', score: .95 }
+  for (let at = 0; at < palmHoldMs; at += 100) {
+    assert.ok(hold.read(points, [hand], at) < palmHoldMs)
+  }
+  assert.equal(hold.read(points, [hand], palmHoldMs), palmHoldMs)
+  assert.equal(hold.read(points, [], 3100), 0)
+  assert.equal(hold.read(points, [hand], 3200), 0)
+  assert.equal(hold.read(points, [hand], 3400), 200)
+  assert.equal(hold.read(points, [{ ...hand, side: 'Right' }], 3500), 0)
+  assert.equal(hold.read(points, [hand], 4000), 0)
+  assert.equal(hold.read([], [hand], 4100), 0)
+})
+
+test('optional player details choose the initial avatar without inferring identity', () => {
+  assert.equal(defaultLook({ name: 'A', age: 8, gender: 'female' }), 'Girl')
+  assert.equal(defaultLook({ name: 'B', age: 18, gender: 'male' }), 'Man')
+  assert.equal(defaultLook({ name: 'C', gender: 'male' }), 'Prism')
+  assert.equal(defaultLook({ name: 'D', age: 13, gender: 'another' }), 'Prism')
+})
 
 function prepare() {
   const motion = new MotionBowler()

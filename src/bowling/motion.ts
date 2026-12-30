@@ -9,6 +9,8 @@ type Grip = TrackedHand & { since: number; count: number }
 type Body = { x: number; shoulders: number; height: number; scale: number }
 type HandShape = 'fist' | 'palm'
 export const restingPower = .22
+export const palmHoldMs = 3000
+export const palmHoldGapMs = 450
 
 export const bodyLinks = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]]
@@ -75,6 +77,32 @@ function bodyPosition(points: Point[]): Body | undefined {
   const hips = 1 - (points[23].x + points[24].x) / 2
   return { height, shoulders, x: hips * .38 + shoulders * .62,
     scale: clamp((points[23].y + points[24].y) / 2 - height, .1, .46) }
+}
+
+function handsNearBody(hands: Hand[], body: Body) {
+  return hands.filter(({ wrist }) => Math.abs(1 - wrist.x - body.shoulders) <= Math.max(.25, body.scale * 1.75) &&
+    wrist.y >= body.height - Math.max(.20, body.scale) && wrist.y <= body.height + body.scale * 2.9)
+}
+
+/** Counts consecutive camera observations of the same raised palm. */
+export class PalmHold {
+  private grip?: TrackedHand & { since: number }
+  hand?: Hand
+
+  reset() {
+    this.grip = this.hand = undefined
+  }
+
+  read(points: Point[], hands: Hand[], at: number) {
+    const body = bodyPosition(points)
+    const palms = body ? handsNearBody(hands, body).filter(hand => handShape(hand) === 'palm') : []
+    const previous = this.grip
+    const current = previous && at - previous.at <= palmHoldGapMs ? sameHand(palms, previous.hand, .09) : undefined
+    const hand = current ?? palms[0]
+    this.hand = hand
+    this.grip = hand ? { hand, at, since: current && previous ? previous.since : at } : undefined
+    return this.grip ? Math.min(palmHoldMs, at - this.grip.since) : 0
+  }
 }
 
 // Weighted fit over recent, torso-relative wrist positions. This estimates velocity
@@ -149,8 +177,8 @@ export class MotionBowler {
     this.aim += (target - this.aim) * .34
     if (active && this.gripInView(at)) return this.followGrip(hands, at)
     // Restrict pickup to the player. A grabbed hand can swing across the frame.
-    const nearby = hands.filter(({ wrist }) => Math.abs(1 - wrist.x - body.shoulders) <= Math.max(.25, body.scale * 1.75) &&
-      wrist.y >= body.height - Math.max(.20, body.scale) && wrist.y <= body.height + body.scale * 2.9)
+    // A wrist can extend beyond the pickup area after the hand grabs the ball.
+    const nearby = handsNearBody(hands, body)
     this.hand = nearby[0]
     if (!active) {
       this.cancelGrip()

@@ -32,7 +32,7 @@
   --prism-back: #f2fcfa;
   --prism-line: #cde5df;
 }
-.prism-top, .prism-layout {
+.prism-top, .prism-turn-strip, .prism-layout, .prism-match-header {
   width: min(1260px, 100%);
   margin-inline: auto;
 }
@@ -42,6 +42,21 @@
   gap: 11px;
   margin-bottom: 18px;
 }
+.prism-turn-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border: 1px solid var(--prism-line);
+  border-radius: 16px;
+  background: #fff;
+}
+.prism-turn-strip h2 { font: 600 clamp(1.3rem, 3vw, 1.8rem)/1.2 var(--display); overflow-wrap: anywhere; }
+.prism-turn-strip h2:focus { outline: none; }
+.prism-turn-strip span { color: var(--prism-soft); font-size: .88rem; }
 .prism-brand { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
 .prism-logo { display: block; flex: none; object-fit: contain; }
 .prism-title { min-width: 0; }
@@ -132,8 +147,8 @@
 }
 .prism-scoreboard {
   display: grid;
+  min-width: 0;
   gap: 5px;
-  margin-top: 15px;
   grid-template-columns: repeat(4, minmax(0,1fr)) minmax(0,1.28fr);
 }
 .prism-scoreboard[data-frames="10"] { grid-template-columns: repeat(9, minmax(0,1fr)) minmax(0,1.28fr); }
@@ -153,7 +168,7 @@
 .prism-frame > span { width: 100%; height: 100%; display: grid; place-items: center; background: var(--prism-back); color: var(--prism-soft); }
 .prism-frame[aria-current] > span { background: var(--prism-accent); color: #fff; }
 .prism-marks { display: flex; width: 100%; justify-content: center; color: var(--prism-accent); }
-.prism-marks b { flex: 1; text-align: center; border-bottom: 1px solid var(--prism-line); }
+.prism-marks b { flex: 1; min-width: 0; text-align: center; border-bottom: 1px solid var(--prism-line); }
 .prism-marks b + b { border-left: 1px solid var(--prism-line); }
 .prism-frame strong { font-size: .86rem; }
 .prism-panel {
@@ -165,11 +180,12 @@
   display: grid;
   gap: 15px;
 }
-.prism-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.prism-stats div { display: grid; text-align: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: var(--prism-back); }
-.prism-stats span, .prism-range output { font-size: .76rem; color: var(--prism-soft); }
-.prism-stats strong { color: var(--prism-accent); font: 590 1.65rem/1.05 var(--display); }
-.prism-stats small { color: var(--prism-soft); font-size: .8rem; }
+.prism-range output { font-size: .76rem; color: var(--prism-soft); }
+.prism-roster { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 6px; }
+.prism-roster li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 9px; border: 1px solid var(--prism-line); border-radius: 10px; background: white; font-size: .88rem; }
+.prism-roster li[aria-current] { border-color: var(--prism-accent); background: var(--prism-back); }
+.prism-roster span { overflow-wrap: anywhere; }
+.prism-roster strong { color: var(--prism-accent); }
 .prism-controls { display: grid; gap: 10px; }
 .prism-controls h2 { font: 560 1.46rem/1.1 var(--display); }
 .prism-range { display: grid; gap: 1px; margin-top: 3px; }
@@ -205,6 +221,11 @@
 .prism-cue strong { color: var(--prism-ink); font-size: 1rem; }
 .prism-cue[data-grip=true] { background: #daffeb; border-color: #91d5ad; color: #21533a; }
 .prism-cue[data-grip=true] strong { color: #155238; }
+.prism-gate { display: grid; gap: 10px; background: var(--prism-back); border: 1px solid var(--prism-line); border-radius: 14px; padding: 12px; }
+.prism-hold { display: grid; gap: 4px; }
+.prism-hold label { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.prism-hold svg { flex: none; }
+.prism-hold progress { width: 100%; height: 13px; accent-color: var(--prism-accent); }
 .prism-steps, .prism-instructions { margin: 0; padding: 0; list-style: none; }
 .prism-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .prism-steps li {
@@ -235,14 +256,83 @@
 .prism-camera-actions button { padding-inline: 7px; }
 .prism-look { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; font-size: .85rem; }
 .prism-look select { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--prism-line); background: var(--prism-back); }
-.prism-setup .prism-options { justify-content: center; }
-.prism-setup-title { display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 9px; }
-.prism-setup .prism-setup-title h2 { margin: 0; }
+dialog.ba-ui.prism-setup-dialog {
+  --prism-setup-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+  width: min(650px, calc(100% - 20px));
+  max-width: none;
+  max-height: var(--prism-setup-height);
+  overflow: hidden;
+  border-radius: 22px;
+}
+.prism-setup { display: flex; flex-direction: column; max-height: var(--prism-setup-height); text-align: left; }
+.prism-setup-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 2vw, 15px);
+  padding: 10px 66px 10px clamp(12px, 3.5vw, 22px);
+  color: white;
+}
+.prism-setup-banner .prism-logo { width: clamp(43px, 11vw, 64px); height: auto; }
+.prism-setup .prism-setup-banner h2 { margin: 0; font-size: clamp(1.42rem, 5.4vw, 2.15rem); }
+.prism-setup form { display: flex; flex-direction: column; min-height: 0; }
+.prism-setup-fields {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  padding: clamp(11px, 3vw, 19px) clamp(12px, 3.5vw, 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+.prism-group-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.prism-group-options label, .prism-player-fields label { display: grid; text-align: left; gap: 4px; font-size: .85rem; min-width: 0; }
+.prism-setup form :is(select, input:not([type=checkbox])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #d9cce9;
+  border-radius: 9px;
+  padding: 6px 8px;
+  background: white;
+}
+.prism-setup form :is(select, input):focus-visible { outline: 3px solid #6041bc; outline-offset: 2px; }
+.prism-player-setup { display: grid; gap: 9px; }
+.prism-setup .prism-player-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .65fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 9px 9px;
+  border: 1px solid #e4d9ef;
+  border-radius: 11px;
+  background: #faf6ff;
+}
+.prism-player-fields legend { padding: 0 4px; text-align: left; }
+.prism-match-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 8px 16px; }
+.prism-setup .prism-options { justify-content: flex-start; min-width: 0; margin: 0; }
+.prism-setup .prism-options legend { padding: 0 0 4px; }
 .prism-setup .prism-options button { font-size: .85rem; min-height: 40px; padding: 6px 9px; }
 .prism-swatch { width: 15px; height: 15px; flex: none; border: 2px solid; border-radius: 50%; }
-.prism-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: .9rem; padding-inline: 5px; }
+.prism-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; font-size: .9rem; padding-inline: 5px; }
 .prism-toggle input { width: 18px; height: 18px; accent-color: #6041bc; }
-.prism-setup .prism-setup-note { margin-top: 12px; font-size: .9rem; }
+.prism-setup .prism-setup-note { font-size: .82rem; }
+.prism-camera-intro { scroll-margin-block: 10px; }
+.prism-camera-intro .prism-instructions { margin: 0 0 8px; }
+.prism-setup-actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px clamp(12px, 3.5vw, 22px) 12px;
+  border-top: 1px solid #e4d9ef;
+  background: #fff;
+}
+.prism-setup-actions button { min-width: 0; min-height: 44px; padding: 6px; font-size: .9rem; line-height: 1.15; }
+.prism-setup-actions svg { flex: none; }
 .prism-dialog {
   width: min(460px, calc(100% - 28px));
   max-height: calc(100% - 32px);
@@ -261,6 +351,128 @@
 .prism-dialog .prism-model-note { font-size: .81rem; margin-block: 6px; overflow-wrap: anywhere; }
 .prism-model-note a { color: var(--prism-accent); text-decoration: underline; }
 
+.prism[data-turn=match] {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(7px, 1.3dvh, 14px);
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+.prism-match-header {
+  display: grid;
+  grid-template-columns: minmax(76px, 1fr) minmax(0, 4fr) auto;
+  grid-template-areas: 'turn frames tools' 'players players players';
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px;
+  border: 1px solid var(--prism-line);
+  border-radius: 15px;
+  background: #fff;
+}
+.prism-match-header .prism-turn-strip {
+  grid-area: turn;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 4px;
+  border: 0;
+  display: grid;
+  gap: 3px;
+}
+.prism-match-header .prism-turn-strip h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: clamp(.9rem, 2vw, 1.38rem);
+  line-height: 1.12;
+}
+.prism-match-header .prism-turn-strip span { font-size: clamp(.68rem, 1.3vw, .85rem); white-space: nowrap; }
+.prism-match-header .prism-scoreboard { grid-area: frames; gap: 3px; }
+.prism-match-header .prism-frame { grid-template-rows: 16px 17px 18px; border-radius: 6px; font-size: .78rem; }
+.prism-match-header .prism-frame[aria-current] { border-width: 1px; box-shadow: 0 0 0 1px var(--prism-accent); }
+.prism-match-header .prism-frame strong { font-size: inherit; }
+.prism-match-tools { grid-area: tools; display: flex; gap: 3px; }
+.prism .prism-match-tools .prism-icon { width: 42px; height: 44px; min-height: 44px; flex-basis: 42px; border-radius: 10px; }
+.prism-match-tools .prism-icon:disabled { opacity: .55; }
+.prism-match-header .prism-roster {
+  grid-area: players;
+  margin: 0;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.prism-match-header .prism-roster li { min-width: 0; gap: 3px; padding: 3px 6px; font-size: .75rem; }
+.prism-match-header .prism-roster span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prism[data-turn=match] .prism-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+  gap: clamp(7px, 1.3vw, 18px);
+  align-items: stretch;
+}
+.prism[data-turn=match] .prism-lane {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+}
+.prism[data-turn=match] .prism-stage { width: min(100%, calc(100cqh * 900 / 580)); }
+.prism[data-turn=match] .prism-panel {
+  display: grid;
+  align-self: safe center;
+  min-width: 0;
+  gap: 7px;
+  padding: clamp(7px, 1.2vw, 13px);
+  border-radius: 15px;
+}
+.prism[data-turn=match] .prism-controls { gap: 6px; }
+.prism[data-turn=match] .prism-controls[data-control-mode=camera] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+}
+.prism[data-turn=match] .prism-preview { width: min(100%, 170px); }
+.prism[data-turn=match] .prism-cue { padding: 6px 8px; font-size: .82rem; line-height: 1.23; }
+.prism[data-turn=match] .prism-cue strong { font-size: .9rem; }
+.prism[data-turn=match] .prism-controls[data-control-mode=buttons] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.prism[data-turn=match] .prism-controls button { padding: 4px 6px; }
+.prism[data-turn=match] .prism-look select { min-height: 38px; max-width: 100%; padding: 4px 6px; }
+.prism[data-turn=match] .prism-camera-actions button { padding-block: 4px; }
+
+@media (min-width: 800px) and (min-height: 500px) {
+  .prism[data-turn=match] :is(.prism-match-header, .prism-layout) { width: min(1580px, 100%); }
+  .prism-match-header .prism-scoreboard { gap: 5px; }
+  .prism-match-header .prism-frame {
+    grid-template-rows: repeat(3, 1fr);
+    min-height: clamp(62px, 9dvh, 84px);
+    border-radius: 9px;
+    font-size: clamp(.9rem, 1.2vw, 1.06rem);
+  }
+  .prism[data-turn=match] .prism-layout[data-camera=true] { grid-template-columns: minmax(0, 1fr) minmax(272px, 33%); }
+  .prism[data-turn=match] .prism-panel:has([data-control-mode=camera]) {
+    align-self: stretch;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(8px, 1.5dvh, 16px);
+  }
+  .prism[data-turn=match] .prism-controls[data-control-mode=camera] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: clamp(7px, 1.2dvh, 13px);
+  }
+  .prism[data-turn=match] .prism-preview { width: 100%; height: 100%; aspect-ratio: auto; }
+  .prism[data-turn=match] .prism-cue { padding: 9px 12px; font-size: .94rem; }
+  .prism[data-turn=match] .prism-cue strong { font-size: 1.07rem; }
+  .prism[data-turn=match] .prism-look select { width: min(48%, 12rem); min-height: 44px; }
+  .prism[data-turn=match] .prism-camera-actions button {
+    min-height: clamp(48px, 7.4dvh, 64px);
+    font-size: clamp(.94rem, 1.28vw, 1.08rem);
+  }
+}
+
 @media (max-width: 790px) {
   .prism { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
@@ -269,16 +481,36 @@
   .prism-stage { border-radius: 18px; }
   .prism-panel { border-radius: 18px; }
   .prism-preview { justify-self: center; width: min(100%, 240px); max-height: 180px; }
-  .prism-layout[data-camera=true] .prism-panel { display: contents; }
-  .prism-layout[data-camera=true] .prism-controls {
+  .prism:not([data-turn=match]) .prism-layout[data-camera=true] .prism-panel { display: contents; }
+  .prism:not([data-turn=match]) .prism-layout[data-camera=true] .prism-controls {
     grid-row: 1;
     padding: 10px;
     border: 1px solid var(--prism-line);
     border-radius: 16px;
     background: white;
   }
-  .prism-layout[data-camera=true] .prism-camera-actions[data-camera-error=true] { grid-row: 2; }
+  .prism:not([data-turn=match]) .prism-layout[data-camera=true] .prism-camera-actions[data-camera-error=true] { grid-row: 2; }
 }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .prism-match-header {
+    grid-template-columns: minmax(77px, 1fr) minmax(0, 2.8fr);
+    grid-template-areas: 'turn frames' 'players players' 'tools tools';
+    gap: 4px;
+  }
+  .prism-match-tools { justify-content: space-between; }
+  .prism[data-turn=match] .prism-layout { display: flex; flex-direction: column; justify-content: safe center; }
+  .prism[data-turn=match] .prism-lane { flex: 0 1 auto; height: calc((100vw - 20px) * 580 / 900); }
+  .prism[data-turn=match] .prism-panel { align-self: stretch; }
+}
+
+@media (max-width: 760px), (max-height: 440px) {
+  .prism[data-turn=match] .prism-camera-actions:has(.prism-look) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prism[data-turn=match] .prism-look { grid-column: auto; gap: 0; line-height: 1.1; font-size: .71rem; }
+  .prism[data-turn=match] .prism-look select { width: 100%; min-height: 31px; }
+  .prism[data-turn=match] .prism-camera-actions button { align-self: end; }
+}
+
 @media (max-width: 475px) {
   .prism-top { gap: 5px; }
   .prism .prism-icon { flex-basis: 44px; width: 44px; height: 44px; }
@@ -286,13 +518,26 @@
   .prism-brand .prism-logo { width: 34px; height: 34px; }
   .prism-title h1 { font-size: clamp(1.15rem, 5.7vw, 1.65rem); }
   .prism-title span { margin-top: 3px; font-size: .7rem; }
-  .prism-stage { aspect-ratio: 1.27; }
-  .prism-scoreboard[data-frames="10"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .prism-scoreboard { margin-top: 8px; }
-  .prism-frame { grid-template-rows: 18px 19px 22px; }
+  .prism:not([data-turn=match]) .prism-stage { aspect-ratio: 1.27; }
+  .prism-match-header .prism-scoreboard { gap: 2px; }
+  .prism-match-header .prism-frame { font-size: .68rem; }
   .prism-lane-tag { inset: 7px auto auto 7px; font-size: .68rem; padding: 4px 7px; }
   .prism-held-tag { inset: 7px 7px auto auto; }
   .prism-callout { inset-block-start: 15%; }
+  .prism-setup .prism-player-fields { grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); }
+  .prism-player-fields label:first-of-type { grid-column: 1/-1; }
+  .prism-setup .prism-options button { gap: 5px; padding-inline: 6px; }
+  .prism-setup .prism-swatch { width: 12px; height: 12px; }
+}
+@media (max-height: 600px) {
+  .prism-setup-banner { padding-block: 6px; }
+  .prism-setup-banner .prism-logo { width: 48px; }
+  .prism-setup-fields { gap: 7px; padding-block: 8px; }
+  .prism-setup-actions { padding-block: 8px 10px; }
+}
+@media (max-height: 520px) {
+  .prism-setup-banner .prism-logo { width: 45px; }
+  .prism-setup .prism-setup-banner h2 { font-size: 1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .prism-callout strong { animation: none; }

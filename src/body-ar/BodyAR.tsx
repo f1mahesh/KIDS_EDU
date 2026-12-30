@@ -70,14 +70,14 @@ function Guide({move}:{move:Move}){
   },[move])
   return <canvas width="180" height="180" ref={ref} aria-hidden="true" className="ba-guide"/>
 }
-function Dialog({children,label,onClose}:{children:ReactNode;label:string;onClose?:()=>void}){
+function Dialog({children,label,onClose,className}:{children:ReactNode;label:string;onClose?:()=>void;className?:string}){
   const el=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const dialog=el.current!
     dialog.showModal()
     return ()=>dialog.close()
   },[])
-  return <dialog className="ba-ui" aria-label={label} ref={el} onCancel={e=>{e.preventDefault();onClose?.()}} onClick={e=>{if(e.target===el.current)onClose?.()}}>
+  return <dialog className={className ? `ba-ui ${className}` : 'ba-ui'} aria-label={label} ref={el} onCancel={e=>{e.preventDefault();onClose?.()}} onClick={e=>{if(e.target===el.current)onClose?.()}}>
     <div className="ba-dialog">
       {onClose && <button className="ba-close ba-icon" aria-label="Close" onClick={onClose}><X/></button>}
       {children}
@@ -434,7 +434,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
         <p>{rooftop.hint}</p>
         <PlayModes start={(camera,rear)=>{begin(camera);setRun({camera,rear})}}/>
       </section>
-    </Dialog>:selected?.id==='bowling'?<Dialog label={bowling.name} onClose={close}>
+    </Dialog>:selected?.id==='bowling'?<Dialog label={bowling.name} onClose={close} className="prism-setup-dialog">
       <BowlSetup start={settings=>{begin(settings.camera);setBowl(settings)}}/>
     </Dialog>:selected && <Setup activity={selected} start={play} close={close}/>}
     {playing && createPortal(<div className="ba-ui ba-play" ref={playArea} tabIndex={-1}>

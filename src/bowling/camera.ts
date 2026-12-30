@@ -9,10 +9,10 @@ export class BowlCamera {
 
   constructor(private video: HTMLVideoElement, private ended: () => void) {}
 
-  async start() {
+  async start(rear: boolean) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
     try {
-      const stream = await openBodyCamera(false)
+      const stream = await openBodyCamera(rear)
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop())
         return

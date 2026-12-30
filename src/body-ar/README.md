@@ -26,7 +26,7 @@ Choose **Seated play** for hand-based targets and pose alternatives. Catching ga
 | Ballet Basics | Wear a virtual tutu, copy four arm shapes and a small plié, and hold each shape for a second. Choose Seated play for the four arm shapes. |
 | Virtual Football | Stand in view and move a foot gently through the ball. In button mode, tap the ball. |
 | Family Challenge | Each player matches the cue once per round. On a shared touchscreen, pass the turn in player order. |
-| Prism Bowl | Follow an unscored practice roll. Make a fist to grab the ball, lean to aim and open your palm to release it. |
+| Prism Bowl | Play with up to four bowlers. Take an unscored practice roll each, then bowl one frame at a time. |
 | Rooftop Rescue | Choose **Challenge**, then step sideways to switch lanes and bend your knees to duck. With buttons, tap a lane or use the arrow keys and hold Duck, Down or Space under arches. Collect 12 sunshine seeds for the garden. |
 
 Ballet Basics uses everyday names for the arm shapes in [The Royal Ballet’s arm-position demonstration](https://www.youtube.com/watch?v=S5HwZJQ8NuA). The camera checks approximate body shapes. Foot turnout, heel position and technique are outside the lesson’s scoring.
@@ -53,7 +53,11 @@ Use Tab, Shift+Tab, Enter and Space to play with a keyboard. Escape pauses a gam
 
 ### Prism Bowl
 
-Face the camera so it can see both shoulders, then stand still while the lane centers your aim. Raise a hand to chest height, close it into a fist and hold until you see **Ball held**. Lean to move the dotted line, then open the same hand to release the ball. A faster swing adds power, and a roll aimed wide can reach the gutter when bumpers are off. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. You can also set direction and power with sliders or focus the lane and use Left, Right and Space.
+Choose the front or rear camera and add one to four players. Nicknames work. Age and gender are optional and set the default avatar. Player details stay in the current session.
+
+Each player gets one practice roll before the match. Keep only the named bowler in the camera view. After practice, hold an open palm for three seconds at **Start Game** or click the button. The lane passes automatically after each practice roll or completed match frame.
+
+Face the camera so it can see both shoulders. Raise a hand to chest height, make a fist and hold until you see **Ball held**. Lean to move the dotted line, then open the same hand to release the ball. A faster swing adds power. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. With buttons, use the sliders or focus the lane and use Left, Right and Space.
 
 The virtual bowler mirrors the detected body and bowling hand. Choose a character under **Bowler look**.
 
