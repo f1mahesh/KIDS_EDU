@@ -8,6 +8,7 @@ import { activities, balletLessons, bowling, defaultSettings, rooftop, words, ty
 import { BowlSetup, type BowlSettings } from '../bowling/Setup'
 import prismLogo from '../bowling/prism-bowl.png'
 import { RooftopSession } from './RooftopSession'
+import cloneStudioCover from '../previews/clone-studio.webp'
 import rooftopCover from '../previews/fun-rooftop-rescue.webp'
 import { balletColours, cover, drawDancer, drawFigure, type BalletColour } from './art'
 import { balletMoves, basicMoves, isBalletMove, moves, mannequin, type Move } from './pose'
@@ -349,7 +350,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
   openRooftop:boolean;onRooftopOpened:()=>void;rooftopFavorite:boolean;onFavoriteRooftop:()=>void
 }){
   const [category,filter]=useState('All')
-  const [selected,select]=useState<(typeof activities)[number]>()
+  const [selected,select]=useState<Exclude<(typeof activities)[number],{href:string}>>()
   const [run,setRun]=useState<{camera:boolean;rear:boolean}>()
   const [bowl,setBowl]=useState<BowlSettings>()
   const [sound,toggle]=useState(false)
@@ -415,17 +416,22 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
       {groups.map(group=><button type="button" key={group} aria-pressed={group===category} onClick={()=>filter(group)}>{group}</button>)}
     </div>
     <div className="ps-grid">
-      {activities.filter(a=>category==='All'||a.group===category).map(a=>
-        <div className="ps-tile-wrap" key={a.id}>
-          <button type="button" className="ps-tile ba-card" data-id={a.id} ref={a.id==='rooftop'?rooftopTile:undefined}
+      {activities.filter(a=>category==='All'||a.group===category).map(a=>{
+        const label=<span className="ps-tile-label">{a.name}<small>{a.tip}</small></span>
+        return <div className="ps-tile-wrap" key={a.id}>
+          {'href' in a ? <a className="ps-tile ba-card" data-id={a.id} href={a.href}>
+            <img className="ps-tile-picture" src={cloneStudioCover} alt="" width={640} height={376} loading="lazy"/>
+            {label}
+          </a> : <button type="button" className="ps-tile ba-card" data-id={a.id} ref={a.id==='rooftop'?rooftopTile:undefined}
             onClick={e=>{previous.current=e.currentTarget;select(a);if(sound)talk.speak(a.name+'. '+a.hint)}}>
             {a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
               a.id==='bowling'?<img className="ps-tile-picture prism-tile-logo" src={prismLogo} alt=""/>:<Picture id={a.id}/>}
-            <span className="ps-tile-label">{a.name}<small>{a.tip}</small></span>
-          </button>
+            {label}
+          </button>}
           {a.id==='rooftop' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Rooftop Rescue"
             aria-pressed={rooftopFavorite} onClick={onFavoriteRooftop}><Heart aria-hidden="true" size={22} fill={rooftopFavorite?'currentColor':'none'}/></button>}
-        </div>)}
+        </div>
+      })}
     </div>
     {selected?.id==='rooftop'?<Dialog label={rooftop.name} onClose={close}>
       <img className="ba-picture" src={rooftopCover} alt=""/>

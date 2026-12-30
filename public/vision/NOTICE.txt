@@ -18,3 +18,8 @@ The MediaPipe Gesture Recognizer uses Google's published FP16 model bundle.
 Model documentation: https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer
 Model source: https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
 Model SHA-256: 97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482
+
+The MediaPipe Selfie Segmenter (Square, FP16) is distributed under Apache License 2.0.
+Model card: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Square
+Model source: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite
+Model SHA-256: 191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b

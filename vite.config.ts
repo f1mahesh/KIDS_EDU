@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
           home: fileURLToPath(new URL('./index.html', import.meta.url)),
           arLab: fileURLToPath(new URL('./ar-lab.html', import.meta.url)),
           bodyAR: fileURLToPath(new URL('./body-ar.html', import.meta.url)),
+          cloneStudio: fileURLToPath(new URL('./clone-studio.html', import.meta.url)),
           worksheet: fileURLToPath(new URL('./worksheet-maker.html', import.meta.url)),
           pictureCreation: fileURLToPath(new URL('./picture-creation.html', import.meta.url)),
           schoolPractice: fileURLToPath(new URL('./puzzles-school-practice.html', import.meta.url)),
