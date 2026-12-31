@@ -8,6 +8,8 @@ import { firstGames, type FirstGame } from './starterRounds';
 const BodyAR = lazy(() => import('../body-ar/BodyAR').then(module => ({ default: module.BodyAR })));
 const rooftopCatalogId = 'fun-rooftop-rescue';
 const rooftopLink = '#playroom-rooftop';
+const pianoCatalogId = 'fun-step-piano';
+const pianoLink = '#playroom-step-piano';
 
 const shelves = [
   { id: 'letters', label: 'Learn', Icon: BookOpen, color: 'violet' },
@@ -30,7 +32,7 @@ const scrollSections = [...sections, { id: 'favorites', shelf: 'favorites' }] as
 
 function sectionFor(activity: ActivityItem) {
   // The old catalog ID still resolves saved favorites. Body AR owns the game tile.
-  if (activity.id === rooftopCatalogId) return 'body-ar';
+  if (activity.id === rooftopCatalogId || activity.id === pianoCatalogId) return 'body-ar';
   if (['en-writing-notebook', 'fun-crayon-club', 'fun-color-by-number', 'fun-air-drawing'].includes(activity.id)) return 'create';
   if (['fun-jungle-explorer', 'fun-space-explorer', 'fun-birds', 'fun-snake'].includes(activity.id)) return 'games';
   if (getMotionGuide(activity.id)) return activity.category === 'fun' ? 'move-and-play' : 'move-and-learn';
@@ -62,7 +64,7 @@ function scrollToSection(anchor: string, behavior: ScrollBehavior = 'auto', focu
 
 export function clearPlayroomLink() {
   const hash = window.location.hash;
-  if (hash === rooftopLink || hash === '#' + makerId || scrollSections.some(section => hash === '#playroom-' + section.id)) {
+  if (hash === rooftopLink || hash === pianoLink || hash === '#' + makerId || scrollSections.some(section => hash === '#playroom-' + section.id)) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }
 }
@@ -180,6 +182,7 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
   const savedGames = favorites.flatMap(id => byId.get(id) ?? []);
   const [activeShelf, setActiveShelf] = useState<typeof shelves[number]['id']>('letters');
   const [openRooftop, setOpenRooftop] = useState(false);
+  const [openPiano, setOpenPiano] = useState(false);
   const content = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -218,14 +221,16 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
     let frame = 0;
     function followLink() {
       const rooftopRequested = window.location.hash === rooftopLink;
-      const anchor = rooftopRequested ? moveLink.slice(1) : window.location.hash.slice(1);
+      const pianoRequested = window.location.hash === pianoLink;
+      const anchor = rooftopRequested || pianoRequested ? moveLink.slice(1) : window.location.hash.slice(1);
       if (!scrollSections.some(section => anchor === 'playroom-' + section.id)) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         scrollToSection(anchor);
-        if (rooftopRequested) {
+        if (rooftopRequested || pianoRequested) {
           window.history.replaceState(window.history.state, '', moveLink);
-          setOpenRooftop(true);
+          if (rooftopRequested) setOpenRooftop(true);
+          if (pianoRequested) setOpenPiano(true);
         }
       });
     }
@@ -240,13 +245,14 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
   function activityTile(activity: ActivityItem) {
     return <Tile key={activity.id} id={activity.id} name={gameName(activity)}
       favorite={favorites.includes(activity.id)} onFavorite={() => onFavorite(activity.id)} onClick={() => {
-        if (activity.id !== rooftopCatalogId) {
+        if (activity.id !== rooftopCatalogId && activity.id !== pianoCatalogId) {
           onActivity(activity);
           return;
         }
         window.history.replaceState(window.history.state, '', moveLink);
         scrollToSection(moveLink.slice(1));
-        setOpenRooftop(true);
+        if (activity.id === rooftopCatalogId) setOpenRooftop(true);
+        else setOpenPiano(true);
       }} />;
   }
 
@@ -295,7 +301,9 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
           {id === 'move-and-play' && <>
             <Suspense fallback={<p role="status">Loading Body AR games…</p>}>
               <BodyAR openRooftop={openRooftop} onRooftopOpened={() => setOpenRooftop(false)}
-                rooftopFavorite={favorites.includes(rooftopCatalogId)} onFavoriteRooftop={() => onFavorite(rooftopCatalogId)} />
+                rooftopFavorite={favorites.includes(rooftopCatalogId)} onFavoriteRooftop={() => onFavorite(rooftopCatalogId)}
+                openPiano={openPiano} onPianoOpened={() => setOpenPiano(false)}
+                pianoFavorite={favorites.includes(pianoCatalogId)} onFavoritePiano={() => onFavorite(pianoCatalogId)} />
             </Suspense>
             <h3 className="ps-movement-heading">More movement games</h3>
           </>}

@@ -2,6 +2,7 @@ export type RooftopLane = -1 | 0 | 1;
 export type RooftopReading = {
   lane: RooftopLane;
   duck: boolean;
+  jump: boolean;
   status: 'calibrating' | 'ready' | 'lost';
 };
 
@@ -24,7 +25,7 @@ function readBody(points: readonly Landmark[] | undefined): Body | undefined {
   };
 }
 
-const initialReading: RooftopReading = { lane: 0, duck: false, status: 'calibrating' };
+const initialReading: RooftopReading = { lane: 0, duck: false, jump: false, status: 'calibrating' };
 
 export class RooftopPose {
   private neutral?: Body;
@@ -44,7 +45,7 @@ export class RooftopPose {
       this.missingSince ??= now;
       this.recoverySamples = 0;
       this.candidate = undefined;
-      if (now - this.missingSince >= 460) this.reading = { lane: 0, duck: false, status: 'lost' };
+      if (now - this.missingSince >= 460) this.reading = { lane: 0, duck: false, jump: false, status: 'lost' };
       return this.reading;
     }
 
@@ -89,7 +90,10 @@ export class RooftopPose {
     const lane = Math.abs(this.side) > laneThreshold * (direction === this.reading.lane ? .63 : 1) ? direction : 0;
     const legLength = neutral.feet - neutral.hips;
     const duck = this.drop > legLength * (this.reading.duck ? .11 : .20);
-    this.reading = { lane, duck, status: 'ready' };
+    const wrists = [points?.[15], points?.[16]];
+    const jump = wrists.every(wrist => wrist && wrist.visibility >= .55 && wrist.y > .01 &&
+      wrist.y < body.shoulders - neutral.width * (this.reading.jump ? .12 : .35));
+    this.reading = { lane, duck, jump, status: 'ready' };
     return this.reading;
   }
 }

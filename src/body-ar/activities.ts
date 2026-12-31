@@ -31,11 +31,15 @@ export const bowling = {
   id:'bowling', name:'Prism Bowl', group:'Challenge', tip:'Lean to aim and swing for a strike.',
   hint:'Make a fist to pick up the ball. Swing up gently and open your palm to roll.'
 } as const
+export const stepPiano = {
+  id:'step-piano', name:'Step Piano', group:'Challenge', tip:'Play musical notes with your steps.',
+  hint:'Lift and land your feet in five key zones, or use the keyboard.'
+} as const
 const cloneStudio = {
   id:'clone-studio', name:'Clone Studio', group:'Transform', tip:'Make a move. Your clones follow!',
   href:'./clone-studio.html'
 } as const
-export const activities = [...roundActivities, bowling, rooftop, cloneStudio] as const
+export const activities = [...roundActivities, bowling, rooftop, stepPiano, cloneStudio] as const
 export type Activity = (typeof roundActivities)[number]
 export type Id = Activity['id']
 export const routines:Partial<Record<Id, Move[]>> = {

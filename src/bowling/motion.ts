@@ -1,8 +1,8 @@
 import { clamp, type Shot } from './lane.ts'
 
 export type Point = { x: number; y: number; z?: number; visibility?: number }
-export type Hand = { wrist: Point; points?: Point[]; side?: string; name: string; score: number }
-export type MotionStatus = 'frame' | 'center' | 'hand' | 'ready' | 'grabbing' | 'held' | 'lost'
+export type Hand = { wrist: Point; points?: Point[]; side?: string; arm?: 15 | 16; name: string; score: number }
+export type MotionStatus = 'frame' | 'center' | 'hand' | 'ready' | 'grabbing' | 'held' | 'release' | 'swing' | 'lost'
 type Sample = { x: number; y: number; at: number }
 type TrackedHand = { hand: Hand; at: number }
 type Grip = TrackedHand & { since: number; count: number }
@@ -55,9 +55,9 @@ function sameHand(hands: Hand[], previous: Hand, travel: number) {
   let nearest: Hand | undefined
   let best = Infinity
   for (const hand of hands) {
-    if (previous.side && hand.side && previous.side !== hand.side) continue
+    if (previous.arm !== undefined ? hand.arm !== previous.arm : previous.side && hand.side && previous.side !== hand.side) continue
     const distance = handDistance(hand, previous)
-    const knownSide = !!previous.side && previous.side === hand.side
+    const knownSide = previous.arm !== undefined || (!!previous.side && previous.side === hand.side)
     if (distance > (knownSide ? travel : Math.min(travel, .26))) continue
     const cost = distance - (knownSide ? .12 : 0)
     if (cost >= best) continue
@@ -140,6 +140,7 @@ export class MotionBowler {
   private held?: TrackedHand
   private fist?: Grip
   private openAt?: number
+  private swingAt?: number
   private samples: Sample[] = []
 
   recenter() {
@@ -150,7 +151,11 @@ export class MotionBowler {
 
   cancelGrip() {
     this.held = this.fist = this.prediction = undefined
-    this.openAt = undefined
+    this.clearSwing()
+  }
+
+  private clearSwing() {
+    this.openAt = this.swingAt = undefined
     this.samples = []
   }
 
@@ -159,9 +164,10 @@ export class MotionBowler {
     const body = bodyPosition(points)
     if (!body) {
       this.starting = undefined
-      if (active && this.gripInView(at)) return this.followGrip(hands, at)
-      this.cancelGrip()
-      this.status = 'frame'
+      const stillHeld = active && this.gripInView(at)
+      if (stillHeld) this.clearSwing()
+      else this.cancelGrip()
+      this.status = stillHeld ? 'lost' : 'frame'
       return
     }
     this.body = body
@@ -195,10 +201,11 @@ export class MotionBowler {
     const hand = sameHand(hands, held.hand, travel)
     this.hand = hand
     if (!hand) {
+      this.clearSwing()
       this.status = 'lost'
       return
     }
-    if (gap > 300) this.samples = []
+    if (gap > 280) this.clearSwing()
     this.held = { hand: { ...hand, side: held.hand.side ?? hand.side }, at }
     this.status = 'held'
     const { shoulders, height } = this.body!
@@ -216,14 +223,26 @@ export class MotionBowler {
     }
     this.prediction = shot
     const shape = handShape(hand)
-    if (shape === 'fist') this.openAt = undefined
-    if (shape !== 'palm') return
-    // A clear palm with extended fingers confirms immediately. Otherwise use
-    // two observations, allowing an uncertain frame between them.
-    const clearPalm = hand.name === 'Open_Palm' && hand.score >= .85 && fingerShape(hand) === 'palm'
-    const confirmed = this.openAt !== undefined && at > this.openAt && at - this.openAt <= 320
+    if (shape === 'fist') {
+      this.openAt = undefined
+      const first = this.samples[0]
+      const moved = Math.hypot((sample.x - first.x) * .8, Math.max(0, first.y - sample.y))
+      if (moved >= .18 && Math.hypot(velocity.x * .8, Math.max(0, velocity.up)) >= .65) this.swingAt = at
+    }
+    const swung = this.swingAt !== undefined && at - this.swingAt <= 400
+    this.status = swung ? 'release' : 'held'
+    if (shape === 'palm' && !swung) {
+      this.clearSwing()
+      this.status = 'swing'
+      return
+    }
+    if (!swung || hand.name !== 'Open_Palm' || hand.score < .7 || fingerShape(hand) !== 'palm') {
+      this.openAt = undefined
+      return
+    }
+    const confirmed = this.openAt !== undefined && at > this.openAt && at - this.openAt <= 260
     this.openAt = at
-    if (!clearPalm && !confirmed) return
+    if (!confirmed) return
     this.cancelGrip()
     this.status = 'ready'
     return shot

@@ -19,7 +19,7 @@ function calibrate(tracker, scale = 1) {
   for (let time = 0; time < 400; time += 40) {
     assert.equal(tracker.sample(pose({ scale }), time).status, 'calibrating');
   }
-  assert.deepEqual(tracker.sample(pose({ scale }), 400), { lane: 0, duck: false, status: 'ready' });
+  assert.deepEqual(tracker.sample(pose({ scale }), 400), { lane: 0, duck: false, jump: false, status: 'ready' });
 }
 
 test('steers in the mirrored camera direction and keeps a lane through small movements', () => {
@@ -38,10 +38,22 @@ test('recognizes a crouch and ignores a bow or a brief landmark dropout', () => 
   calibrate(tracker);
   assert.equal(tracker.sample(pose({ shoulderDrop: .16 }), 480).duck, false);
   assert.equal(tracker.sample(pose({ shoulderDrop: .15, hipDrop: .14 }), 560).duck, true);
-  assert.deepEqual(tracker.sample(undefined, 600), { lane: 0, duck: true, status: 'ready' });
-  assert.deepEqual(tracker.sample(pose({ visibility: .2 }), 1080), { lane: 0, duck: false, status: 'lost' });
+  assert.deepEqual(tracker.sample(undefined, 600), { lane: 0, duck: true, jump: false, status: 'ready' });
+  assert.deepEqual(tracker.sample(pose({ visibility: .2 }), 1080), { lane: 0, duck: false, jump: false, status: 'lost' });
   assert.equal(tracker.sample(pose(), 1160).status, 'lost');
-  assert.deepEqual(tracker.sample(pose(), 1200), { lane: 0, duck: false, status: 'ready' });
+  assert.deepEqual(tracker.sample(pose(), 1200), { lane: 0, duck: false, jump: false, status: 'ready' });
+});
+
+test('both visible wrists above the shoulders trigger a jump', () => {
+  const tracker = new RooftopPose();
+  calibrate(tracker);
+  const points = pose();
+  points[15] = { x: .4, y: .12, visibility: 1 };
+  points[16] = { x: .6, y: .12, visibility: .2 };
+  assert.equal(tracker.sample(points, 480).jump, false);
+  points[16].visibility = 1;
+  assert.equal(tracker.sample(points, 520).jump, true);
+  assert.equal(tracker.sample(pose(), 560).jump, false);
 });
 
 test('calibration waits for a stationary centered pose', () => {

@@ -4,7 +4,8 @@ import { endCameraFullscreen, startCameraFullscreen } from '../components/playFu
 import { arenaHeight, arenaWidth, paintArena, paintPlay, palettes } from './arena'
 import { BowlCamera, showPose } from './camera'
 import { clamp, deck, Delivery, laneX, rack, type Shot } from './lane'
-import { MotionBowler, PalmHold, palmHoldGapMs, palmHoldMs, restingPower, type MotionStatus } from './motion'
+import { MotionBowler, PalmHold, palmHoldGapMs, palmHoldMs, restingPower, type Hand as TrackedHand, type MotionStatus, type Point } from './motion'
+import { bowlerHands, StandingBowler } from './standing'
 import { BowlerAvatar, bowlerLooks, type BowlerLook } from './avatar'
 import { BowlingSteps } from './Guide'
 import { BowlingAudio, defaultBowlingSound, unlockBowlingAudio } from './audio'
@@ -16,14 +17,17 @@ import prismLogo from './prism-bowl.png'
 import './bowling.css'
 
 const cues: Record<MotionStatus, { title: string; detail: string; step: number }> = {
-  frame: { title: 'Finding your shoulders', detail: 'Face the camera and show both shoulders.', step: 0 },
-  center: { title: 'Setting your center', detail: 'Stand still while the aim line centers.', step: 0 },
+  frame: { title: 'Stand on the line', detail: 'Face the camera. Keep your head and both feet in view.', step: 0 },
+  center: { title: 'Setting your center', detail: 'Stand still on the line for a moment.', step: 0 },
   hand: { title: 'Looking for your hand', detail: 'Raise one hand to chest height.', step: 1 },
   ready: { title: 'Hand seen', detail: 'Make a fist. Hold until you see Ball held.', step: 1 },
   grabbing: { title: 'Fist seen', detail: 'Hold it there for a moment.', step: 1 },
-  held: { title: 'Ball held', detail: 'Lean to aim. Open the same hand to roll.', step: 2 },
-  lost: { title: 'Show your hand again', detail: 'Bring your bowling hand back into view.', step: 2 }
+  held: { title: 'Ball held', detail: 'Lean to aim, then swing with your fist closed.', step: 2 },
+  release: { title: 'Open your palm', detail: 'Open the same hand toward the camera to roll.', step: 2 },
+  swing: { title: 'Swing before opening', detail: 'Close your fist, swing, then open your palm.', step: 2 },
+  lost: { title: 'Keep your arm in view', detail: 'Stay on the line with your bowling hand visible.', step: 2 }
 }
+const ballHeld = (state: string) => state === 'held' || state === 'release' || state === 'swing'
 type Phase = 'ready' | 'rolling' | 'result' | 'done'
 type CameraState = MotionStatus | 'loading' | 'error' | 'off'
 
@@ -52,6 +56,7 @@ export default function Bowling({ settings, exit }: {
   const [match] = useState(() => new BowlingTurns(settings.frames, settings.players.length))
   const [turn, setTurn] = useState(match.turn)
   const [motion] = useState(() => new MotionBowler())
+  const [standing] = useState(() => new StandingBowler())
   const [palm] = useState(() => new PalmHold())
   const [avatar] = useState(() => new BowlerAvatar())
   const [audio] = useState(() => new BowlingAudio())
@@ -64,6 +69,7 @@ export default function Bowling({ settings, exit }: {
   const [summary, setSummary] = useState<RollSummary>()
   const [cameraMode, setCameraMode] = useState(settings.camera)
   const [rear, setRear] = useState(settings.rear)
+  const [zoom, setZoom] = useState(1)
   const [looks, setLooks] = useState(() => settings.players.map(defaultLook))
   const [hold, setHold] = useState(0)
   const [cameraState, setCameraState] = useState<CameraState>(settings.camera ? 'loading' : 'off')
@@ -75,8 +81,8 @@ export default function Bowling({ settings, exit }: {
   const [coachFile, setCoachFile] = useState<File>()
   const [cameraAttempt, setCameraAttempt] = useState(0)
   const look = looks[turn.player]
-  const preferences = useRef({ sound, overlay, cameraMode, aim, power, look })
-  preferences.current = { sound, overlay, cameraMode, aim, power, look }
+  const preferences = useRef({ sound, overlay, cameraMode, aim, power, look, zoom: rear ? zoom : 1 })
+  preferences.current = { sound, overlay, cameraMode, aim, power, look, zoom: rear ? zoom : 1 }
   const screen = useRef<HTMLCanvasElement>(null)
   const view = useRef<HTMLCanvasElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -102,6 +108,7 @@ export default function Bowling({ settings, exit }: {
   const showTurn = useCallback((next: Turn) => {
     palm.reset()
     motion.recenter()
+    standing.reset()
     avatar.clear()
     lane.shot = ordinaryShot(0, preferences.current.cameraMode ? restingPower : .72)
     lane.dirty = true
@@ -109,7 +116,7 @@ export default function Bowling({ settings, exit }: {
     setPower(72)
     setHold(0)
     setTurn(next)
-  }, [avatar, lane, motion, palm])
+  }, [avatar, lane, motion, palm, standing])
 
   const startMatch = useCallback(() => {
     if (lane.phase === 'ready' && !preferences.current.overlay && match.awaitingStart) {
@@ -142,6 +149,14 @@ export default function Bowling({ settings, exit }: {
       lane.shot = ordinaryShot(aim / 100, power / 100)
       lane.dirty = true
     }
+  }
+
+  function recenter() {
+    standing.reset()
+    motion.recenter()
+    palm.reset()
+    setHold(0)
+    setCameraState('frame')
   }
 
   function show(which: 'pause' | 'coach' | 'guide') {
@@ -240,8 +255,13 @@ export default function Bowling({ settings, exit }: {
     let frame = 0
     let lastCapture = -Infinity
     let startedAt = 0
-    let previousStatus: MotionStatus = 'frame'
+    let points: Point[] = []
+    let hand: TrackedHand | undefined
+    let held = false
+    let previewTime = -1
+    let previewZoom = preferences.current.zoom
     motion.recenter()
+    standing.reset()
     const fail = (message: string) => {
       if (!active) return
       cancelAnimationFrame(frame)
@@ -262,17 +282,30 @@ export default function Bowling({ settings, exit }: {
     const read = (now: number) => {
       if (!active || camera.current !== tracker) return
       try {
-        const detection = tracker.read(now)
+        const level = preferences.current.zoom
+        if (level !== previewZoom) {
+          points = []
+          hand = undefined
+          held = false
+          previewTime = -1
+          previewZoom = level
+        }
+        const detection = tracker.read(now, level)
         if (detection?.capturedAt !== undefined && now - detection.capturedAt < 450) {
           lastCapture = now
-          const points = detection.landmarks[0] ?? []
+          const selected = standing.read(detection.landmarks, detection.capturedAt)
+          if (selected?.fresh) {
+            motion.recenter()
+            palm.reset()
+          }
+          points = selected?.points ?? []
           const recognized = detection.gestures
-          const hands = (recognized?.landmarks ?? []).flatMap((hand, index) => {
+          const hands = bowlerHands(points, (recognized?.landmarks ?? []).flatMap((hand, index) => {
             const label = recognized?.gestures[index]?.[0]
             const side = recognized?.handedness?.[index]?.[0] ?? recognized?.handednesses?.[index]?.[0]
             return hand[0] ? [{ wrist: hand[0], points: hand, name: label?.categoryName ?? '', score: label?.score ?? 0,
               side: side && side.score >= .80 ? side.categoryName : undefined }] : []
-          })
+          }), detection.landmarks)
           const awaitingStart = match.awaitingStart
           const launched = motion.read(points, hands, detection.capturedAt, lane.phase === 'ready' && match.canRoll)
           if (launched) rollAction.current(launched)
@@ -282,26 +315,30 @@ export default function Bowling({ settings, exit }: {
             setHold(Math.floor(elapsed / 100) * 100)
             if (elapsed === palmHoldMs) startMatch()
           }
-          const held = motion.status === 'held'
-          previousStatus = motion.status
-          const hand = awaitingStart ? palm.hand : motion.hand
-          showPose(view.current!, element, points, motion.status !== 'frame' && motion.status !== 'center', hand, held)
+          held = ballHeld(motion.status)
+          hand = awaitingStart ? palm.hand : motion.hand
           avatar.read(points, hand, held, element.videoWidth / Math.max(1, element.videoHeight))
           lane.dirty = true
           setCameraState(motion.status)
-        } else if (now - Math.max(lastCapture, startedAt) > 1200) {
+        } else if (now - Math.max(lastCapture, startedAt) > 650) {
           motion.cancelGrip()
-          showPose(view.current!, element, [], false)
-          if (previousStatus !== 'frame') {
+          if (points.length) {
+            points = []
+            hand = undefined
+            held = false
+            previewTime = -1
             avatar.clear()
             lane.dirty = true
-            previousStatus = 'frame'
           }
           setCameraState('frame')
         }
         if (match.awaitingStart && now - Math.max(lastCapture, startedAt) > palmHoldGapMs) {
           palm.reset()
           setHold(0)
+        }
+        if (element.readyState >= 2 && (previewTime !== element.currentTime || detection)) {
+          showPose(view.current!, tracker.preview, points, hand, held)
+          previewTime = element.currentTime
         }
         frame = requestAnimationFrame(read)
       } catch {
@@ -331,7 +368,7 @@ export default function Bowling({ settings, exit }: {
       tracker.dispose()
       if (camera.current === tracker) camera.current = null
     }
-  }, [cameraMode, overlay, finished, cameraAttempt, rear, avatar, startMatch, lane, match, motion, palm])
+  }, [cameraMode, overlay, finished, cameraAttempt, rear, avatar, startMatch, lane, match, motion, palm, standing])
 
   useEffect(() => {
     const canvas = screen.current!
@@ -476,8 +513,8 @@ export default function Bowling({ settings, exit }: {
           <canvas ref={screen} tabIndex={canRoll ? 0 : -1} onKeyDown={laneKeys}
             aria-label="Bowling lane. In button mode, use the arrow keys to aim and Space to roll."/>
           <div className="prism-lane-tag"><span/>{settings.bumpers ? 'Bumpers on' : 'Bumpers off'}</div>
-          {hasCameraView && cameraState === 'held' && phase === 'ready' && !startGate &&
-            <div className="prism-held-tag">Ball held</div>}
+          {hasCameraView && ballHeld(cameraState) && phase === 'ready' && !startGate &&
+            <div className="prism-held-tag">{cameraState === 'release' ? 'Open your palm' : 'Ball held'}</div>}
           <div className="prism-callout" aria-live="polite">
             {finished ? <strong>Game complete!</strong> : phase === 'result' ? <strong key={result}>{result}</strong> :
               phase === 'rolling' ? <span>Ball rolling</span> : null}
@@ -493,20 +530,21 @@ export default function Bowling({ settings, exit }: {
             {!startGate && !inMatch && <h2>{practice ? 'Practice roll' : 'Aim your roll'}</h2>}
             {hasCameraView && !startGate && !inMatch && <BowlingSteps current={guideStep}/>}
             <div className="prism-preview" hidden={!hasCameraView}>
-              <video ref={video} muted playsInline autoPlay aria-label="Mirrored camera preview"/>
-              <canvas ref={view} aria-hidden="true"/>
+              <video ref={video} muted playsInline autoPlay aria-hidden="true"/>
+              <canvas ref={view} role="img" aria-label="Mirrored camera preview with a standing line"/>
               {cameraState === 'loading' && <span>Starting camera…</span>}
             </div>
             {cameraState === 'error' && <p className="prism-cue" role="status">{cameraError}</p>}
             {startGate ? <div className="prism-gate">
               {hasCameraView && <div className="prism-hold">
+                {cameraState === 'frame' && <p>Stand on the line with both feet visible.</p>}
                 <label htmlFor="prism-palm-hold"><Hand aria-hidden="true" size={17}/> Hold an open palm for 3 seconds</label>
                 <progress id="prism-palm-hold" value={hold} max={palmHoldMs}/>
               </div>}
               <button ref={startButton} type="button" className="prism-primary" onClick={startMatch}><Play size={18}/> Start Game</button>
               <button type="button" onClick={() => showTurn(match.practiceAgain())}>Practice again</button>
             </div> : cameraMode ? cameraState !== 'error' && (
-              <div className="prism-cue" role="status" data-grip={cameraState === 'held' && phase === 'ready'}>
+              <div className="prism-cue" role="status" data-grip={ballHeld(cameraState) && phase === 'ready'}>
                 {phase !== 'ready' ? <>
                   <strong>{phase === 'rolling' ? 'Ball rolling' : result}</strong>
                   <p>Wait for the pins to settle.</p>
@@ -539,13 +577,21 @@ export default function Bowling({ settings, exit }: {
               {bowlerLooks.map(choice => <option key={choice}>{choice}</option>)}
             </select>
           </label>}
+          {hasCameraView && rear && <label className="prism-look prism-zoom">Camera zoom
+            <select value={zoom} disabled={phase !== 'ready' || cameraState === 'loading'} onChange={event => {
+              setZoom(Number(event.target.value))
+              recenter()
+            }}>
+              {[1, 1.5, 2].map(level => <option key={level} value={level}>{level}×</option>)}
+            </select>
+          </label>}
           {cameraState === 'error' ? <button type="button" onClick={() => {
             startCameraFullscreen()
             setCameraState('loading')
             if (rear) setRear(false)
             else setCameraAttempt(attempt => attempt + 1)
           }}><Camera size={18}/> {rear ? 'Try front camera' : 'Retry camera'}</button> : <button type="button" disabled={startGate || phase !== 'ready' || cameraState === 'loading'}
-            onClick={() => { motion.recenter(); setCameraState('center') }}><Crosshair size={18}/> Recenter aim</button>}
+            onClick={recenter}><Crosshair size={18}/> Recenter aim</button>}
           <button type="button" disabled={phase !== 'ready'} onClick={() => switchCamera(false)}>
             <CameraOff size={18}/> Use buttons
           </button>
@@ -563,6 +609,7 @@ export default function Bowling({ settings, exit }: {
         <BowlingSteps/>
         <p>Take one practice roll each. Then select Start Game or hold an open palm for 3 seconds in camera mode.</p>
         <p>Follow the name above the lane. Each bowler finishes their frame before the next player takes over.</p>
+        <p>With the rear camera, try 1.5× zoom if the bowler is small in the preview. Step back or choose a lower zoom if their feet are cut off.</p>
         <p>With buttons, set direction and power, then press Roll ball.</p>
         <div className="ba-modes"><button type="button" className="ba-primary" onClick={closeOverlay}>Return to lane</button></div>
       </section> : overlay === 'coach' && summary ? <Coach summary={summary} file={coachFile} setFile={setCoachFile} close={closeOverlay}/> :

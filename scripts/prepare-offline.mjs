@@ -29,6 +29,8 @@ if (process.argv[2] === 'vision') {
   await mkdir(destination, { recursive: true });
   await cp(new URL('vision_bundle.mjs', vision), new URL('vision_bundle.mjs', destination));
   await cp(new URL('wasm/', vision), new URL('wasm/', destination), { recursive: true });
+  await mkdir(new URL('public/rooftop/', root), { recursive: true });
+  await cp(new URL('node_modules/@mediapipe/tasks-audio/wasm/', root), new URL('public/rooftop/audio-wasm/', root), { recursive: true });
   // The coach loads one compatible runtime on demand. The game pack needs none of these binaries.
   await cp(new URL('node_modules/@litert-lm/core/wasm/', root), new URL(`public/${coachRuntime}/`, root), { recursive: true });
   await cp(new URL('LICENSE.txt', destination), new URL(`public/${coachRuntime}/LICENSE.txt`, root));

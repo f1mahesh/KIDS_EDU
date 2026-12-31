@@ -1,9 +1,10 @@
-import type { FilesetResolver, NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision';
+import type { FilesetResolver, HandLandmarker, NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { openBodyCamera } from '../body-ar/tracking/openBodyCamera';
 import { RooftopPose, type RooftopReading } from './pose';
+import { playerHasOpenPalm } from './palm';
 
-type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker };
-type WorkerReply = { type: 'ready' | 'error' } | { type: 'pose'; points?: NormalizedLandmark[]; now: number };
+type Vision = { FilesetResolver: typeof FilesetResolver; PoseLandmarker: typeof PoseLandmarker; HandLandmarker: typeof HandLandmarker };
+type WorkerReply = { type: 'ready'; palmAvailable: boolean } | { type: 'error' } | { type: 'pose'; points?: NormalizedLandmark[]; palm: boolean; now: number };
 
 export class RooftopCamera {
   private readonly tracker = new RooftopPose();
@@ -12,6 +13,9 @@ export class RooftopCamera {
   private stream?: MediaStream;
   private worker?: Worker;
   private pose?: PoseLandmarker;
+  private hands?: HandLandmarker;
+  private palmEnabled = true;
+  private palmAvailable = false;
   private frameId?: number;
   private warmupTimer?: number;
   private watchdog?: number;
@@ -27,13 +31,17 @@ export class RooftopCamera {
   constructor(
     private readonly video: HTMLVideoElement,
     private readonly onReading: (reading: RooftopReading) => void,
-    private readonly onFailure: () => void
+    private readonly onFailure: () => void,
+    private readonly onLandmarks?: (points: NormalizedLandmark[] | undefined) => void,
+    private readonly onPalm?: (open: boolean, now: number, available: boolean) => void
   ) {}
+
+  setPalmEnabled(enabled: boolean) { this.palmEnabled = enabled; }
 
   async open(rear: boolean) {
     if (this.closed || this.opening) return;
     this.opening = true;
-    this.publish({ lane: 0, duck: false, status: 'calibrating' });
+    this.publish({ lane: 0, duck: false, jump: false, status: 'calibrating' });
     try {
       const stream = await openBodyCamera(rear);
       if (this.closed) {
@@ -66,6 +74,8 @@ export class RooftopCamera {
     this.stream = undefined;
     this.pose?.close();
     this.pose = undefined;
+    this.hands?.close();
+    this.hands = undefined;
   }
 
   private readonly fail = () => {
@@ -75,7 +85,7 @@ export class RooftopCamera {
   };
 
   private publish(reading: RooftopReading) {
-    if (this.reading?.status === reading.status && this.reading.lane === reading.lane && this.reading.duck === reading.duck) return;
+    if (this.reading?.status === reading.status && this.reading.lane === reading.lane && this.reading.duck === reading.duck && this.reading.jump === reading.jump) return;
     this.reading = reading;
     this.onReading(reading);
   }
@@ -99,14 +109,17 @@ export class RooftopCamera {
           fallback();
         } else if (data.type === 'ready') {
           window.clearTimeout(this.warmupTimer);
+          this.palmAvailable = data.palmAvailable;
+          this.onPalm?.(false, performance.now(), this.palmAvailable);
           this.startScanning();
         } else if (data.type === 'pose') {
           this.busySince = undefined;
+          if (this.palmEnabled) this.onPalm?.(data.palm, data.now, this.palmAvailable);
           this.applyPose(data.points, data.now);
         }
       };
       worker.postMessage({ visionUrl: this.visionUrl });
-      this.warmupTimer = window.setTimeout(fallback, 7000);
+      this.warmupTimer = window.setTimeout(fallback, 15000);
       return true;
     } catch {
       this.stopWorker();
@@ -132,11 +145,20 @@ export class RooftopCamera {
         runningMode: 'VIDEO',
         numPoses: 1
       });
-      if (this.closed) pose.close();
-      else {
-        this.pose = pose;
-        this.startScanning();
-      }
+      if (this.closed) { pose.close(); return; }
+      this.pose = pose;
+      try {
+        const hands = await vision.HandLandmarker.createFromOptions(wasm, {
+          baseOptions: { modelAssetPath: `${this.visionUrl}hand_landmarker.task`, delegate: 'CPU' },
+          runningMode: 'VIDEO', numHands: 2
+        });
+        if (this.closed) { hands.close(); return; }
+        this.hands = hands;
+      } catch { /* Keep the regular start button available. */ }
+      if (this.closed) return;
+      this.palmAvailable = !!this.hands;
+      this.onPalm?.(false, performance.now(), this.palmAvailable);
+      this.startScanning();
     } catch {
       this.fail();
     }
@@ -148,7 +170,10 @@ export class RooftopCamera {
     this.lastResult = performance.now();
     this.watchdog = window.setInterval(() => {
       const now = performance.now();
-      if (now - this.lastResult > 220) this.publish(this.tracker.sample(undefined, now));
+      if (now - this.lastResult > 220) {
+        this.publish(this.tracker.sample(undefined, now));
+        if (this.palmEnabled) this.onPalm?.(false, now, this.palmAvailable);
+      }
       if (this.busySince !== undefined && now - this.busySince > 1500) {
         this.stopWorker();
         void this.prepareFallback();
@@ -186,7 +211,16 @@ export class RooftopCamera {
     } else if (this.pose) {
       const start = performance.now();
       try {
-        this.applyPose(this.pose.detectForVideo(this.video, now).landmarks[0], now);
+        const points = this.pose.detectForVideo(this.video, now).landmarks[0];
+        let palm = false;
+        if (this.palmEnabled && this.hands && points) {
+          try {
+            const result = this.hands.detectForVideo(this.video, now);
+            palm = playerHasOpenPalm(points, result.landmarks, result.worldLandmarks, this.video.videoWidth / this.video.videoHeight);
+          } catch { /* A missed hand frame resets the hold. */ }
+        }
+        if (this.palmEnabled) this.onPalm?.(palm, now, this.palmAvailable);
+        this.applyPose(points, now);
         this.fallbackInterval = Math.min(145, Math.max(65, (performance.now() - start) * 4));
       } catch {
         this.fail();
@@ -199,7 +233,7 @@ export class RooftopCamera {
     try {
       frame = await createImageBitmap(this.video);
       if (this.worker !== worker) return;
-      worker.postMessage({ frame, now }, [frame]);
+      worker.postMessage({ frame, now, palm: this.palmEnabled }, [frame]);
       frame = undefined;
     } catch {
       if (this.worker !== worker) return;
@@ -212,6 +246,7 @@ export class RooftopCamera {
 
   private applyPose(points: NormalizedLandmark[] | undefined, now: number) {
     this.lastResult = performance.now();
+    this.onLandmarks?.(points);
     this.publish(this.tracker.sample(points, now));
   }
 }

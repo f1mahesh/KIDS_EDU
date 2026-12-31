@@ -55,9 +55,9 @@ Use Tab, Shift+Tab, Enter and Space to play with a keyboard. Escape pauses a gam
 
 Choose the front or rear camera and add one to four players. Nicknames work. Age and gender are optional and set the default avatar. Player details stay in the current session.
 
-Each player gets one practice roll before the match. Keep only the named bowler in the camera view. After practice, hold an open palm for three seconds at **Start Game** or click the button. The lane passes automatically after each practice roll or completed match frame.
+Each player gets one practice roll before the match. The named bowler stands at the line in the camera preview with their whole body visible. Other players can be in view and should stay off the line. After practice, hold an open palm for three seconds at **Start Game** or click the button. The lane passes automatically after each practice roll or completed match frame.
 
-Face the camera so it can see both shoulders. Raise a hand to chest height, make a fist and hold until you see **Ball held**. Lean to move the dotted line, then open the same hand to release the ball. A faster swing adds power. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. With buttons, use the sliders or focus the lane and use Left, Right and Space.
+Raise a hand to chest height, make a fist and hold until you see **Ball held**. Lean to aim, swing with your fist closed, then open the same palm toward the camera to release. A faster swing adds power. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. The rear camera offers 1×, 1.5× and 2× zoom. Step back or use a lower zoom if the camera crops the bowler's head or feet. With buttons, use the sliders or focus the lane and use Left, Right and Space.
 
 The virtual bowler mirrors the detected body and bowling hand. Choose a character under **Bowler look**.
 

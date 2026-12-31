@@ -3,12 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COURSE_DISTANCE } from './course';
 import { createScenery, LANE_WIDTH } from './scenery';
+import { createNatureScenery } from './natureScenery';
+import { butterflySpecies, type RunnerTheme } from './themes';
 
 export type RooftopObject = {
   id: number;
   lane: number;
   distance: number;
-  kind: 'seed' | 'planter' | 'arch';
+  kind: 'seed' | 'planter' | 'arch' | 'hurdle';
   state: 'ready' | 'collected' | 'hit' | 'passed';
 };
 
@@ -21,6 +23,9 @@ export type RooftopFrame = {
   objects: readonly RooftopObject[];
   impact: number;
   pickup: number;
+  jump: number;
+  ar: boolean;
+  magnet: number;
 };
 
 const shades = {
@@ -42,6 +47,7 @@ class ArtKit {
   readonly sphere = new THREE.SphereGeometry(.5, 14, 10);
   readonly drum = new THREE.CylinderGeometry(.5, .5, 1, 16);
   readonly crystal = new THREE.IcosahedronGeometry(.5, 0);
+  readonly cone = new THREE.ConeGeometry(.5, 1, 12);
   readonly leaf = new THREE.IcosahedronGeometry(.5, 1);
   readonly ring = new THREE.TorusGeometry(.5, .056, 8, 28);
   readonly vertexPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .67 });
@@ -66,7 +72,7 @@ class ArtKit {
   }
 
   dispose() {
-    for (const shape of [this.box, this.round, this.sphere, this.drum, this.crystal, this.leaf, this.ring]) shape.dispose();
+    for (const shape of [this.box, this.round, this.sphere, this.drum, this.crystal, this.cone, this.leaf, this.ring]) shape.dispose();
     for (const material of this.paints.values()) material.dispose();
     this.vertexPaint.dispose();
   }
@@ -80,7 +86,7 @@ function pivot(parent: THREE.Group, name: string, x = 0, y = 0, z = 0) {
   return joint;
 }
 
-function createCourier(kit: ArtKit) {
+function createCourier(kit: ArtKit, jungle = false) {
   const runner = new THREE.Group();
   const waist = pivot(runner, 'Suspension');
   const chest = pivot(waist, 'Torso', 0, .72);
@@ -98,6 +104,14 @@ function createCourier(kit: ArtKit) {
     kit.mesh(chest, round, shades.inner, side * .327, .275, .253, .081, .41, .15);
     kit.mesh(chest, round, shades.dark, side * .23, .42, .369, .075, .20, .065);
     kit.mesh(chest, round, shades.lightGold, side * .25, .14, .413, .06, .045, .05);
+  }
+  if (jungle) {
+    kit.mesh(chest, kit.round, 0xb17c42, .48, .29, .31, .075, .89, .075).rotation.z = -.28;
+    kit.mesh(chest, kit.ring, shades.lightGold, .61, .76, .31, .43, .50, .43).rotation.z = -.28;
+    for (const offset of [-.10, 0, .10]) {
+      kit.mesh(chest, kit.sphere, shades.mint, .61 + offset, .76, .315, .016, .32, .025);
+      kit.mesh(chest, kit.sphere, shades.mint, .61, .76 + offset, .315, .30, .016, .025);
+    }
   }
   kit.mesh(head, drum, shades.dark, 0, .012, 0, .29, .13, .29);
   kit.mesh(head, round, shades.cream, 0, .283, 0, .82, .49, .60);
@@ -145,6 +159,46 @@ function createCourier(kit: ArtKit) {
   return { runner, waist, chest, head, aerial, arms, legs, eyes };
 }
 
+function createBunny(kit: ArtKit): ReturnType<typeof createCourier> {
+  const runner = new THREE.Group();
+  const waist = pivot(runner, 'Hips');
+  const chest = pivot(waist, 'Torso', 0, .64);
+  const head = pivot(chest, 'Head', 0, .53);
+  const fur = 0xe8bc87, white = 0xffe6bd, pink = 0xe98783, coat = 0x4c9983;
+  kit.mesh(chest, kit.sphere, coat, 0, .22, 0, .65, .72, .49);
+  kit.mesh(chest, kit.sphere, white, 0, .23, -.22, .36, .47, .12);
+  kit.mesh(chest, kit.round, shades.orange, 0, .24, .25, .45, .47, .23);
+  kit.mesh(waist, kit.sphere, fur, 0, .47, .25, .29, .29, .29);
+  kit.mesh(head, kit.sphere, fur, 0, .26, 0, .79, .66, .67);
+  kit.mesh(head, kit.sphere, white, 0, .16, -.29, .49, .28, .23);
+  kit.mesh(head, kit.sphere, pink, 0, .23, -.406, .14, .11, .11);
+  const eyes = [-1, 1].map(side => kit.mesh(head, kit.sphere, shades.dark, side * .18, .32, -.283, .13, .082, .11));
+  const aerial = pivot(head, 'Ears', 0, .51, .025);
+  for (const side of [-1, 1]) {
+    const ear = pivot(aerial, 'Ear', side * .13, 0, 0);
+    ear.rotation.z = -side * .20;
+    kit.mesh(ear, kit.sphere, fur, 0, .34, 0, .21, .78, .20);
+    kit.mesh(ear, kit.sphere, pink, 0, .35, -.084, .11, .58, .05);
+  }
+  const arms = [-1, 1].map(side => {
+    const arm = pivot(chest, 'Shoulder', side * .32, .37, 0);
+    kit.mesh(arm, kit.sphere, fur, 0, -.12, 0, .19, .35, .19);
+    const elbow = pivot(arm, 'Elbow', 0, -.25);
+    kit.mesh(elbow, kit.sphere, white, 0, -.12, 0, .18, .29, .18);
+    return { arm, elbow };
+  });
+  const legs = [-1, 1].map(side => {
+    const thigh = pivot(waist, 'Hip', side * .17, .60);
+    kit.mesh(thigh, kit.sphere, fur, 0, -.13, 0, .25, .36, .25);
+    const shin = pivot(thigh, 'Knee', 0, -.26);
+    kit.mesh(shin, kit.sphere, fur, 0, -.12, 0, .18, .29, .18);
+    const foot = pivot(shin, 'Ankle', 0, -.22);
+    kit.mesh(foot, kit.sphere, white, 0, -.035, -.075, .21, .16, .39);
+    return { thigh, shin, foot };
+  });
+  return { runner, waist, chest, head, aerial, arms, legs, eyes };
+}
+
 function combineParts(assembly: THREE.Group, paint: THREE.Material, keep: readonly THREE.Mesh[] = [], shadow = false) {
   const parts = assembly.children.filter((part): part is THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> =>
     part instanceof THREE.Mesh && part.material instanceof THREE.MeshStandardMaterial && !keep.includes(part));
@@ -169,8 +223,8 @@ function combineParts(assembly: THREE.Group, paint: THREE.Material, keep: readon
   return assembly;
 }
 
-function createCourseArt(kit: ArtKit) {
-  const arch = new THREE.Group();
+function createCourseArt(kit: ArtKit, theme: RunnerTheme) {
+  let arch = new THREE.Group();
   const { box, round, sphere, leaf, crystal, ring } = kit;
   for (const side of [-1, 1]) {
     const x = side * .901;
@@ -185,6 +239,21 @@ function createCourseArt(kit: ArtKit) {
   for (const x of [-.46, 0, .46]) {
     kit.mesh(arch, box, shades.lightGold, x - .051, 1.47, .282, .135, .045, .017).rotation.z = -.59;
     kit.mesh(arch, box, shades.lightGold, x + .051, 1.47, .282, .135, .045, .017).rotation.z = .59;
+  }
+  if (theme !== 'rooftop') {
+    arch = new THREE.Group();
+    const wood = theme === 'jungle' ? 0x735037 : 0xb47d48;
+    for (const side of [-1, 1]) {
+      kit.mesh(arch, round, wood, side * .9, .79, 0, .23, 1.58, .30);
+      for (let i = 0; i < 4; i++) {
+        kit.mesh(arch, leaf, i % 2 ? 0x65ad52 : 0x398653, side * (.89 + .08 * Math.sin(i * 2)),
+          .32 + i * .37, .11, .24, .38, .21).rotation.z = side * .5;
+      }
+    }
+    kit.mesh(arch, round, wood, 0, 1.48, 0, 2.04, .30, .38);
+    for (let i = 0; i < 7; i++) {
+      kit.mesh(arch, leaf, i % 2 ? 0x65ad52 : 0x398653, (i - 3) * .27, 1.65, .04, .34, .22, .32);
+    }
   }
   const planter = new THREE.Group();
   kit.mesh(planter, round, shades.dark, 0, .11, 0, 1.56, .21, 1.13);
@@ -210,10 +279,65 @@ function createCourseArt(kit: ArtKit) {
   kit.mesh(seed, leaf, shades.cream, -.03, -.024, .14, .135, .38, .075).rotation.z = -.50;
   kit.mesh(seed, leaf, shades.mint, .135, .187, .029, .302, .177, .112).rotation.z = .37;
   kit.mesh(seed, crystal, shades.lightGold, .425, .456, .06, .16, .23, .085);
+  const hurdle = new THREE.Group();
+  for (const side of [-1, 1]) {
+    kit.mesh(hurdle, round, 0x765139, side * .70, .36, 0, .17, .72, .25);
+    kit.mesh(hurdle, sphere, 0xf2c46e, side * .70, .76, 0, .21, .19, .21);
+  }
+  kit.mesh(hurdle, round, theme === 'jungle' ? 0x805235 : 0xc27c40, 0, .46, 0, 1.62, .25, .26);
+  for (const x of [-.45, 0, .45]) kit.mesh(hurdle, leaf, 0x61a24e, x, .60, .02, .22, .22, .20);
+
+  const collectible = theme === 'bunny' ? new THREE.Group() : theme === 'jungle' ? new THREE.Group() : seed;
+  if (theme === 'bunny') {
+    kit.mesh(collectible, kit.cone, 0xf58831, 0, -.08, 0, .47, .76, .43).rotation.z = Math.PI;
+    for (const side of [-1, 0, 1]) {
+      kit.mesh(collectible, leaf, 0x61b952, side * .12, .35, 0, .18, .38, .16).rotation.z = -side * .43;
+    }
+    for (const y of [-.20, .02]) kit.mesh(collectible, round, 0xd66b27, .04, y, .15, .16, .034, .035);
+  } else if (theme === 'jungle') {
+    for (const species of butterflySpecies) {
+      const butterfly = new THREE.Group();
+      collectible.add(butterfly);
+      kit.mesh(butterfly, sphere, shades.dark, 0, 0, 0, .12, .53, .14);
+      const glassPaint = species.name === 'Glasswing' ? new THREE.MeshStandardMaterial({
+        color: species.primary, transparent: true, opacity: .48, roughness: .25, side: THREE.DoubleSide
+      }) : undefined;
+      for (const side of [-1, 1]) {
+        const wing = pivot(butterfly, 'Wing', side * .045, 0, 0);
+        if (glassPaint) {
+          for (const [x, y, w, h] of [[.26, .17, .52, .50], [.22, -.18, .39, .33]]) {
+            kit.mesh(wing, ring, species.accent, side * x, y, 0, w, h, .32).rotation.z = -side * .3;
+            const pane = new THREE.Mesh(sphere, glassPaint);
+            pane.position.set(side * x, y, .01);
+            pane.scale.set(w * .82, h * .82, .06);
+            pane.rotation.z = -side * .3;
+            wing.add(pane);
+          }
+        } else {
+          const spread = species.name === 'Blue morpho' ? 1.13 : 1;
+          kit.mesh(wing, leaf, species.accent, side * .26, .17, 0, .53 * spread, .52, .10).rotation.z = -side * .38;
+          kit.mesh(wing, leaf, species.primary, side * .26, .19, .045, .43 * spread, .42, .075).rotation.z = -side * .38;
+          kit.mesh(wing, leaf, species.accent, side * .23, -.18, 0, .39, .34, .09);
+          kit.mesh(wing, leaf, species.primary, side * .23, -.17, .045, .29, .25, .06);
+          if (species.name === 'Monarch') {
+            for (const angle of [-.55, .12, .65]) {
+              kit.mesh(wing, sphere, species.accent, side * .25, .16, .086, .025, .31, .025).rotation.z = side * angle;
+            }
+          }
+          if (species.name === 'Swallowtail') {
+            kit.mesh(wing, leaf, species.accent, side * .27, -.36, 0, .12, .27, .07).rotation.z = side * .32;
+            kit.mesh(wing, sphere, shades.coral, side * .27, -.27, .08, .08, .08, .035);
+          }
+          for (const y of [.10, .27]) kit.mesh(wing, sphere, shades.cream, side * .40, y, .085, .065, .065, .035);
+        }
+      }
+    }
+  }
   return {
     arch: combineParts(arch, kit.vertexPaint),
     planter: combineParts(planter, kit.vertexPaint),
-    seed: combineParts(seed, kit.vertexPaint)
+    seed: theme === 'jungle' ? collectible : combineParts(collectible, kit.vertexPaint),
+    hurdle: combineParts(hurdle, kit.vertexPaint)
   };
 }
 
@@ -254,6 +378,22 @@ function createDeliveryHub(kit: ArtKit) {
   return combineParts(hub, kit.vertexPaint);
 }
 
+function createNatureFinish(kit: ArtKit, jungle: boolean) {
+  const hub = new THREE.Group();
+  const earth = jungle ? 0x36794e : 0x9c693d;
+  kit.mesh(hub, kit.sphere, earth, 0, -.05, -2, 12, 7, 7);
+  kit.mesh(hub, kit.sphere, shades.dark, 0, 1.05, .65, 2.7, 2.7, .40);
+  kit.mesh(hub, kit.ring, jungle ? 0x8dc95f : 0xe0ae63, 0, 1.06, .83, 3, 3, 3);
+  for (let i = 0; i < 19; i++) {
+    const angle = i * 2.4;
+    const x = Math.cos(angle) * (2.4 + (i % 4) * .72);
+    const y = 1.7 + (i % 4) * .46;
+    kit.mesh(hub, kit.leaf, i % 2 ? shades.leaf : 0x84b950, x, y, .2, 1, .65, .8);
+    kit.mesh(hub, kit.sphere, i % 2 ? shades.gold : shades.coral, x, y + .25, .5, .24, .24, .24);
+  }
+  return combineParts(hub, kit.vertexPaint);
+}
+
 function createShadow() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -279,31 +419,37 @@ export class RooftopScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly camera = new THREE.PerspectiveCamera(51, 1, .12, 210);
   private readonly kit = new ArtKit();
-  private readonly courier = createCourier(this.kit);
-  private readonly courseArt = createCourseArt(this.kit);
-  private readonly deliveryHub = createDeliveryHub(this.kit);
+  private readonly courier: ReturnType<typeof createCourier>;
+  private readonly courseArt: ReturnType<typeof createCourseArt>;
+  private readonly deliveryHub: THREE.Group;
   private readonly activeObjects = new Map<number, { kind: RooftopObject['kind']; model: THREE.Group }>();
-  private readonly pool: Record<RooftopObject['kind'], THREE.Group[]> = { seed: [], planter: [], arch: [] };
-  private readonly animateScenery = createScenery(this.scene);
+  private readonly pool: Record<RooftopObject['kind'], THREE.Group[]> = { seed: [], planter: [], arch: [], hurdle: [] };
+  private readonly animateScenery: (distance: number, time: number) => void;
   private readonly contact = createShadow();
   private readonly sparkles = new THREE.Group();
   private readonly ripple: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
   private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly visibleIds = new Set<number>();
   private readonly resizeObserver: ResizeObserver;
+  private readonly sky?: THREE.Object3D;
   private lastLane = 0;
   private lean = 0;
   private ready = false;
   private lastFrame?: RooftopFrame;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly theme: RunnerTheme = 'rooftop') {
+    this.courier = theme === 'bunny' ? createBunny(this.kit) : createCourier(this.kit, theme === 'jungle');
+    this.courseArt = createCourseArt(this.kit, theme);
+    this.deliveryHub = theme === 'rooftop' ? createDeliveryHub(this.kit) : createNatureFinish(this.kit, theme === 'jungle');
+    this.animateScenery = theme === 'rooftop' ? createScenery(this.scene) : createNatureScenery(this.scene, theme === 'jungle');
+    this.sky = this.scene.children.find(child => child instanceof THREE.Mesh && child.material instanceof THREE.ShaderMaterial);
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.07;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.fog = new THREE.Fog(0xf3d6c7, 37, 101);
+    this.scene.fog = new THREE.Fog(theme === 'jungle' ? 0x98c8a0 : theme === 'bunny' ? 0xd5e6ad : 0xf3d6c7, 37, 101);
     this.scene.add(new THREE.HemisphereLight(0xfff3dd, 0x89bed4, 2.18));
     const sunlight = new THREE.DirectionalLight(0xffdec0, 2.1);
     sunlight.position.set(-8, 13, -8);
@@ -355,7 +501,8 @@ export class RooftopScene {
   render(frame: RooftopFrame) {
     this.lastFrame = frame;
     if (!this.ready) return;
-    const { time, lane, distance, duck, impact, pickup } = frame;
+    const { time, lane, distance, duck, impact, pickup, jump } = frame;
+    if (this.sky) this.sky.visible = !frame.ar;
     const run = frame.speed > .03;
     const home = !run && distance >= COURSE_DISTANCE - .001;
     const stride = distance * 4.48;
@@ -364,7 +511,7 @@ export class RooftopScene {
     this.lastLane = lane;
     const runnerX = lane * LANE_WIDTH;
     const { runner, waist, chest, head, arms, legs, aerial, eyes } = this.courier;
-    runner.position.x = runnerX;
+    runner.position.set(runnerX, jump * 1.16, 0);
     runner.rotation.z = -this.lean - (this.reduceMotion ? 0 : impact * Math.sin(time * 23) * .09);
     runner.rotation.y = home ? -2.49 : this.lean * .73;
     waist.position.y = (run ? .029 * Math.sin(stride * 2) : Math.sin(time * 2.8) * .014) - duck * .33;
@@ -388,6 +535,7 @@ export class RooftopScene {
     arms[1].arm.rotation.z = home ? 2.49 + (this.reduceMotion ? 0 : Math.sin(time * 6) * .19) : .13;
     if (home) arms[1].elbow.rotation.x = -.47;
     this.contact.position.x = runnerX;
+    this.contact.scale.setScalar(1 - jump * .23);
     const portrait = this.camera.aspect < .85;
     this.camera.position.set(portrait ? lane * 1.44 : lane * .67 + .34, portrait ? 4.24 : 4.31, portrait ? 8.15 : 7.02);
     this.camera.lookAt(lane * (portrait ? .88 : .26), portrait ? 1.13 : .85, -11.5);
@@ -395,7 +543,7 @@ export class RooftopScene {
     this.deliveryHub.visible = distance > COURSE_DISTANCE - 67;
     this.deliveryHub.position.z = distance - COURSE_DISTANCE - 2.5;
     this.renderObjects(frame);
-    this.renderFeedback(pickup, impact, runnerX);
+    this.renderFeedback(pickup, impact, runnerX, frame.magnet);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -424,6 +572,17 @@ export class RooftopScene {
         model.position.y = 1.16 + Math.sin(frame.time * 3.9 + obstacle.distance * .23) * .15;
         model.rotation.y = this.reduceMotion ? .17 : Math.sin(frame.time * 2.9 + obstacle.distance * .17) * .74;
         model.rotation.z = Math.sin(frame.time * 2.3 + obstacle.distance * .13) * .16;
+        if (this.theme === 'jungle') {
+          model.rotation.y = 0;
+          model.children.forEach((butterfly, index) => {
+            butterfly.visible = index === obstacle.id % butterflySpecies.length;
+            if (butterfly.visible && !this.reduceMotion) {
+              butterfly.children.forEach(wing => {
+                if (wing.name === 'Wing') wing.rotation.y = Math.sign(wing.position.x) * Math.sin(frame.time * 19 + obstacle.id) * .75;
+              });
+            }
+          });
+        }
       } else {
         const collision = obstacle.state === 'hit' ? Math.max(0, 1 - z / 3.9) : 0;
         model.rotation.x = (this.reduceMotion ? 0 : collision) * .13;
@@ -442,15 +601,15 @@ export class RooftopScene {
     this.pool[active.kind].push(active.model);
   }
 
-  private renderFeedback(pickup: number, impact: number, runnerX: number) {
+  private renderFeedback(pickup: number, impact: number, runnerX: number, magnet: number) {
     const lifetime = Math.max(pickup, impact);
-    this.ripple.visible = lifetime > 0;
+    this.ripple.visible = lifetime > 0 || magnet > 0;
     this.sparkles.visible = pickup > 0 && !this.reduceMotion;
     if (this.ripple.visible) {
       this.ripple.position.set(runnerX, .056, 0);
-      this.ripple.material.color.setHex(pickup >= impact ? shades.lightGold : shades.coral);
-      this.ripple.material.opacity = lifetime * .76;
-      this.ripple.scale.setScalar(this.reduceMotion ? 1 : 1.8 - lifetime);
+      this.ripple.material.color.setHex(lifetime === 0 ? shades.mint : pickup >= impact ? shades.lightGold : shades.coral);
+      this.ripple.material.opacity = lifetime > 0 ? lifetime * .76 : .4;
+      this.ripple.scale.setScalar(lifetime === 0 ? 1.35 : this.reduceMotion ? 1 : 1.8 - lifetime);
     }
     if (this.sparkles.visible) {
       for (const [index, sparkle] of this.sparkles.children.entries()) {

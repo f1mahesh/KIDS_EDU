@@ -1,11 +1,16 @@
 import { openBodyCamera } from '../body-ar/tracking/openBodyCamera'
 import { Runner } from '../body-ar/tracking/runner'
 import { bodyLinks, visible, type Hand, type Point } from './motion'
+import { standLine } from './standing'
 
 export class BowlCamera {
   private readonly runner = new Runner()
   private stream?: MediaStream
   private closed = false
+  private readonly crop = document.createElement('canvas')
+  private zoom = 1
+  private zoomAt = -Infinity
+  private cropTime = -1
 
   constructor(private video: HTMLVideoElement, private ended: () => void) {}
 
@@ -29,11 +34,11 @@ export class BowlCamera {
         base,
         options: {
           baseOptions: { modelAssetPath: base + 'pose_landmarker_lite.task', delegate: 'CPU' },
-          runningMode: 'VIDEO', numPoses: 1
+          runningMode: 'VIDEO', numPoses: 4
         },
         gestures: {
           baseOptions: { modelAssetPath: base + 'gesture_recognizer.task', delegate: 'CPU' },
-          runningMode: 'VIDEO', numHands: 2
+          runningMode: 'VIDEO', numHands: 4
         }
       })
     } catch (error) {
@@ -42,7 +47,27 @@ export class BowlCamera {
     }
   }
 
-  read(now: number) { return this.runner.read(this.video, now) }
+  get preview() { return this.zoom === 1 ? this.video : this.crop }
+
+  read(now: number, zoom: number) {
+    if (zoom !== this.zoom) {
+      this.zoom = zoom
+      this.zoomAt = now
+      this.cropTime = -1
+    }
+    const { videoWidth: width, videoHeight: height, currentTime } = this.video
+    if (zoom > 1 && width && height && this.video.readyState >= 2 && currentTime !== this.cropTime) {
+      if (this.crop.width !== width || this.crop.height !== height) {
+        this.crop.width = width
+        this.crop.height = height
+      }
+      const w = width / zoom, h = height / zoom
+      this.crop.getContext('2d')?.drawImage(this.video, (width - w) / 2, (height - h) / 2, w, h, 0, 0, width, height)
+      this.cropTime = currentTime
+    }
+    const detection = this.runner.read(this.video, now, this.preview)
+    return detection && (detection.capturedAt ?? -Infinity) >= this.zoomAt ? detection : undefined
+  }
 
   dispose() {
     if (this.closed) return
@@ -54,9 +79,10 @@ export class BowlCamera {
   }
 }
 
-export function showPose(canvas: HTMLCanvasElement, video: HTMLVideoElement, points: Point[], tracked: boolean,
+export function showPose(canvas: HTMLCanvasElement, source: HTMLVideoElement | HTMLCanvasElement, points: Point[],
   hand?: Hand, held = false) {
-  const { videoWidth: width, videoHeight: height } = video
+  const width = source instanceof HTMLVideoElement ? source.videoWidth : source.width
+  const height = source instanceof HTMLVideoElement ? source.videoHeight : source.height
   if (!width || !height) return
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width
@@ -64,8 +90,23 @@ export function showPose(canvas: HTMLCanvasElement, video: HTMLVideoElement, poi
   }
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.clearRect(0, 0, width, height)
-  ctx.strokeStyle = '#fbfaffcc'
+  ctx.drawImage(source, 0, 0, width, height)
+  const tracked = points.length > 0
+  const lineY = standLine.y * height
+  const left = (.5 - standLine.halfWidth) * width
+  const right = (.5 + standLine.halfWidth) * width
+  ctx.strokeStyle = tracked ? '#a9ffcb' : '#ffe194'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 5 * width / 640
+  ctx.beginPath()
+  ctx.moveTo(left, lineY)
+  ctx.lineTo(right, lineY)
+  for (const x of [left, .5 * width, right]) {
+    ctx.moveTo(x, lineY - .017 * height)
+    ctx.lineTo(x, lineY + .017 * height)
+  }
+  ctx.stroke()
+  ctx.strokeStyle = '#fbfaff88'
   ctx.lineWidth = width / 270
   ctx.strokeRect(width * .12, height * .07, width * .76, height * .86)
   ctx.strokeStyle = ctx.fillStyle = tracked ? '#a9ffcb' : '#ffe194'

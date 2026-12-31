@@ -408,6 +408,19 @@
       cardClass: 'mode-squirrel',
       action: 'open-rooftop-rescue'
     },
+      {
+        id: 'fun-step-piano',
+        title: 'Step Piano',
+        shortDesc: 'Play musical notes with your steps',
+        emoji: '🎹',
+        category: 'fun',
+        group: 'play',
+        style: 'ar',
+        ages: ['4-6', '6-8', '8-10'],
+        badge: 'Camera or Touch',
+        cardClass: 'mode-squirrel',
+        action: 'open-step-piano'
+      },
     {
       id: 'fun-birds',
       title: 'Bird Photo Safari',

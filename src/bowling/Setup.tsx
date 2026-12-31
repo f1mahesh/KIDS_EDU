@@ -101,7 +101,7 @@ export function BowlSetup({ start }: { start: (settings: BowlSettings) => void }
         </div>
         {cameraDetails && <div ref={cameraGuide} className="prism-camera-intro" role="region" aria-label="Camera bowling guide" tabIndex={-1}>
           <BowlingSteps/>
-          <p className="prism-setup-note">Each player gets an unscored practice roll. Keep only the current bowler in the camera view.</p>
+          <p className="prism-setup-note">Each player gets an unscored practice roll. Keep only the current bowler at the standing line.</p>
         </div>}
       </div>
       <div className="prism-setup-actions">

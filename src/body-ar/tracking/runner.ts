@@ -77,11 +77,11 @@ export class Runner {
     }
   }
 
-  private async send(video: HTMLVideoElement, now: number, worker: Worker) {
+  private async send(source: HTMLVideoElement | HTMLCanvasElement, now: number, worker: Worker) {
     this.busy = true
     let frame: ImageBitmap | undefined
     try {
-      frame = await createImageBitmap(video)
+      frame = await createImageBitmap(source)
       if (this.worker !== worker) return
       worker.postMessage({ frame, now }, [frame])
       frame = undefined
@@ -92,18 +92,18 @@ export class Runner {
     }
   }
 
-  read(video: HTMLVideoElement, now: number) {
+  read(video: HTMLVideoElement, now: number, source: HTMLVideoElement | HTMLCanvasElement = video) {
     if (this.failed) throw this.failed
     const elapsed = now - this.lastTime
     if (this.busy && elapsed > 3000) this.stopWorker?.()
     if (!this.busy && video.readyState >= 2 && video.currentTime !== this.lastVideoTime && elapsed >= this.interval) {
       this.lastVideoTime = video.currentTime
       this.lastTime = now
-      if (this.worker) void this.send(video, now, this.worker)
+      if (this.worker) void this.send(source, now, this.worker)
       else if (this.fallback) {
         const start = performance.now()
-        const gestures = this.recognizer?.recognizeForVideo(video, now)
-        this.fallback.detectForVideo(video, now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
+        const gestures = this.recognizer?.recognizeForVideo(source, now)
+        this.fallback.detectForVideo(source, now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
           const masks = segmentationMasks?.map(m => ({
             width: m.width, height: m.height, pixels: m.getAsFloat32Array().slice()
           }))

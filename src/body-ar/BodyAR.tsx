@@ -4,10 +4,14 @@ import { ArrowLeft, Camera, CameraOff, ChevronRight, Check, CircleHelp, FlipHori
   Heart, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X, SlidersHorizontal, Upload, Plus, Users, Scan, Expand } from 'lucide-react'
 import { startCameraFullscreen, endCameraFullscreen } from '../components/playFullscreen'
 import './body.css'
-import { activities, balletLessons, bowling, defaultSettings, rooftop, words, type Activity, type Options, type Id } from './activities'
+import { activities, balletLessons, bowling, defaultSettings, rooftop, stepPiano, words, type Activity, type Options, type Id } from './activities'
 import { BowlSetup, type BowlSettings } from '../bowling/Setup'
 import prismLogo from '../bowling/prism-bowl.png'
 import { RooftopSession } from './RooftopSession'
+import StepPiano, { PianoSetup } from '../step-piano/StepPiano'
+import pianoCover from '../step-piano/cover.svg'
+import type { PianoMode } from '../step-piano/game'
+import type { PianoSound } from '../step-piano/sound'
 import cloneStudioCover from '../previews/clone-studio.webp'
 import rooftopCover from '../previews/fun-rooftop-rescue.webp'
 import { balletColours, cover, drawDancer, drawFigure, type BalletColour } from './art'
@@ -346,13 +350,16 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   </main>
 }
 
-export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRooftop}:{
+export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRooftop,
+  openPiano,onPianoOpened,pianoFavorite,onFavoritePiano}:{
   openRooftop:boolean;onRooftopOpened:()=>void;rooftopFavorite:boolean;onFavoriteRooftop:()=>void
+  openPiano:boolean;onPianoOpened:()=>void;pianoFavorite:boolean;onFavoritePiano:()=>void
 }){
   const [category,filter]=useState('All')
   const [selected,select]=useState<Exclude<(typeof activities)[number],{href:string}>>()
   const [run,setRun]=useState<{camera:boolean;rear:boolean}>()
   const [bowl,setBowl]=useState<BowlSettings>()
+  const [piano,setPiano]=useState<{mode:PianoMode;camera:boolean;sound:PianoSound}>()
   const [sound,toggle]=useState(false)
   const [round,start]=useState<Round>()
   const [serial,next]=useReducer(v=>v+1,0)
@@ -361,7 +368,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
   const playArea=useRef<HTMLDivElement>(null)
   const rooftopTile=useRef<HTMLButtonElement>(null)
   const previous=useRef<HTMLButtonElement|null>(null)
-  const playing=Boolean(run||round||bowl)
+  const playing=Boolean(run||round||bowl||piano)
   useEffect(()=>{
     if(!openRooftop)return
     previous.current=null
@@ -369,6 +376,14 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
     select(rooftop)
     onRooftopOpened()
   },[openRooftop,onRooftopOpened])
+  useEffect(()=>{
+    if(!openPiano)return
+    previous.current=null
+    filter('Challenge')
+    select(stepPiano)
+    onPianoOpened()
+  },[openPiano,onPianoOpened])
+  useEffect(()=>()=>piano?.sound.dispose(),[piano])
   useEffect(()=>{
     if(!playing)return
     const playroom=app.current?.closest<HTMLElement>('.ps-app')
@@ -400,6 +415,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
     start(undefined)
     setRun(undefined)
     setBowl(undefined)
+    setPiano(undefined)
     const source=previous.current??rooftopTile.current
     requestAnimationFrame(()=>source?.focus({preventScroll:true}))
   }
@@ -424,12 +440,15 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
             {label}
           </a> : <button type="button" className="ps-tile ba-card" data-id={a.id} ref={a.id==='rooftop'?rooftopTile:undefined}
             onClick={e=>{previous.current=e.currentTarget;select(a);if(sound)talk.speak(a.name+'. '+a.hint)}}>
-            {a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
+            {a.id==='step-piano'?<img className="ps-tile-picture" src={pianoCover} alt=""/>:
+              a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
               a.id==='bowling'?<img className="ps-tile-picture prism-tile-logo" src={prismLogo} alt=""/>:<Picture id={a.id}/>}
             {label}
           </button>}
           {a.id==='rooftop' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Rooftop Rescue"
             aria-pressed={rooftopFavorite} onClick={onFavoriteRooftop}><Heart aria-hidden="true" size={22} fill={rooftopFavorite?'currentColor':'none'}/></button>}
+          {a.id==='step-piano' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Step Piano"
+            aria-pressed={pianoFavorite} onClick={onFavoritePiano}><Heart aria-hidden="true" size={22} fill={pianoFavorite?'currentColor':'none'}/></button>}
         </div>
       })}
     </div>
@@ -440,11 +459,15 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
         <p>{rooftop.hint}</p>
         <PlayModes start={(camera,rear)=>{begin(camera);setRun({camera,rear})}}/>
       </section>
+    </Dialog>:selected?.id==='step-piano'?<Dialog label={stepPiano.name} onClose={close}>
+      <img className="ba-picture" src={pianoCover} alt=""/>
+      <PianoSetup start={(mode,camera,sound)=>{begin(camera);setPiano({mode,camera,sound})}}/>
     </Dialog>:selected?.id==='bowling'?<Dialog label={bowling.name} onClose={close} className="prism-setup-dialog">
       <BowlSetup start={settings=>{begin(settings.camera);setBowl(settings)}}/>
     </Dialog>:selected && <Setup activity={selected} start={play} close={close}/>}
     {playing && createPortal(<div className="ba-ui ba-play" ref={playArea} tabIndex={-1}>
       {run && <RooftopSession {...run} sound={sound} exit={exit}/>}
+      {piano && <StepPiano {...piano} exit={exit}/>}
       {bowl && <Suspense fallback={<div className="rr-loading">
         <button type="button" onClick={exit}>← Back</button><span role="status">Opening Prism Bowl…</span>
       </div>}><Bowling settings={bowl} exit={exit}/></Suspense>}

@@ -207,6 +207,7 @@
   object-fit: contain;
   transform: scaleX(-1);
 }
+.prism-preview video { opacity: 0; }
 .prism-preview span { position: absolute; inset: auto 8px 9px; text-align: center; color: white; background: #201535d9; border-radius: 8px; padding: 5px; font-size: .82rem; }
 .prism-cue {
   display: grid;
@@ -256,6 +257,7 @@
 .prism-camera-actions button { padding-inline: 7px; }
 .prism-look { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; font-size: .85rem; }
 .prism-look select { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--prism-line); background: var(--prism-back); }
+.prism-camera-actions:has(.prism-zoom) .prism-look { grid-column: auto; min-width: 0; }
 dialog.ba-ui.prism-setup-dialog {
   --prism-setup-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
   width: min(650px, calc(100% - 20px));
@@ -509,6 +511,8 @@ dialog.ba-ui.prism-setup-dialog {
   .prism[data-turn=match] .prism-look { grid-column: auto; gap: 0; line-height: 1.1; font-size: .71rem; }
   .prism[data-turn=match] .prism-look select { width: 100%; min-height: 31px; }
   .prism[data-turn=match] .prism-camera-actions button { align-self: end; }
+  .prism[data-turn=match] .prism-camera-actions:has(.prism-zoom) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prism[data-turn=match] .prism-camera-actions:has(.prism-zoom) button svg { display: none; }
 }
 
 @media (max-width: 475px) {

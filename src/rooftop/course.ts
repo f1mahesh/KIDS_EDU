@@ -1,5 +1,7 @@
+import type { RunnerTheme } from './themes.ts';
+
 export type Lane = -1 | 0 | 1;
-export type ObstacleKind = 'seed' | 'planter' | 'arch';
+export type ObstacleKind = 'seed' | 'planter' | 'arch' | 'hurdle';
 type ObjectState = 'ready' | 'collected' | 'hit' | 'passed';
 
 export type CourseObject = {
@@ -40,8 +42,7 @@ const route: readonly [number, Lane, ObstacleKind][] = [
 type CourseEvents = { seeds: number; hit: CourseObject | null; finish: boolean };
 
 export class RooftopRun {
-  readonly objects: CourseObject[] = route.map(([time, lane, kind], id) =>
-    ({ id, lane, kind, distance: distanceAt(time), state: 'ready' }));
+  readonly objects: CourseObject[];
   private readonly events: CourseEvents = { seeds: 0, hit: null, finish: false };
   private next = 0;
   private paceTime = 0;
@@ -54,7 +55,23 @@ export class RooftopRun {
   bumps = 0;
   impact = 0;
   pickup = 0;
+  jump = 0;
+  magnet = 0;
   finished = false;
+  private jumpTime = 0;
+
+  constructor(theme: RunnerTheme = 'rooftop') {
+    this.objects = route.map(([time, lane, kind], id) => ({
+      id, lane, kind: theme !== 'rooftop' && kind === 'planter' ? 'hurdle' : kind,
+      distance: distanceAt(time), state: 'ready'
+    }));
+  }
+
+  requestJump() {
+    if (!this.finished && this.jumpTime === 0) this.jumpTime = .78;
+  }
+
+  activateMagnet() { if (!this.finished) this.magnet = 2.5; }
 
   get progress() { return this.distance / COURSE_DISTANCE; }
   get distanceLeft() { return COURSE_DISTANCE - this.distance; }
@@ -67,6 +84,9 @@ export class RooftopRun {
     if (this.finished) return events;
 
     this.time += dt;
+    this.jumpTime = Math.max(0, this.jumpTime - dt);
+    this.jump = this.jumpTime > 0 ? Math.sin(Math.PI * (1 - this.jumpTime / .78)) : 0;
+    this.magnet = Math.max(0, this.magnet - dt);
     this.lane += (lane - this.lane) * (1 - Math.exp(-14 * dt));
     this.duck += (Number(duck) - this.duck) * (1 - Math.exp(-19 * dt));
     this.impact = Math.max(0, this.impact - dt * 1.85);
@@ -77,8 +97,8 @@ export class RooftopRun {
 
     while (this.next < this.objects.length && this.objects[this.next].distance <= this.distance) {
       const object = this.objects[this.next++];
-      const overlaps = Math.abs(this.lane - object.lane) <= (object.kind === 'seed' ? .47 : .42);
-      if (!overlaps || (object.kind === 'arch' && this.duck >= .56)) {
+      const overlaps = Math.abs(this.lane - object.lane) <= (object.kind === 'seed' ? (this.magnet > 0 ? 1.12 : .47) : .42);
+      if (!overlaps || (object.kind === 'arch' && this.duck >= .56) || (object.kind === 'hurdle' && this.jump >= .58)) {
         object.state = 'passed';
       } else if (object.kind === 'seed') {
         object.state = 'collected';

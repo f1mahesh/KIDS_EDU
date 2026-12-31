@@ -140,7 +140,7 @@ function buildTerrace(index: number, box: THREE.BufferGeometry, leaf: THREE.Buff
   return terrace;
 }
 
-export function createScenery(world: THREE.Scene) {
+export function createSky(world: THREE.Scene) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(175, 32, 18), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -176,6 +176,11 @@ export function createScenery(world: THREE.Scene) {
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   world.add(sky);
+  return sky;
+}
+
+export function createScenery(world: THREE.Scene) {
+  createSky(world);
 
   const blocks: THREE.Group[] = [];
   const plaster = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92 });
