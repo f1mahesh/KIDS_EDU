@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { deck, Delivery, laneX, rack } from './lane.ts'
 import { handShape, MotionBowler, PalmHold, palmHoldMs } from './motion.ts'
-import { bowlerHands, StandingBowler } from './standing.ts'
+import { HandPhysics } from './hand-physics.js'
+import { bowlerHands, standingBox, StandingBowler } from './standing.ts'
 import { ballMark, Scorecard } from './scoring.ts'
 import { BowlingTurns, defaultLook, scoreTotal } from './turns.ts'
 import { selectTip, tipChoices } from './tips.ts'
@@ -141,7 +142,7 @@ function pose(wristY, lean = 0) {
 test('standing selection stays with the bowler as other people enter and pose order changes', () => {
   const tracker = new StandingBowler()
   const bowler = pose(.55)
-  const bystander = bowler.map(point => ({ ...point, x: point.x + .25 }))
+  const bystander = bowler.map(point => ({ ...point, x: point.x + .4 }))
   const sitting = bowler.map((point, index) => index === 25 || index === 26 ? { ...point, y: .55 } : point)
   assert.equal(tracker.read([bystander, sitting], 0), undefined)
   assert.deepEqual(tracker.read([bystander, bowler], 100), { points: bowler, fresh: true })
@@ -153,6 +154,30 @@ test('standing selection stays with the bowler as other people enter and pose or
   assert.equal(tracker.read([bowler, bowler.map(point => ({ ...point, x: point.x + .022 }))], 1200), undefined)
 })
 
+test('the standing square scales with the preview and accepts a bowler away from the center', () => {
+  const box = standingBox(640, 480)
+  assert.equal(box.size, 480 * .92)
+  const offCenter = pose(.55).map(point => ({ ...point, x: point.x + .22 }))
+  assert.equal(new StandingBowler().read([offCenter], 0, 640, 480)?.points, offCenter)
+  const outside = pose(.55).map(point => ({ ...point, x: point.x + .38 }))
+  assert.equal(new StandingBowler().read([outside], 0, 640, 480), undefined)
+})
+
+test('a fist beside the bowler can pick up without a target', () => {
+  const motion = prepare()
+  const hand = gesture('Closed_Fist', { x: .35, y: .57 })
+  for (const at of [640, 710, 780]) motion.read(pose(.5), [hand], at, true)
+  assert.equal(motion.status, 'held')
+})
+
+test('close framing tracks the upper body', () => {
+  const upper = pose(.5)
+  for (const index of [23, 24, 25, 26, 27, 28]) upper[index].visibility = 0
+  const tracker = new StandingBowler()
+  assert.equal(tracker.read([upper], 0, 640, 480), undefined)
+  assert.equal(tracker.read([upper], 100, 640, 480, true)?.points, upper)
+})
+
 test('feet, bystander hands and hands without a visible forearm cannot drive bowling', () => {
   const bowler = pose(.54)
   const hand = wrist => ({ wrist, name: 'Open_Palm', score: .96 })
@@ -162,6 +187,26 @@ test('feet, bystander hands and hands without a visible forearm cannot drive bow
   assert.deepEqual(bowlerHands(bowler, [hand(bystander[15]), valid], [bowler, bystander]), [{ ...valid, arm: 15 }])
   bowler[13].visibility = 0
   assert.deepEqual(bowlerHands(bowler, [valid]), [])
+})
+
+test('an established grip survives a missing pose wrist without accepting a bystander', () => {
+  const bowler = pose(.55)
+  const grip = { wrist: { x: .33, y: .55 }, arm: 15, side: 'Left', name: 'Closed_Fist', score: .95 }
+  bowler[15].visibility = 0
+  const palm = { wrist: { x: .34, y: .61 }, side: 'Left', name: 'Open_Palm', score: .9 }
+  assert.deepEqual(bowlerHands(bowler, [palm], [bowler], grip), [{ ...palm, arm: 15 }])
+  const bystander = pose(.55).map(point => ({ ...point, x: point.x + .01 }))
+  assert.deepEqual(bowlerHands(bowler, [palm], [bowler, bystander], grip), [])
+})
+
+test('hand physics launches on the first open palm after motion and resets cleanly', () => {
+  const physics = new HandPhysics()
+  physics.update({ x: 0, y: 0, at: 0 }, 0, false)
+  physics.update({ x: 0, y: .10, at: 80 }, 0, false)
+  const result = physics.update({ x: 0, y: .20, at: 160 }, 0, true)
+  assert.ok(result.shot && result.shot.power > .4)
+  physics.reset()
+  assert.equal(physics.update({ x: 0, y: .20, at: 200 }, 0, true).shot, undefined)
 })
 
 test('the start gesture requires three seconds from one palm and resets after an interruption', () => {
@@ -216,8 +261,7 @@ test('a sustained fist, same-hand upward swing and open palm release only one ba
   update(motion, 1050, .54, 'Closed_Fist', .04)
   update(motion, 1120, .49, 'Closed_Fist', .04)
   update(motion, 1190, .44, 'Closed_Fist', .04)
-  assert.equal(update(motion, 1260, .40, 'Open_Palm', .04), undefined)
-  const shot = update(motion, 1330, .37, 'Open_Palm', .04)
+  const shot = update(motion, 1260, .40, 'Open_Palm', .04)
   assert.ok(shot && shot.target > 0 && shot.power > .5)
   assert.equal(update(motion, 1400, .37, 'Open_Palm', .04), undefined)
 })
@@ -252,8 +296,7 @@ test('both wide aims still release when the arm stays visible during the swing',
     for (let at = 850; at <= 1410; at += 70) motion.read(leaning, [hand(wideWrist, 'Closed_Fist')], at, true)
     motion.read(leaning, [hand(wideWrist, 'Closed_Fist', .54)], 1480, true)
     motion.read(leaning, [hand(wideWrist, 'Closed_Fist', .48)], 1550, true)
-    assert.equal(motion.read(leaning, [hand(wideWrist, 'Open_Palm', .43)], 1620, true), undefined)
-    const shot = motion.read(leaning, [hand(wideWrist, 'Open_Palm', .41)], 1690, true)
+    const shot = motion.read(leaning, [hand(wideWrist, 'Open_Palm', .43)], 1620, true)
     assert.ok(shot && direction * shot.target > 1.02)
     const delivery = new Delivery(rack(), shot, false)
     for (let i = 0; i < 160 && !delivery.done; i++) delivery.advance(1 / 30)
@@ -270,9 +313,37 @@ test('a lateral swing adds spin and power without needing an upward motion', () 
   for (const at of [640, 710, 780]) push(at, .43, 'Closed_Fist')
   push(850, .39, 'Closed_Fist')
   push(920, .35, 'Closed_Fist')
-  push(990, .31, 'Open_Palm')
-  const shot = push(1060, .27, 'Open_Palm')
+  const shot = push(990, .31, 'Open_Palm')
   assert.ok(shot && shot.hook > .10 && shot.power > .45)
+})
+
+test('a downward bowling swing releases after a brief tracking gap and delayed palm recognition', () => {
+  const motion = prepare()
+  const points = pose(.50)
+  const fist = y => ({ ...gesture('Closed_Fist', { x: .33, y }), arm: 15 })
+  const palm = y => ({ ...gesture('Open_Palm', { x: .33, y }), arm: 15, name: 'None', score: .4 })
+  for (const at of [640, 710, 780]) motion.read(points, [fist(.50)], at, true)
+  for (const [at, y] of [[850, .53], [920, .58], [990, .63], [1060, .68]]) {
+    assert.equal(motion.read(points, [fist(y)], at, true), undefined)
+  }
+  motion.read(points, [], 1200, true)
+  assert.equal(motion.status, 'lost')
+  const shot = motion.read(points, [palm(.68)], 1380, true)
+  assert.ok(shot && shot.power > .4)
+  assert.equal(motion.read(points, [palm(.68)], 1610, true), undefined)
+})
+
+test('a swing remains armed while the hand opens slowly, but a stationary palm does not roll', () => {
+  const motion = prepare()
+  for (const at of [640, 710, 780]) update(motion, at, .48, 'Closed_Fist')
+  update(motion, 850, .53, 'Closed_Fist')
+  update(motion, 920, .59, 'Closed_Fist')
+  update(motion, 990, .65, 'Closed_Fist')
+  motion.read(pose(.65), [{ wrist: { x: .33, y: .65 }, side: 'Left', name: 'None', score: 0 }], 1300, true)
+  assert.ok(update(motion, 1600, .65, 'Open_Palm'))
+  const stationary = prepare()
+  for (const at of [640, 710, 780]) update(stationary, at, .60, 'Closed_Fist')
+  for (const at of [850, 950, 1050]) assert.equal(update(stationary, at, .60, 'Open_Palm'), undefined)
 })
 
 function handLandmarks(closed) {
@@ -299,15 +370,14 @@ test('fingers can show a fist or palm when the canned label is uncertain', () =>
   assert.equal(handShape({ ...fist, points: handLandmarks(false) }), 'palm')
 })
 
-test('a swing requires two confirmed palms with extended fingers, even with a confident label', () => {
+test('a swing ignores a false palm label on a closed hand and releases on the first real palm', () => {
   const motion = prepare()
   for (const at of [640, 710, 780]) update(motion, at, .65, 'Closed_Fist')
   update(motion, 850, .61, 'Closed_Fist')
   update(motion, 920, .55, 'Closed_Fist')
   const closed = gesture('Closed_Fist', { x: .33, y: .51 })
   assert.equal(motion.read(pose(.51), [{ ...closed, name: 'Open_Palm' }], 990, true), undefined)
-  assert.equal(update(motion, 1060, .49, 'Open_Palm'), undefined)
-  assert.ok(update(motion, 1130, .47, 'Open_Palm'))
+  assert.ok(update(motion, 1060, .49, 'Open_Palm'))
 })
 
 test('a partial body pose can grab through one uncertain frame without a visible pose wrist', () => {

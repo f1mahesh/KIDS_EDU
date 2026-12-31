@@ -1,9 +1,9 @@
 import { clamp, type Shot } from './lane.ts'
+import { HandPhysics } from './hand-physics.js'
 
 export type Point = { x: number; y: number; z?: number; visibility?: number }
 export type Hand = { wrist: Point; points?: Point[]; side?: string; arm?: 15 | 16; name: string; score: number }
 export type MotionStatus = 'frame' | 'center' | 'hand' | 'ready' | 'grabbing' | 'held' | 'release' | 'swing' | 'lost'
-type Sample = { x: number; y: number; at: number }
 type TrackedHand = { hand: Hand; at: number }
 type Grip = TrackedHand & { since: number; count: number }
 type Body = { x: number; shoulders: number; height: number; scale: number }
@@ -105,30 +105,6 @@ export class PalmHold {
   }
 }
 
-// Weighted fit over recent, torso-relative wrist positions. This estimates velocity
-// from several frames instead of treating the last noisy camera frame as the swing.
-export function swingVelocity(samples: Sample[]) {
-  if (samples.length < 2 || samples.at(-1)!.at - samples[0].at < 75) return { x: 0, up: 0 }
-  const last = samples.at(-1)!
-  let weightSum = 0, timeSum = 0, timeSquared = 0, xSum = 0, ySum = 0, timeX = 0, timeY = 0
-  for (const sample of samples) {
-    const time = (sample.at - last.at) / 1000
-    const weight = Math.exp(time * 4)
-    weightSum += weight
-    timeSum += weight * time
-    timeSquared += weight * time * time
-    xSum += weight * sample.x
-    ySum += weight * sample.y
-    timeX += weight * time * sample.x
-    timeY += weight * time * sample.y
-  }
-  const spread = weightSum * timeSquared - timeSum * timeSum
-  return {
-    x: (weightSum * timeX - timeSum * xSum) / spread,
-    up: -(weightSum * timeY - timeSum * ySum) / spread
-  }
-}
-
 export class MotionBowler {
   status: MotionStatus = 'frame'
   aim = 0
@@ -139,9 +115,7 @@ export class MotionBowler {
   private body?: Body
   private held?: TrackedHand
   private fist?: Grip
-  private openAt?: number
-  private swingAt?: number
-  private samples: Sample[] = []
+  private physics = new HandPhysics()
 
   recenter() {
     this.center = this.starting = this.body = undefined
@@ -154,9 +128,12 @@ export class MotionBowler {
     this.clearSwing()
   }
 
+  trackedGrip(at: number): Hand | undefined {
+    return this.held && at - this.held.at <= 350 ? this.held.hand : undefined
+  }
+
   private clearSwing() {
-    this.openAt = this.swingAt = undefined
-    this.samples = []
+    this.physics.reset()
   }
 
   read(points: Point[], hands: Hand[], at: number, active: boolean): Shot | undefined {
@@ -165,8 +142,9 @@ export class MotionBowler {
     if (!body) {
       this.starting = undefined
       const stillHeld = active && this.gripInView(at)
-      if (stillHeld) this.clearSwing()
-      else this.cancelGrip()
+      if (stillHeld) {
+        if (at - this.held!.at > 350) this.clearSwing()
+      } else this.cancelGrip()
       this.status = stillHeld ? 'lost' : 'frame'
       return
     }
@@ -201,51 +179,25 @@ export class MotionBowler {
     const hand = sameHand(hands, held.hand, travel)
     this.hand = hand
     if (!hand) {
-      this.clearSwing()
+      if (gap > 350) this.clearSwing()
       this.status = 'lost'
       return
     }
-    if (gap > 280) this.clearSwing()
+    if (gap > 350) this.clearSwing()
     this.held = { hand: { ...hand, side: held.hand.side ?? hand.side }, at }
     this.status = 'held'
     const { shoulders, height } = this.body!
     const { scale } = this.center!
     const sample = { at, x: (1 - hand.wrist.x - shoulders) / scale, y: (hand.wrist.y - height) / scale }
-    this.samples = this.samples.filter(point => point.at >= at - 380)
-    this.samples.push(sample)
-    const velocity = swingVelocity(this.samples)
-    const pace = Math.hypot(velocity.up, velocity.x * .65)
-    const shot = {
-      start: clamp(this.aim * .53, -.70, .70),
-      target: clamp(this.aim + velocity.x * .32, -1.34, 1.34),
-      hook: clamp(velocity.x * .22, -.40, .40),
-      power: clamp(restingPower + pace * .32, restingPower, 1)
-    }
-    this.prediction = shot
-    const shape = handShape(hand)
-    if (shape === 'fist') {
-      this.openAt = undefined
-      const first = this.samples[0]
-      const moved = Math.hypot((sample.x - first.x) * .8, Math.max(0, first.y - sample.y))
-      if (moved >= .18 && Math.hypot(velocity.x * .8, Math.max(0, velocity.up)) >= .65) this.swingAt = at
-    }
-    const swung = this.swingAt !== undefined && at - this.swingAt <= 400
-    this.status = swung ? 'release' : 'held'
-    if (shape === 'palm' && !swung) {
-      this.clearSwing()
-      this.status = 'swing'
-      return
-    }
-    if (!swung || hand.name !== 'Open_Palm' || hand.score < .7 || fingerShape(hand) !== 'palm') {
-      this.openAt = undefined
-      return
-    }
-    const confirmed = this.openAt !== undefined && at > this.openAt && at - this.openAt <= 260
-    this.openAt = at
-    if (!confirmed) return
+    const fingers = fingerShape(hand)
+    const open = fingers !== 'fist' && (fingers === 'palm' || (hand.name === 'Open_Palm' && hand.score >= .55))
+    const result = this.physics.update(sample, this.aim, open)
+    this.prediction = result.prediction
+    this.status = result.armed ? 'release' : open ? 'swing' : 'held'
+    if (!result.shot) return
     this.cancelGrip()
     this.status = 'ready'
-    return shot
+    return result.shot
   }
 
   private gripInView(at: number) {

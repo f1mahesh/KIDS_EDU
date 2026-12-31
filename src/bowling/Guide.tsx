@@ -1,8 +1,8 @@
 import { HandGrab, Scan, MoveUpRight, type LucideIcon } from 'lucide-react'
 
 const steps: { title: string; Icon: LucideIcon; detail: string }[] = [
-  { title: 'Stand on the line', Icon: Scan, detail: 'Center both feet near the line in the camera preview. Keep your whole body in view and let the other players stand off the line.' },
-  { title: 'Grab the ball', Icon: HandGrab, detail: 'Raise one hand to chest height. Close it into a fist and hold until you see Ball held.' },
+  { title: 'Stand in the square', Icon: Scan, detail: 'Keep your head and feet in view, or choose Upper body for a nearby laptop. Other players can stand outside the square.' },
+  { title: 'Grab the ball', Icon: HandGrab, detail: 'Raise either hand in view beside your body. Close your fist briefly until you see Ball held.' },
   { title: 'Aim and roll', Icon: MoveUpRight, detail: 'Lean to aim. Swing with your fist closed, then open the same palm toward the camera. A faster swing adds power.' }
 ]
 

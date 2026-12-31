@@ -33,7 +33,7 @@ export class BowlerAvatar {
     const neutral = mannequin(lean, 36, 176, 'rest')
     const previous = this.pose
     const nearLeft = hand && (hand.wrist.x >= chestX) === (points[11].x >= chestX)
-    const activeWrist = hand?.side === 'Left' ? 15 : hand?.side === 'Right' ? 16 : nearLeft ? 15 : 16
+    const activeWrist = hand?.arm ?? (hand?.side === 'Left' ? 15 : hand?.side === 'Right' ? 16 : nearLeft ? 15 : 16)
     this.holding = hand && held ? activeWrist : undefined
     this.pose = neutral.map((idle, index) => {
       const tracked = hand && index === activeWrist ? hand.wrist : points[index]

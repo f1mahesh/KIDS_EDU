@@ -1,7 +1,7 @@
 import { openBodyCamera } from '../body-ar/tracking/openBodyCamera'
 import { Runner } from '../body-ar/tracking/runner'
 import { bodyLinks, visible, type Hand, type Point } from './motion'
-import { standLine } from './standing'
+import { standingBox } from './standing'
 
 export class BowlCamera {
   private readonly runner = new Runner()
@@ -17,7 +17,7 @@ export class BowlCamera {
   async start(rear: boolean) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
     try {
-      const stream = await openBodyCamera(rear)
+      const stream = await openBodyCamera(rear, 1, true)
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop())
         return
@@ -25,6 +25,17 @@ export class BowlCamera {
       this.stream = stream
       const track = stream.getVideoTracks()[0]
       if (track?.readyState !== 'live') throw new Error('No live camera was found.')
+      // Request the widest optical view exposed by the camera driver.
+      try {
+        const capabilities = track.getCapabilities() as MediaTrackCapabilities & { zoom?: { min: number; max: number } }
+        const settings = track.getSettings() as MediaTrackSettings & { zoom?: number }
+        if (capabilities.zoom && settings.zoom !== undefined && settings.zoom > capabilities.zoom.min) {
+          await track.applyConstraints({ advanced: [{ zoom: capabilities.zoom.min } as MediaTrackConstraintSet] })
+        }
+      } catch {
+        // Fixed-focus webcams often do not expose adjustable zoom.
+      }
+      if (this.closed) return
       track.addEventListener('ended', this.ended, { once: true })
       this.video.srcObject = stream
       await this.video.play()
@@ -92,23 +103,13 @@ export function showPose(canvas: HTMLCanvasElement, source: HTMLVideoElement | H
   if (!ctx) return
   ctx.drawImage(source, 0, 0, width, height)
   const tracked = points.length > 0
-  const lineY = standLine.y * height
-  const left = (.5 - standLine.halfWidth) * width
-  const right = (.5 + standLine.halfWidth) * width
+  const box = standingBox(width, height)
   ctx.strokeStyle = tracked ? '#a9ffcb' : '#ffe194'
   ctx.lineCap = 'round'
   ctx.lineWidth = 5 * width / 640
-  ctx.beginPath()
-  ctx.moveTo(left, lineY)
-  ctx.lineTo(right, lineY)
-  for (const x of [left, .5 * width, right]) {
-    ctx.moveTo(x, lineY - .017 * height)
-    ctx.lineTo(x, lineY + .017 * height)
-  }
-  ctx.stroke()
-  ctx.strokeStyle = '#fbfaff88'
-  ctx.lineWidth = width / 270
-  ctx.strokeRect(width * .12, height * .07, width * .76, height * .86)
+  ctx.fillStyle = tracked ? '#a9ffcb10' : '#ffe19410'
+  ctx.fillRect(box.x, box.y, box.size, box.size)
+  ctx.strokeRect(box.x, box.y, box.size, box.size)
   ctx.strokeStyle = ctx.fillStyle = tracked ? '#a9ffcb' : '#ffe194'
   ctx.lineWidth = width / 115
   ctx.lineCap = 'round'

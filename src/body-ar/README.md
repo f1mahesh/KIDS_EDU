@@ -55,9 +55,9 @@ Use Tab, Shift+Tab, Enter and Space to play with a keyboard. Escape pauses a gam
 
 Choose the front or rear camera and add one to four players. Nicknames work. Age and gender are optional and set the default avatar. Player details stay in the current session.
 
-Each player gets one practice roll before the match. The named bowler stands at the line in the camera preview with their whole body visible. Other players can be in view and should stay off the line. After practice, hold an open palm for three seconds at **Start Game** or click the button. The lane passes automatically after each practice roll or completed match frame.
+Each player gets one practice roll before the match. The named bowler stands inside the large square in the camera preview with their whole body visible. Other players can be in view and should stay outside the square. After practice, hold an open palm for three seconds at **Start Game** or click the button. The lane passes automatically after each practice roll or completed match frame.
 
-Raise a hand to chest height, make a fist and hold until you see **Ball held**. Lean to aim, swing with your fist closed, then open the same palm toward the camera to release. A faster swing adds power. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. The rear camera offers 1×, 1.5× and 2× zoom. Step back or use a lower zoom if the camera crops the bowler's head or feet. With buttons, use the sliders or focus the lane and use Left, Right and Space.
+Raise either hand in view beside your body. Close your fist and hold briefly until you see **Ball held**. Lean to aim, swing with your fist closed, then open the same palm toward the camera to release. A faster swing adds power. **Recenter aim** repeats calibration and **How to play** opens the steps anytime. For a nearby laptop, choose **Upper body (close)** under Camera framing. Desktop front-camera sessions start with this framing. The camera requests a 4:3 image and the widest available driver zoom. Fixed webcams cannot capture outside their physical field of view. The rear camera also offers 1×, 1.5× and 2× digital zoom. With buttons, use the sliders or focus the lane and use Left, Right and Space.
 
 The virtual bowler mirrors the detected body and bowling hand. Choose a character under **Bowler look**.
 
