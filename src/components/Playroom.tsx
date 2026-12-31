@@ -1,14 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BookOpen, Check, Compass, Heart, Palette, Play, Rabbit, Volume2 } from 'lucide-react';
 import type { ActivityItem, AgeBandId } from '../types/kidapp';
 import { getMotionGuide } from './motionGuides';
 import { Fox, GameArt, PaperPlane } from './SketchbookArt';
 import { firstGames, type FirstGame } from './starterRounds';
+import { FavoriteTile } from './FavoriteTile';
+import { activities as bodyActivities, bodyFavoriteId, rooftop, stepPiano, type BodyActivity } from '../body-ar/activities';
 
+const BodyTile = lazy(() => import('../body-ar/BodyAR').then(module => ({ default: module.BodyTile })));
 const BodyAR = lazy(() => import('../body-ar/BodyAR').then(module => ({ default: module.BodyAR })));
-const rooftopCatalogId = 'fun-rooftop-rescue';
+const rooftopCatalogId = bodyFavoriteId(rooftop);
 const rooftopLink = '#playroom-rooftop';
-const pianoCatalogId = 'fun-step-piano';
+const pianoCatalogId = bodyFavoriteId(stepPiano);
 const pianoLink = '#playroom-step-piano';
 
 const shelves = [
@@ -48,7 +51,7 @@ const worksheetTiles = [
   { id: 'story-studio', title: 'Story Studio', description: 'Write stories, poems, and sing-along songs' }
 ];
 
-function TilePicture({ id }: { id: string }) {
+export function TilePicture({ id }: { id: string }) {
   const src = new URL(`../previews/${id}.webp`, import.meta.url).href;
   return <img className="ps-tile-picture" src={src} alt="" width={640} height={376} loading="lazy" />;
 }
@@ -69,7 +72,7 @@ export function clearPlayroomLink() {
   }
 }
 
-function ActivityMaker() {
+function ActivityMaker({renderTile}: {renderTile: (id: string) => ReactNode}) {
   const [open, setOpen] = useState(false);
   const section = useRef<HTMLElement>(null);
 
@@ -117,11 +120,7 @@ function ActivityMaker() {
       </button>
     </h2>
     <div className="ps-grid ps-worksheet-grid" id="ps-maker-tools" hidden={!open}>
-      {worksheetTiles.map(({ id, title, description }) =>
-        <a className="ps-worksheet-tile ps-tile" href={`./${id}.html`} key={id}>
-          <TilePicture id={id}/>
-          <span className="ps-tile-label">{title}<small>{description}</small></span>
-        </a>)}
+      {worksheetTiles.map(tool => renderTile(tool.id))}
     </div>
   </section>;
 }
@@ -155,18 +154,6 @@ const games: Record<string, [string, string]> = {
 export const gameName = (act: ActivityItem) => games[act.id]?.[0] ?? act.title;
 export const gamePrompt = (act: ActivityItem) => games[act.id]?.[1] ?? act.shortDesc;
 
-function Tile({ id, name, favorite, onClick, onFavorite }: {
-  id: string; name: string; favorite?: boolean; onClick: () => void; onFavorite?: () => void;
-}) {
-  return <div className="ps-tile-wrap">
-    <button className="ps-tile" onClick={onClick} type="button">
-      <TilePicture id={id}/>
-      <span className="ps-tile-label">{name}</span>
-    </button>
-    {onFavorite && <button type="button" className="ps-tile-favorite" aria-label={`Favorite ${name}`}
-      aria-pressed={favorite} onClick={onFavorite}><Heart aria-hidden="true" size={22} fill={favorite ? 'currentColor' : 'none'}/></button>}
-  </div>;
-}
 interface PlayroomProps {
   age: AgeBandId;
   activities: ActivityItem[];
@@ -179,10 +166,10 @@ interface PlayroomProps {
 }
 export function Playroom({ age, activities, favorites, onFavorite, onStart, onActivity, speak, canListen = true }: PlayroomProps) {
   const byId = new Map(activities.map(activity => [activity.id, activity]));
-  const savedGames = favorites.flatMap(id => byId.get(id) ?? []);
+
   const [activeShelf, setActiveShelf] = useState<typeof shelves[number]['id']>('letters');
-  const [openRooftop, setOpenRooftop] = useState(false);
-  const [openPiano, setOpenPiano] = useState(false);
+  const [selectedBody, selectBody] = useState<Exclude<BodyActivity, {href:string}>>();
+  const bodyTrigger = useRef<HTMLElement|null>(null);
   const content = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -229,8 +216,7 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
         scrollToSection(anchor);
         if (rooftopRequested || pianoRequested) {
           window.history.replaceState(window.history.state, '', moveLink);
-          if (rooftopRequested) setOpenRooftop(true);
-          if (pianoRequested) setOpenPiano(true);
+          selectBody(rooftopRequested ? rooftop : stepPiano);
         }
       });
     }
@@ -242,20 +228,38 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
     };
   }, []);
 
-  function activityTile(activity: ActivityItem) {
-    return <Tile key={activity.id} id={activity.id} name={gameName(activity)}
-      favorite={favorites.includes(activity.id)} onFavorite={() => onFavorite(activity.id)} onClick={() => {
-        if (activity.id !== rooftopCatalogId && activity.id !== pianoCatalogId) {
-          onActivity(activity);
-          return;
-        }
-        window.history.replaceState(window.history.state, '', moveLink);
-        scrollToSection(moveLink.slice(1));
-        if (activity.id === rooftopCatalogId) setOpenRooftop(true);
-        else setOpenPiano(true);
-      }} />;
+  function renderTile(id: string) {
+    const favorite = favorites.includes(id);
+    const onToggle = () => onFavorite(id);
+    const body = bodyActivities.find(activity => bodyFavoriteId(activity) === id);
+    if (body) return <Suspense key={id} fallback={null}>
+      <BodyTile activity={body} favorite={favorite} onFavorite={onToggle}
+        onOpen={(activity, trigger) => { bodyTrigger.current = trigger; selectBody(activity); }}/>
+    </Suspense>;
+
+    const starter = starters.find(game => id === 'starter-' + game);
+    if (starter) {
+      const {name, color} = firstGames[starter];
+      return <FavoriteTile key={id} name={name} favorite={favorite} onFavorite={onToggle}>
+        <button type="button" className={'ps-tile ps-cover ps-' + color} onClick={() => onStart(starter)}>
+          <GameArt game={starter}/><Play aria-hidden="true" size={20} fill="currentColor"/>{name}
+        </button>
+      </FavoriteTile>;
+    }
+
+    const tool = worksheetTiles.find(tile => tile.id === id);
+    const activity = byId.get(id);
+    const name = tool?.title ?? (id === 'ar-lab' ? 'Living Room Solar System' : activity && gameName(activity));
+    if (!name) return null;
+    const label = <><TilePicture id={id}/><span className="ps-tile-label">{name}{tool && <small>{tool.description}</small>}</span></>;
+    return <FavoriteTile key={id} name={name} favorite={favorite} onFavorite={onToggle}>
+      {tool || id === 'ar-lab'
+        ? <a className={tool ? 'ps-worksheet-tile ps-tile' : 'ps-tile'} href={id === 'ar-lab' ? './ar-lab.html#play' : './' + id + '.html'}>{label}</a>
+        : <button className="ps-tile" data-id={id} type="button" onClick={() => onActivity(activity!)}>{label}</button>}
+    </FavoriteTile>;
   }
 
+  const savedGames = favorites.map(renderTile).filter(Boolean);
   return <div className="ps-library">
     <nav className="ps-worlds" aria-label="More to play">
       {shelves.map(({ id, Icon, color, label }) =>
@@ -283,15 +287,10 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
           <PaperPlane/>
         </div>
         <div className="ps-covers">
-          {starters.map(game => <button type="button" className={`ps-tile ps-cover ps-${firstGames[game].color}`} key={game}
-            onClick={() => onStart(game)}>
-            <GameArt game={game}/>
-            <Play aria-hidden="true" size={20} fill="currentColor"/>
-            {firstGames[game].name}
-          </button>)}
+          {starters.map(game => renderTile('starter-' + game))}
         </div>
       </section>
-      <ActivityMaker/>
+      <ActivityMaker renderTile={renderTile}/>
       {sections.map(({ id, label, color }) => {
         const ordered = activities.filter(activity => sectionFor(activity) === id)
           .sort((a, b) => Number(b.ages.includes(age)) - Number(a.ages.includes(age)));
@@ -300,24 +299,21 @@ export function Playroom({ age, activities, favorites, onFavorite, onStart, onAc
           <h2 className="ps-heading" id={`playroom-label-${id}`}>{label}</h2>
           {id === 'move-and-play' && <>
             <Suspense fallback={<p role="status">Loading Body AR games…</p>}>
-              <BodyAR openRooftop={openRooftop} onRooftopOpened={() => setOpenRooftop(false)}
-                rooftopFavorite={favorites.includes(rooftopCatalogId)} onFavoriteRooftop={() => onFavorite(rooftopCatalogId)}
-                openPiano={openPiano} onPianoOpened={() => setOpenPiano(false)}
-                pianoFavorite={favorites.includes(pianoCatalogId)} onFavoritePiano={() => onFavorite(pianoCatalogId)} />
+              <BodyAR selected={selectedBody} select={selectBody} rememberTrigger={bodyTrigger}
+                favorites={favorites} onFavorite={onFavorite}/>
             </Suspense>
             <h3 className="ps-movement-heading">More movement games</h3>
           </>}
           <div className="ps-grid">
-            {id === 'games' && <Tile id="ar-lab" name="Living Room Solar System"
-              onClick={() => window.location.assign('./ar-lab.html')} />}
-            {ordered.map(activityTile)}
+            {id === 'games' && renderTile('ar-lab')}
+            {ordered.map(activity => renderTile(activity.id))}
           </div>
         </section>;
       })}
       <section className="ps-category ps-coral ps-favorites-section" id="playroom-favorites" tabIndex={-1} aria-labelledby="ps-saved-title">
         <h2 className="ps-heading" id="ps-saved-title"><Heart aria-hidden="true" fill="#ff9fa1"/>My Favorites</h2>
         {savedGames.length > 0
-          ? <div className="ps-grid">{savedGames.map(activityTile)}</div>
+          ? <div className="ps-grid">{savedGames}</div>
           : <div className="ps-empty-favorites">
               <Fox/>
               <p>Tap the <Heart role="img" aria-label="heart" fill="#ff9fa1"/> on a game to save it here.</p>

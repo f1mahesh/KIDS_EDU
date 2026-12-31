@@ -32,7 +32,9 @@ try {
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible()
   await page.getByRole('dialog', { name: 'Paused' }).getByRole('button', { name: 'Resume' }).click()
   await page.getByRole('button', { name: 'Use camera' }).click()
+  await page.getByRole('button', { name: 'Use rear camera' }).click()
   await page.getByRole('button', { name: 'Start camera' }).click()
+  await expect.poll(() => page.evaluate(() => window.bodyCameraFacing)).toEqual({exact:'environment'})
   await expect.poll(() => page.locator('.sp-video video').evaluate(video => video.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(2)
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport)
@@ -53,7 +55,7 @@ try {
   await expect(page.locator('[data-id="step-piano"]')).toBeVisible()
   await page.getByRole('button', { name: 'Favorite Step Piano' }).click()
   await expect(page.getByRole('region', { name: 'Move & Play' }).getByRole('button', { name: 'Favorite Step Piano' })).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('[data-id="step-piano"]').click()
+  await page.locator('#playroom-favorites [data-id="step-piano"]').click()
   await page.getByRole('button', { name: 'Free play' }).click()
   await page.getByRole('button', { name: 'Use keys or touch' }).click()
   await page.getByRole('button', { name: /E piano key/ }).click()

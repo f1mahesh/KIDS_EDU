@@ -287,7 +287,6 @@ dialog.ba-ui.prism-setup-dialog {
   overscroll-behavior: contain;
   scroll-padding-block: 8px;
 }
-.prism-group-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .prism-group-options label, .prism-player-fields label { display: grid; text-align: left; gap: 4px; font-size: .85rem; min-width: 0; }
 .prism-setup form :is(select, input:not([type=checkbox])) {
   width: 100%;
@@ -326,13 +325,11 @@ dialog.ba-ui.prism-setup-dialog {
 .prism-camera-intro .prism-instructions { margin: 0 0 8px; }
 .prism-setup-actions {
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
   padding: 10px clamp(12px, 3.5vw, 22px) 12px;
   border-top: 1px solid #e4d9ef;
   background: #fff;
 }
+.prism-setup-actions .ba-modes { margin: 0; gap: 6px; }
 .prism-setup-actions button { min-width: 0; min-height: 44px; padding: 6px; font-size: .9rem; line-height: 1.15; }
 .prism-setup-actions svg { flex: none; }
 .prism-dialog {

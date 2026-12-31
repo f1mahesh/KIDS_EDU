@@ -17,29 +17,30 @@ Open **Move & Play → Living Room Solar System** or visit [ar-lab.html](./ar-la
 - Starter games use five untimed turns with large touch targets, visual cues, and a replayable read-aloud prompt. If a device has no speech voice or sound is turned off, the same questions can be played using pictures, letters, and numbers.
 - Each category lists games for the current age group first. In the default ages 4–6 profile, Add/Take Away Blocks, Build a Word, and Jigsaw skip setup and start with beginner defaults. Age settings, learning guides, and progress live under Grown-ups.
 - The Move & Play category asks for grown-up help before launching a camera or microphone game from the Playroom. The math check is a nudge, not an account or security control. The device still handles media permissions.
-- On phones and tablets, select **Use camera → Back camera** before starting a motion game. For TV play, mirror your screen and place the device sideways below the TV with the back camera facing the players. The controls stay mirrored. The app remembers your choice between games until you reload. If the rear camera is unavailable, play with touch or reopen the game and choose **Front camera**.
+- Each Playroom activity has a heart. Tap it to save or remove the activity in **My Favorites**.
+- Camera games open in the Body AR setup. Choose **Front** or **Rear** on any device, then **Use camera** and **Start camera**. For TV play, mirror your screen and point the rear camera toward the players. You can also use the camera-free play option.
 
 ### Full-screen hand games
 
 **Air Drawing** and **Glow Strings** use the whole screen. Open **Tools** for game settings and tap **Done** to put them away. Use the corners icon beside Home to enter or leave browser fullscreen where supported. The play surface still fills the browser window if fullscreen is unavailable.
 
-For a group, choose **Use camera → Back camera**, turn the phone sideways and center one player. Start at **1.5×**. Tap the zoom button for **2×** or **3×** if hands look small, or cycle to **1×** if fingertips leave the picture. Keep both hands well lit and other hands outside the player's space. The detector favors larger hands near the center and checks a closer area when it loses track. It cannot tell who owns a hand.
+For a group, choose the **Rear** lens, turn the phone sideways and center one player. Start at **1.5×**. Tap the zoom button for **2×** or **3×** if hands look small, or cycle to **1×** if fingertips leave the picture. Keep both hands well lit and other hands outside the player's space. The detector favors larger hands near the center and checks a closer area when it loses track. It cannot tell who owns a hand.
 
 ### Air Drawing
 
 Open **Move & Play → Air Drawing**. The **1 finger**, **5 fingers**, and **10 fingers** buttons set the maximum number of brushes. Leave it on **10 fingers** to use any combination on either hand or both hands.
 
 - With **Use camera**, face your palms toward the camera. Extend a finger to draw and curl it back to lift that brush. Tap **Pause** to reposition your hands. **Undo** and **Clear** pause camera drawing until you tap **Draw**.
-- With **Play with touch**, draw with as many fingers as the screen supports, or drag with a mouse. With the canvas focused, use the arrow keys to move and Space to lower or lift the brush.
+- With **Play with buttons**, draw with as many fingers as the screen supports, or drag with a mouse. With the canvas focused, use the arrow keys to move and Space to lower or lift the brush.
 - Rainbow gives each finger its own color. Pick a swatch for one color or tap the size button for Thin, Medium, or Thick lines. **Undo** can even restore a cleared canvas. **Save** downloads a PNG of the drawing without the camera feed. Save before leaving the activity.
 
 ### Glow Strings
 
 Open **Move & Play → Glow Strings**. Choose **Use camera**, complete the grown-up check, and hold up both open hands. Five colors connect matching fingertips. Move your hands apart to stretch the strings or bring them closer to see the strings sag.
 
-Choose **Play with touch** to move up to ten glowing ends at once on a supported screen. Pull and release the middle of a string to pluck it. A mouse works too. With the strings focused, press Enter to select the next end, use the arrows to move it, and press Space to pluck.
+Choose **Play with buttons** to move up to ten glowing ends at once on a supported screen. Pull and release the middle of a string to pluck it. A mouse works too. With the strings focused, press Enter to select the next end, use the arrows to move it, and press Space to pluck.
 
-- **Simple Stretch** draws five steady colored strings with no sound, waves or sparkles. Check it before choosing **Use camera → Back camera** or pick it in **Tools** during play. With one hand in view, the other ends stay pinned. Bring the second hand back to move both ends again.
+- **Simple Stretch** draws five steady colored strings with no sound, waves or sparkles. Check it before choosing the **Rear** lens or pick it in **Tools** during play. With one hand in view, the other ends stay pinned. Bring the second hand back to move both ends again.
 - **Free Play** lets you make music with all five strings. Faster movements send light waves along a string. Stretching it raises its pitch. Tap the music note to hear the next instrument (Harp, Bells, Guitar, or Piano). Tap the speaker for quiet play or to resume sound. The [instrument recordings](./public/glow-strings/credits.txt) are included in the offline download.
 - **Gravity Ball** uses the green string. Lift one end with a finger or tilt your middle fingers on camera. Roll the ball into each of three rings. The left and right arrow keys tilt the string, and Space levels it.
 - **Star Catcher** asks you to touch each of five stars with its matching string. Look for the star symbols on the ends. Play at your own pace and choose **Play again** to restart either challenge.

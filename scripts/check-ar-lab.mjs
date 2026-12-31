@@ -122,6 +122,11 @@ async function paid(page) {
   expect(pages).toHaveLength(1)
   expect(pages[0]).toMatch(/84[12].*59[45]/)
 }
+async function confirmCamera(page) {
+  const setup = page.getByRole('dialog', {name: solar.title})
+  await setup.getByRole('button', {name:'Use camera',exact:true}).click()
+  await setup.getByRole('button', {name:'Start camera',exact:true}).click()
+}
 async function simulation(page,desktop=false) {
   await page.evaluate(desktop => {
     window.motionRequested = false
@@ -157,6 +162,7 @@ async function simulation(page,desktop=false) {
   if (desktop) {
     await page.getByRole('button',{name:'AR Mode',exact:true}).click()
     await page.locator('.launch').click()
+    await confirmCamera(page)
     await expect(page.locator('.lab')).toHaveClass(/webcam/)
     expect(await page.evaluate(()=>[window.motionRequested,window.facing])).toEqual([false,'user'])
     await expect(page.locator('.planet-label:visible')).toHaveCount(3)
@@ -200,8 +206,9 @@ async function simulation(page,desktop=false) {
     return
   }
   await page.locator('.launch').tap()
+  await confirmCamera(page)
   await expect(page.locator('.lab')).toHaveClass(/camera/)
-  expect(await page.evaluate(()=>[window.motionRequested,window.facing])).toEqual([true,'environment'])
+  expect(await page.evaluate(()=>[window.motionRequested,window.facing])).toEqual([true,{exact:'environment'}])
   await page.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:90,gamma:0})))
   await expect(find(page,'earth')).toBeVisible()
   await expect(page.locator('video')).not.toHaveClass(/mirrored/)
@@ -242,6 +249,7 @@ try {
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:()=>Promise.reject(new Error('Denied'))})
   })
   await phone.locator('.launch').tap()
+  await confirmCamera(phone)
   await expect(phone.locator('.hint')).toContainText('Camera unavailable')
   await phone.getByLabel('End quest').tap()
   await preview(phone,true)

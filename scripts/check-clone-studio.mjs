@@ -23,6 +23,12 @@ const corner = (page) => canvas(page).evaluate((el) => [...el.getContext('2d').g
 const phase = (page) => page.locator('.cs-camera-state');
 const expectLive = (page) => expect(phase(page)).toHaveText('Live', { timeout: 35000 });
 
+async function confirmCamera(page) {
+  const setup = page.getByRole('dialog', { name: 'Clone Studio' });
+  await button(setup, 'Use camera').click();
+  await button(setup, 'Start camera').click();
+}
+
 async function liveDesktop() {
   const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, acceptDownloads: true });
   page.setDefaultTimeout(12000);
@@ -47,6 +53,7 @@ async function liveDesktop() {
   await button(page, 'More clones').click();
   await expect(button(page, 'None')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Start camera').click();
+  await confirmCamera(page);
   await expectLive(page);
   await expect.poll(() => corner(page)).toEqual([236, 230, 222, 255]);
   // The provided tee is blue. Pixels from the lead and its two copies fill all three thirds.
@@ -150,8 +157,10 @@ async function mobilePermissionAndShare() {
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, 'Start camera').focus();
   await page.keyboard.press('Enter');
+  await confirmCamera(page);
   await expect(page.getByText(/Camera access is blocked/)).toBeVisible();
   await button(page, 'Start camera').click();
+  await confirmCamera(page);
   await expectLive(page);
   await button(page, 'Fullscreen stage').click();
   await expect(page.locator('.cs-stage')).toHaveAttribute('data-expanded', 'true');
@@ -183,6 +192,7 @@ async function graphicsRecovery() {
   await page.goto(url.href);
   await button(page, 'Studio').click();
   await button(page, 'Start camera').click();
+  await confirmCamera(page);
   await expectLive(page);
   expect(await page.evaluate(() => {
     const context = Array.from(window.studioContexts).at(-1);
@@ -210,13 +220,14 @@ async function playroomLink() {
   await tile.scrollIntoViewIfNeeded();
   await expect.poll(() => tile.locator('img').evaluate((img) => img.naturalWidth)).toBe(640);
   await tile.click();
-  await expect(page).toHaveURL(url.href);
+  await expect(page).toHaveURL(url.href + '#play');
+  await button(page.getByRole('dialog', {name:'Clone Studio'}), 'Explore studio').click();
   await expect(page.getByRole('heading', { name: 'Clone Studio' })).toBeVisible();
   await page.close();
 }
 
 try {
-  browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({ channel: 'chromium', executablePath: process.env.PLAYSPARK_CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await liveDesktop();
   await mobilePermissionAndShare();
   await graphicsRecovery();

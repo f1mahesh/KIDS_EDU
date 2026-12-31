@@ -1,5 +1,5 @@
 import { openBodyCamera } from '../body-ar/tracking/openBodyCamera'
-import { Runner } from '../body-ar/tracking/runner'
+import { interruptedFrame, Runner } from '../body-ar/tracking/runner'
 import { bodyLinks, visible, type Hand, type Point } from './motion'
 import { standingBox } from './standing'
 
@@ -7,17 +7,15 @@ export class BowlCamera {
   private readonly runner = new Runner()
   private stream?: MediaStream
   private closed = false
-  private readonly crop = document.createElement('canvas')
-  private zoom = 1
-  private zoomAt = -Infinity
-  private cropTime = -1
+  private readonly input = document.createElement('canvas')
+  private readonly inputContext = this.input.getContext('2d')
 
-  constructor(private video: HTMLVideoElement, private ended: () => void) {}
+  constructor(private video: HTMLVideoElement, private ended: () => void, private recovery: boolean) {}
 
   async start(rear: boolean) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
     try {
-      const stream = await openBodyCamera(rear, 1, true)
+      const stream = await openBodyCamera(rear, 1, !this.recovery)
       if (this.closed) {
         stream.getTracks().forEach(track => track.stop())
         return
@@ -25,11 +23,11 @@ export class BowlCamera {
       this.stream = stream
       const track = stream.getVideoTracks()[0]
       if (track?.readyState !== 'live') throw new Error('No live camera was found.')
-      // Request the widest optical view exposed by the camera driver.
+      // Widen an adjustable front camera without changing the phone's rear lens.
       try {
         const capabilities = track.getCapabilities() as MediaTrackCapabilities & { zoom?: { min: number; max: number } }
         const settings = track.getSettings() as MediaTrackSettings & { zoom?: number }
-        if (capabilities.zoom && settings.zoom !== undefined && settings.zoom > capabilities.zoom.min) {
+        if (!rear && capabilities.zoom && settings.zoom !== undefined && settings.zoom > capabilities.zoom.min) {
           await track.applyConstraints({ advanced: [{ zoom: capabilities.zoom.min } as MediaTrackConstraintSet] })
         }
       } catch {
@@ -45,11 +43,11 @@ export class BowlCamera {
         base,
         options: {
           baseOptions: { modelAssetPath: base + 'pose_landmarker_lite.task', delegate: 'CPU' },
-          runningMode: 'VIDEO', numPoses: 4
+          runningMode: 'VIDEO', numPoses: this.recovery ? 2 : 3
         },
         gestures: {
           baseOptions: { modelAssetPath: base + 'gesture_recognizer.task', delegate: 'CPU' },
-          runningMode: 'VIDEO', numHands: 4
+          runningMode: 'VIDEO', numHands: this.recovery ? 2 : 3
         }
       })
     } catch (error) {
@@ -58,42 +56,44 @@ export class BowlCamera {
     }
   }
 
-  get preview() { return this.zoom === 1 ? this.video : this.crop }
-
-  read(now: number, zoom: number) {
-    if (zoom !== this.zoom) {
-      this.zoom = zoom
-      this.zoomAt = now
-      this.cropTime = -1
-    }
-    const { videoWidth: width, videoHeight: height, currentTime } = this.video
-    if (zoom > 1 && width && height && this.video.readyState >= 2 && currentTime !== this.cropTime) {
-      if (this.crop.width !== width || this.crop.height !== height) {
-        this.crop.width = width
-        this.crop.height = height
+  read(now: number) {
+    return this.runner.read(this.video, now, () => {
+      const { videoWidth: width, videoHeight: height } = this.video
+      if (!width || !height) return
+      const scale = (this.recovery ? 640 : 800) / Math.max(width, height)
+      if (scale >= 1 || !this.inputContext) return this.video
+      const w = Math.round(width * scale), h = Math.round(height * scale)
+      if (this.input.width !== w || this.input.height !== h) {
+        this.input.width = w
+        this.input.height = h
       }
-      const w = width / zoom, h = height / zoom
-      this.crop.getContext('2d')?.drawImage(this.video, (width - w) / 2, (height - h) / 2, w, h, 0, 0, width, height)
-      this.cropTime = currentTime
-    }
-    const detection = this.runner.read(this.video, now, this.preview)
-    return detection && (detection.capturedAt ?? -Infinity) >= this.zoomAt ? detection : undefined
+      try {
+        this.inputContext.drawImage(this.video, 0, 0, w, h)
+      } catch (error) {
+        if (interruptedFrame(error)) return
+        throw error
+      }
+      return this.input
+    })
   }
 
   dispose() {
     if (this.closed) return
     this.closed = true
-    this.runner.dispose()
     this.stream?.getVideoTracks().forEach(track => track.removeEventListener('ended', this.ended))
     this.stream?.getTracks().forEach(track => track.stop())
-    this.video.srcObject = null
+    if (this.video.srcObject === this.stream) this.video.srcObject = null
+    this.stream = undefined
+    this.input.width = this.input.height = 1
+    this.runner.dispose()
   }
 }
 
-export function showPose(canvas: HTMLCanvasElement, source: HTMLVideoElement | HTMLCanvasElement, points: Point[],
-  hand?: Hand, held = false) {
-  const width = source instanceof HTMLVideoElement ? source.videoWidth : source.width
-  const height = source instanceof HTMLVideoElement ? source.videoHeight : source.height
+export function showPose(canvas: HTMLCanvasElement, source: HTMLVideoElement, points: Point[],
+  hand?: Hand, held = false, zoom = 1, close = false) {
+  const scale = Math.min(1, 640 / Math.max(source.videoWidth, source.videoHeight))
+  const width = Math.round(source.videoWidth * scale)
+  const height = Math.round(source.videoHeight * scale)
   if (!width || !height) return
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width
@@ -101,9 +101,16 @@ export function showPose(canvas: HTMLCanvasElement, source: HTMLVideoElement | H
   }
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.drawImage(source, 0, 0, width, height)
+  // Zoom the preview and its overlays together. Models always see the uncropped frame.
+  ctx.setTransform(zoom, 0, 0, zoom, width * (1 - zoom) / 2, height * (1 - zoom) / 2)
+  try {
+    ctx.drawImage(source, 0, 0, width, height)
+  } catch (error) {
+    if (interruptedFrame(error)) return
+    throw error
+  }
   const tracked = points.length > 0
-  const box = standingBox(width, height)
+  const box = standingBox(width, height, close)
   ctx.strokeStyle = tracked ? '#a9ffcb' : '#ffe194'
   ctx.lineCap = 'round'
   ctx.lineWidth = 5 * width / 640

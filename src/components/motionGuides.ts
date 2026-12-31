@@ -1,4 +1,4 @@
-import { RACER_START_HOLD_SECONDS } from './racerViewHtml';
+import { RACER_START_HOLD_SECONDS } from './racerViewHtml.ts';
 
 export const MOTION_GUIDES = {
   'en-pop': {

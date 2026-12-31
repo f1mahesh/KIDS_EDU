@@ -10,12 +10,13 @@ import { LetterTracingGame } from './components/drawing/LetterTracingGame';
 import { ColorByNumberGame } from './components/drawing/ColorByNumberGame';
 import { PwaSettingsView } from './components/PwaSettingsView';
 import { GrownUpAccount } from './components/GrownUpAccount';
+import { Dialog as CameraDialog } from './components/CameraSetup';
 import { MotionGameGuide, MotionRules } from './components/MotionGameGuide';
 import { getMotionGuide, getMotionGuideByView } from './components/motionGuides';
 import { canFullscreen, enterFullscreen, exitFullscreen, fullscreenElement } from './components/playFullscreen';
 import { usePwaSetup } from './pwa/usePwaSetup';
 import { ActivityItem, AgeBandId, HelpTopicData, KidProfile, MotionCameraFacing, getKidApp } from './types/kidapp';
-import { clearPlayroomLink, gameName, gamePrompt, Playroom } from './components/Playroom';
+import { clearPlayroomLink, gameName, gamePrompt, Playroom, TilePicture } from './components/Playroom';
 import { firstGames, type FirstGame } from './components/starterRounds';
 import { StarterGame } from './components/StarterGame';
 import './playroom.css';
@@ -521,16 +522,19 @@ export default function App() {
         <LegacyGamesHost visible={showLegacyHost} />
       </main>
 
-      <AdaptiveOverlay open={Boolean(selectedGuide)} onClose={closeMotionGuide} title={cameraChoice ? gameName(cameraChoice) : 'How to play'}>
-        {cameraChoice && selectedGuide && <MotionGameGuide activity={cameraChoice} guide={selectedGuide}
-          simpleStretch={simpleStretch} onSimpleStretch={setSimpleStretch}
-          checking={checkingMotion} answer={grownupAnswer} error={grownupError}
-          onCheck={() => setCheckingMotion(true)}
-          onAnswer={(answer) => { setGrownupAnswer(answer); setGrownupError(false); }}
-          onListen={() => hearRules(selectedGuide)}
-          initialFacing={app?.motionCameraFacing ?? 'user'}
-          onPlayCamera={(facing) => startMotion('camera', facing)} onPlayTouch={() => startMotion('touch')} />}
-      </AdaptiveOverlay>
+      {cameraChoice && selectedGuide && <CameraDialog key={cameraChoice.id} onClose={closeMotionGuide} label={gameName(cameraChoice)}>
+        <TilePicture id={cameraChoice.id}/>
+        <section><h2>{gameName(cameraChoice)}</h2>
+          <MotionGameGuide activity={cameraChoice} guide={selectedGuide}
+            simpleStretch={simpleStretch} onSimpleStretch={setSimpleStretch}
+            checking={checkingMotion} answer={grownupAnswer} error={grownupError}
+            onCheck={() => setCheckingMotion(true)}
+            onAnswer={(answer) => { setGrownupAnswer(answer); setGrownupError(false); }}
+            onListen={() => hearRules(selectedGuide)}
+            initialFacing={app?.motionCameraFacing ?? 'user'}
+            onPlayCamera={(facing) => startMotion('camera', facing)} onPlayTouch={() => startMotion('touch')} />
+        </section>
+      </CameraDialog>}
       {/* ADAPTIVE OVERLAY: KID NAME, AGE & AVATAR PICKER */}
       <AdaptiveOverlay
         open={profileOpen}

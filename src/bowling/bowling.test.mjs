@@ -3,7 +3,7 @@ import test from 'node:test'
 import { deck, Delivery, laneX, rack } from './lane.ts'
 import { handShape, MotionBowler, PalmHold, palmHoldMs } from './motion.ts'
 import { HandPhysics } from './hand-physics.js'
-import { bowlerHands, standingBox, StandingBowler } from './standing.ts'
+import { bowlerHands, bowlerLockMs, standingBox, StandingBowler } from './standing.ts'
 import { ballMark, Scorecard } from './scoring.ts'
 import { BowlingTurns, defaultLook, scoreTotal } from './turns.ts'
 import { selectTip, tipChoices } from './tips.ts'
@@ -149,7 +149,7 @@ test('standing selection stays with the bowler as other people enter and pose or
   assert.deepEqual(tracker.read([bowler, bystander], 220), { points: bowler, fresh: false })
   assert.equal(tracker.read([bystander], 350), undefined)
   assert.equal(tracker.read([bystander], 950), undefined)
-  assert.equal(tracker.read([bowler], 1100)?.fresh, true)
+  assert.equal(tracker.read([bowler], 220 + bowlerLockMs + 1)?.fresh, true)
   tracker.reset()
   assert.equal(tracker.read([bowler, bowler.map(point => ({ ...point, x: point.x + .022 }))], 1200), undefined)
 })
@@ -176,6 +176,41 @@ test('close framing tracks the upper body', () => {
   const tracker = new StandingBowler()
   assert.equal(tracker.read([upper], 0, 640, 480), undefined)
   assert.equal(tracker.read([upper], 100, 640, 480, true)?.points, upper)
+})
+
+test('rear-camera swings release from either hand in portrait and landscape despite pose dropouts', () => {
+  for (const [width, height] of [[720, 1280], [1280, 720]]) {
+    for (const arm of [15, 16]) {
+      const standing = new StandingBowler()
+      const motion = new MotionBowler()
+      const side = arm === 15 ? 'Left' : 'Right'
+      const x = arm === 15 ? .33 : .65
+      const frame = (at, y, name, missing = []) => {
+        const bowler = pose(y)
+        bowler[arm].y = y
+        for (const index of missing) bowler[index].visibility = 0
+        const poses = missing.length === 33 ? [] : [bowler]
+        const selected = standing.read(poses, at, width, height)
+        if (selected?.fresh) motion.recenter()
+        const points = selected?.points ?? []
+        const seen = name ? [gesture(name, { x, y }, side)] : []
+        const hands = bowlerHands(points, seen, poses, motion.trackedGrip(at))
+        return motion.read(points, hands, at, true)
+      }
+
+      frame(0, .53)
+      frame(190, .53, undefined, [0, 25, 26, 28])
+      frame(450, .53, 'Closed_Fist', [25, 27, 28])
+      frame(575, .53, 'Closed_Fist', [26, 27])
+      assert.equal(motion.status, 'held')
+      frame(700, .60, 'Closed_Fist', [25, 26, 27, 28])
+      frame(815, .62, undefined, Array.from({ length: 33 }, (_, i) => i))
+      assert.equal(motion.status, 'lost')
+      const shot = frame(940, .70, 'Open_Palm', [arm, 25, 27])
+      assert.ok(shot && shot.power > .4)
+      assert.equal(frame(1070, .70, 'Open_Palm'), undefined)
+    }
+  }
 })
 
 test('feet, bystander hands and hands without a visible forearm cannot drive bowling', () => {

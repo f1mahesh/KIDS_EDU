@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import '@fontsource-variable/fredoka';
 import '@fontsource-variable/nunito';
+import { Dialog as CameraDialog, PlayModes } from '../components/CameraSetup';
+import cover from '../previews/clone-studio.webp';
 import { CameraStudio, cameraOff, type CameraStatus } from './cameraStudio';
 import { backdrops, initialSettings, layouts, type StudioSettings } from './settings';
 import { canvas2d } from './stage';
@@ -79,6 +81,7 @@ export function CloneStudio() {
   const [uploadError, setUploadError] = useState('');
   const [magicStatus, setMagicStatus] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [setup, setSetup] = useState(() => location.hash === '#play');
   const phase = status.phase;
   const live = phase === 'live';
   const loading = phase === 'loading';
@@ -192,6 +195,15 @@ export function CloneStudio() {
   }
 
   return <main className="cs-app">
+    {setup && <CameraDialog label="Clone Studio" onClose={() => setSetup(false)}>
+      <img className="ba-picture" src={cover} alt=""/>
+      <section><h2>Clone Studio</h2><p>Make a move. Your clones follow!</p>
+        <PlayModes initialRear={studio.current?.rearFacing} touchLabel="Explore studio" start={(camera, rear) => {
+          setSetup(false);
+          if (camera) studio.current?.start(rear);
+        }}/>
+      </section>
+    </CameraDialog>}
     <nav className="cs-nav" aria-label="PlaySpark" inert={expanded}>
       <a href="./#playroom-move-and-play"><ArrowLeft aria-hidden="true" size={19} /> Move &amp; Play</a>
       <a href="./" className="cs-brand"><img src="./icons/icon.svg" alt="" /> PlaySpark</a>
@@ -223,7 +235,7 @@ export function CloneStudio() {
           <button type="button" className="cs-button cs-primary" onClick={() => {
             setNotice('');
             if (live || loading) studio.current?.stop();
-            else studio.current?.start();
+            else setSetup(true);
           }}>{live || loading ? <><VideoOff /> Stop camera</> : <><Video /> Start camera</>}</button>
           <button type="button" className="cs-button" disabled={!live} onClick={() => {
             setNotice('');

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Gamepad2 } from 'lucide-react'
+import { ModeButtons } from '../components/CameraSetup'
 import { palettes, type Theme } from './arena'
 import type { GameLength } from './scoring'
 import { BowlingSteps } from './Guide'
@@ -50,12 +50,6 @@ export function BowlSetup({ start }: { start: (settings: BowlSettings) => void }
     }}>
       <div className="prism-setup-fields">
         <div className="prism-group-options">
-          <label>Camera lens
-            <select value={rear ? 'rear' : 'front'} onChange={event => setRear(event.target.value === 'rear')}>
-              <option value="front">Front camera</option>
-              <option value="rear">Rear camera</option>
-            </select>
-          </label>
           <label>Number of players
             <select value={count} onChange={event => setCount(Number(event.target.value))}>
               {[1, 2, 3, 4].map(number => <option key={number} value={number}>{number}</option>)}
@@ -101,12 +95,11 @@ export function BowlSetup({ start }: { start: (settings: BowlSettings) => void }
         </div>
         {cameraDetails && <div ref={cameraGuide} className="prism-camera-intro" role="region" aria-label="Camera bowling guide" tabIndex={-1}>
           <BowlingSteps/>
-          <p className="prism-setup-note">Each player gets an unscored practice roll. Keep only the current bowler at the standing line.</p>
+          <p className="prism-setup-note">Each player gets an unscored practice roll. Keep only the current bowler in the standing square.</p>
         </div>}
       </div>
       <div className="prism-setup-actions">
-        <button type="submit" value="camera" className="ba-primary"><Camera size={18}/> {cameraDetails ? 'Start camera' : 'Use camera'}</button>
-        <button type="submit" value="buttons"><Gamepad2 size={19}/> Play with buttons</button>
+        <ModeButtons ready={cameraDetails} rear={rear} onRear={setRear}/>
       </div>
     </form>
   </div>

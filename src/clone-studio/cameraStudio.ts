@@ -136,7 +136,9 @@ export class CameraStudio {
     if (magicChanged && this.session) this.updateMagic(this.session);
   }
 
-  start = () => { void this.open(this.rear); };
+  get rearFacing() { return this.rear; }
+
+  start = (rear: boolean) => { void this.open(rear); };
 
   flip = () => {
     if (this.session?.showing) void this.open(!this.rear, this.rear);

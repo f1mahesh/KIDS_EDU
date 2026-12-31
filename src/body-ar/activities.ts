@@ -40,6 +40,12 @@ const cloneStudio = {
   href:'./clone-studio.html'
 } as const
 export const activities = [...roundActivities, bowling, rooftop, stepPiano, cloneStudio] as const
+export type BodyActivity = (typeof activities)[number]
+export function bodyFavoriteId(activity: BodyActivity) {
+  if (activity.id === 'rooftop') return 'fun-rooftop-rescue'
+  if (activity.id === 'step-piano') return 'fun-step-piano'
+  return 'body-' + activity.id
+}
 export type Activity = (typeof roundActivities)[number]
 export type Id = Activity['id']
 export const routines:Partial<Record<Id, Move[]>> = {

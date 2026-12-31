@@ -100,7 +100,7 @@ export class RoomCamera {
     this.target.premultiply(this.origin);
   };
 
-  async start() {
+  async start(rear: boolean) {
     if (this.disposed || this.session) return;
     this.release();
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -110,10 +110,10 @@ export class RoomCamera {
     this.active = new AbortController();
     const { signal } = this.active;
     const mobile = handheld();
-    const motion = mobile && await allowMotion();
+    const motion = rear && mobile && await allowMotion();
     if (signal.aborted) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mobile ? 'environment' : 'user' } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: rear ? { exact: 'environment' } : 'user' } });
       const close = () => stream.getTracks().forEach(track => track.stop());
       if (signal.aborted) return close();
       signal.addEventListener('abort', close, { once: true });
@@ -122,7 +122,7 @@ export class RoomCamera {
       const facing = track.getSettings?.().facingMode;
       // Mirror player-facing webcam play. The room camera must keep sensor
       // and video directions aligned with the physical room.
-      const playerView = !mobile || facing === 'user';
+      const playerView = facing ? facing === 'user' : !rear;
       this.video.classList.toggle('mirrored', playerView);
       track.addEventListener('ended', () => this.fallback(cameraUnavailable), { signal });
       document.addEventListener('visibilitychange', () => {

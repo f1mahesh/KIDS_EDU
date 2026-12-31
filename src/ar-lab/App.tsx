@@ -10,6 +10,8 @@ import { demo, hasPass, isMuted, loadProfile, loadProgress, save, type Progress 
 import { Dialog } from './components/Dialog'
 import { ParentalGate } from './components/ParentalGate'
 import { UnlockModal } from './components/UnlockModal'
+import { Dialog as CameraDialog, PlayModes } from '../components/CameraSetup'
+import cover from '../previews/ar-lab.webp'
 import { Setup } from './components/Setup'
 import { CertificateView } from './components/CertificateView'
 import { Sky } from './components/Sky'
@@ -33,6 +35,9 @@ export default function App() {
   const [response,setResponse] = useState('')
   const [wantAR,setWantAR] = useState(supportCamera)
   const [view,setView] = useState<View>('table')
+  const [rear,setRear] = useState(handheld)
+  const [cameraSetup,setCameraSetup] = useState<'entry'|'switch'|Quest|undefined>(() => location.hash === '#play' ? 'entry' : undefined)
+  const lensConfirmed = useRef(false)
   const [busy,setBusy] = useState(false)
   const [xr,setXR] = useState(false)
   const [note,setNote] = useState('')
@@ -144,14 +149,14 @@ export default function App() {
     return () => { clearTimeout(timer); audio.stop() }
   },[success,panel])
 
-  function openCamera(immersive=false) {
+  function openCamera(immersive=false, rearLens=rear) {
     if (flat || !scene.current) { setWantAR(false); setNote('Camera unavailable on this browser.'); return }
     setBusy(true)
     setWantAR(true)
     if (immersive) void scene.current.room.startXR()
     else {
       // Let iOS ask for motion permission in the same gesture.
-      void scene.current.room.start()
+      void scene.current.room.start(rearLens)
       if (typeof navigator.mediaDevices?.getUserMedia==='function') startCameraFullscreen()
     }
   }
@@ -162,7 +167,12 @@ export default function App() {
     scene.current?.room.stop()
   }
 
-  function start(key: Quest, camera = wantAR) {
+  function start(key: Quest, camera?: boolean, rearLens=rear) {
+    if (camera === undefined && wantAR && !lensConfirmed.current && view === 'table') {
+      setPanel(undefined)
+      setCameraSetup(key)
+      return
+    }
     audio.activate()
     setQuest(key)
     setStep(key==='preview' || done(key) ? 0 : progress[key])
@@ -172,7 +182,7 @@ export default function App() {
     setPanel(undefined)
     if (view==='table') {
       scene.current?.reset()
-      if (camera) openCamera()
+      if (camera ?? wantAR) openCamera(false,rearLens)
     }
   }
 
@@ -296,7 +306,7 @@ export default function App() {
         <button aria-pressed={selectedAR} title={view === 'camera' ? 'Recenter AR' : undefined} onClick={() => {
           if (view === 'camera' && !busy) return scene.current?.room.recenter()
           if (busy || inRoom) return
-          if (playing || flat || !navigator.mediaDevices?.getUserMedia) openCamera()
+          if (playing || flat || !navigator.mediaDevices?.getUserMedia) setCameraSetup('switch')
           else { setWantAR(true); setNote(''); setResponse('') }
         }}><Camera/> AR Mode</button>
         <button aria-pressed={!selectedAR} onClick={table}><Box/> 3D Table Mode</button>
@@ -351,6 +361,24 @@ export default function App() {
     {view==='camera' && xr && !busy && <button className="glass reset" onClick={() => openCamera(true)} aria-label="Place on a surface"><MapPin/> Place</button>}
     {!playing && note && <div role="status" className="notice glass">{note}</div>}
     {unsaved && <div role="status" className="notice glass">Storage unavailable. Changes last until you close this page.</div>}
+    {cameraSetup && <CameraDialog label={world.title} onClose={()=>setCameraSetup(undefined)}>
+      <img className="ba-picture" src={cover} alt=""/>
+      <section><h2>{world.title}</h2><p>{world.intro}</p>
+        <PlayModes initialRear={rear} touchLabel="Play in 3D Table Mode" hint="Choose the rear camera to look around the room, or face the front camera to play in a mirror."
+          start={(camera,rearLens)=>{
+            lensConfirmed.current = camera
+            setRear(rearLens)
+            setWantAR(camera)
+            setCameraSetup(undefined)
+            if (cameraSetup === 'switch') {
+              if (camera) openCamera(false,rearLens)
+              else table()
+            } else if (cameraSetup === 'entry' && unlocked) {
+              setPanel('missions')
+            } else start(cameraSetup === 'entry' ? 'preview' : cameraSetup,camera,rearLens)
+          }}/>
+      </section>
+    </CameraDialog>}
     {panel && <Dialog key={panel} close={close}>
       {panel==='gate' && <ParentalGate passed={() => setPanel(unlocked ? 'setup' : 'unlock')}/>}
       {panel==='unlock' && <UnlockModal description={world.passDescription} unlock={() => {

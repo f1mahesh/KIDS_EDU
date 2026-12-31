@@ -6,11 +6,12 @@ export type Hand = { wrist: Point; points?: Point[]; side?: string; arm?: 15 | 1
 export type MotionStatus = 'frame' | 'center' | 'hand' | 'ready' | 'grabbing' | 'held' | 'release' | 'swing' | 'lost'
 type TrackedHand = { hand: Hand; at: number }
 type Grip = TrackedHand & { since: number; count: number }
-type Body = { x: number; shoulders: number; height: number; scale: number }
+type Body = { shoulders: number; height: number; scale: number }
 type HandShape = 'fist' | 'palm'
 export const restingPower = .22
 export const palmHoldMs = 3000
 export const palmHoldGapMs = 450
+const swingTrackingGapMs = 450
 
 export const bodyLinks = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]]
@@ -72,10 +73,9 @@ function bodyPosition(points: Point[]): Body | undefined {
   const height = (points[11].y + points[12].y) / 2
   const shoulders = 1 - (points[11].x + points[12].x) / 2
   if (!visible(points[23]) || !visible(points[24])) {
-    return { height, shoulders, x: shoulders, scale: clamp(Math.abs(points[12].x - points[11].x) * 1.5, .1, .4) }
+    return { height, shoulders, scale: clamp(Math.abs(points[12].x - points[11].x) * 1.5, .1, .4) }
   }
-  const hips = 1 - (points[23].x + points[24].x) / 2
-  return { height, shoulders, x: hips * .38 + shoulders * .62,
+  return { height, shoulders,
     scale: clamp((points[23].y + points[24].y) / 2 - height, .1, .46) }
 }
 
@@ -129,7 +129,7 @@ export class MotionBowler {
   }
 
   trackedGrip(at: number): Hand | undefined {
-    return this.held && at - this.held.at <= 350 ? this.held.hand : undefined
+    return this.held && at - this.held.at <= swingTrackingGapMs ? this.held.hand : undefined
   }
 
   private clearSwing() {
@@ -140,24 +140,25 @@ export class MotionBowler {
     this.hand = undefined
     const body = bodyPosition(points)
     if (!body) {
-      this.starting = undefined
+      if (this.starting && at - this.starting.at > 650) this.starting = undefined
       const stillHeld = active && this.gripInView(at)
       if (stillHeld) {
-        if (at - this.held!.at > 350) this.clearSwing()
+        if (at - this.held!.at > swingTrackingGapMs) this.clearSwing()
       } else this.cancelGrip()
       this.status = stillHeld ? 'lost' : 'frame'
       return
     }
     this.body = body
     if (this.center === undefined) {
-      if (!this.starting || Math.abs(body.x - this.starting.x) > .033) this.starting = { x: body.x, at }
+      if (!this.starting || Math.abs(body.shoulders - this.starting.x) > .033) this.starting = { x: body.shoulders, at }
       if (at - this.starting.at < 420) {
         this.status = 'center'
         return
       }
-      this.center = { x: (body.x + this.starting.x) / 2, scale: body.scale }
+      this.center = { x: (body.shoulders + this.starting.x) / 2, scale: body.scale }
     }
-    const target = clamp((body.x - this.center.x) / this.center.scale * 3.5, -1.18, 1.18)
+    const lean = (body.shoulders - this.center.x) / this.center.scale
+    const target = clamp(Math.sign(lean) * Math.max(0, Math.abs(lean) - .025) * 3.5, -1.18, 1.18)
     this.aim += (target - this.aim) * .34
     if (active && this.gripInView(at)) return this.followGrip(hands, at)
     // Restrict pickup to the player. A grabbed hand can swing across the frame.
@@ -179,11 +180,11 @@ export class MotionBowler {
     const hand = sameHand(hands, held.hand, travel)
     this.hand = hand
     if (!hand) {
-      if (gap > 350) this.clearSwing()
+      if (gap > swingTrackingGapMs) this.clearSwing()
       this.status = 'lost'
       return
     }
-    if (gap > 350) this.clearSwing()
+    if (gap > swingTrackingGapMs) this.clearSwing()
     this.held = { hand: { ...hand, side: held.hand.side ?? hand.side }, at }
     this.status = 'held'
     const { shoulders, height } = this.body!
@@ -220,7 +221,7 @@ export class MotionBowler {
     const grip = { hand, at, since: matched && previous ? previous.since : at, count: matched && previous ? previous.count + 1 : 1 }
     this.fist = grip
     this.status = 'grabbing'
-    if (grip.count < 2 || at - grip.since < 90) return false
+    if (grip.count < 2 || at - grip.since < 55) return false
     this.held = { hand, at }
     this.fist = undefined
     return true

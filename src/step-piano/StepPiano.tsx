@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Camera, Check, CircleHelp, Footprints, Keyboard, Music2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { LensButton, PlayModes } from '../components/CameraSetup'
 import { RooftopCamera } from '../rooftop/camera'
 import { StepTracker, type Note, type Point, type StepReading } from './steps'
 import { keySets, letterKey, staffY, type Pitch } from './keys'
@@ -7,13 +8,12 @@ import { newPiano, phrases, playNote, type PianoMode } from './game'
 import { PianoSound } from './sound'
 import './piano.css'
 
-export function PianoSetup({ start }: { start: (mode: PianoMode, camera: boolean, sound: PianoSound) => void }) {
+export function PianoSetup({ start }: { start: (mode: PianoMode, camera: boolean, rear: boolean, sound: PianoSound) => void }) {
   const [mode, setMode] = useState<PianoMode>('challenge')
-  const [confirm, setConfirm] = useState(false)
-  function begin(camera: boolean) {
+  function begin(camera: boolean, rear: boolean) {
     const sound = new PianoSound()
     sound.unlock()
-    start(mode, camera, sound)
+    start(mode, camera, rear, sound)
   }
   return <section className="sp-setup">
     <h2>Step Piano</h2>
@@ -23,15 +23,8 @@ export function PianoSetup({ start }: { start: (mode: PianoMode, camera: boolean
       <button aria-pressed={mode === 'free'} onClick={() => setMode('free')}>Free play</button>
     </fieldset>
     <p className="sp-setup-hint">{mode === 'challenge' ? 'Follow three short note patterns at your own pace.' : 'Explore the notes and make your own patterns.'}</p>
-    {confirm ? <div className="sp-confirm" role="status">
-      <strong>Ready for the camera?</strong>
-      <p>Grown-ups, clear a small space. Place the camera far enough away to see the player from shoulders to feet. Video stays on this device.</p>
-      <button className="ba-primary" onClick={() => begin(true)}><Camera size={19}/> Start camera</button>
-      <button onClick={() => setConfirm(false)}>Back</button>
-    </div> : <div className="sp-setup-actions">
-      <button className="ba-primary" onClick={() => setConfirm(true)}><Camera size={19}/> Use camera</button>
-      <button onClick={() => begin(false)}><Keyboard size={19}/> Use keys or touch</button>
-    </div>}
+    <PlayModes start={begin} touchLabel="Use keys or touch"
+      hint="Place the camera far enough away to see the player from shoulders to feet. Video stays on this device."/>
   </section>
 }
 
@@ -81,7 +74,7 @@ function drawCamera(canvas: HTMLCanvasElement | null, points: readonly Point[] |
   }
 }
 
-type Props = { mode: PianoMode; camera: boolean; sound: PianoSound; exit: () => void }
+type Props = { mode: PianoMode; camera: boolean; rear: boolean; sound: PianoSound; exit: () => void }
 function PianoDialog({ label, close, children }: { label: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -92,11 +85,12 @@ function PianoDialog({ label, close, children }: { label: string; close: () => v
   return <dialog className="sp-modal" ref={ref} aria-label={label} onCancel={e => { e.preventDefault(); close() }}>{children}</dialog>
 }
 
-export default function StepPiano({ mode, camera: initialCamera, sound, exit }: Props) {
+export default function StepPiano({ mode, camera: initialCamera, rear: initialRear, sound, exit }: Props) {
   const [game, setGame] = useState(() => newPiano(mode))
   const [keySet, setKeySet] = useState(0)
   const pitches = keySets[keySet].pitches
   const [camera, setCamera] = useState(initialCamera)
+  const [rear, setRear] = useState(initialRear)
   const [paused, setPaused] = useState(false)
   const [help, setHelp] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -145,7 +139,7 @@ export default function StepPiano({ mode, camera: initialCamera, sound, exit }: 
     setReading({ status: 'calibrating', progress: 0 })
     lastFrame.current = performance.now()
     const session = new RooftopCamera(video.current!, () => {}, failed, onPose)
-    void session.open(false)
+    void session.open(rear)
     const watch = window.setInterval(() => {
       if (performance.now() - lastFrame.current > 250) {
         const result = tracker.current.sample(undefined, performance.now())
@@ -153,7 +147,7 @@ export default function StepPiano({ mode, camera: initialCamera, sound, exit }: 
       }
     }, 200)
     return () => { window.clearInterval(watch); session.close() }
-  }, [camera, paused, help, game.complete])
+  }, [camera, rear, paused, help, game.complete])
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -283,6 +277,7 @@ export default function StepPiano({ mode, camera: initialCamera, sound, exit }: 
         {game.complete ? <><p>You played all three patterns.</p><button className="ba-primary" onClick={restart}>Play again</button><button onClick={exit}>All activities</button></> : help ? <>
           <p>Stand in a clear space facing the camera. Keep your shoulders and feet visible while the keys calibrate.</p>
           <p>Move a foot anywhere inside a gold square to play its note. Leave the square and enter again to repeat. Both feet can play different squares together. Video stays on this device. You can also tap the keys or use 1–5.</p>
+          <LensButton rear={rear} onChange={setRear}/>
           {!camera && <button className="ba-primary" onClick={() => { setCamera(true); setHelp(false); setPaused(false) }}>Start camera</button>}
           <button onClick={() => { setHelp(false); setPaused(false) }}>Continue</button>
         </> : <><button className="ba-primary" onClick={() => setPaused(false)}>Resume</button>

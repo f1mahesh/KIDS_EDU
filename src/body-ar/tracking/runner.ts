@@ -1,6 +1,12 @@
 import type { GestureRecognizer, PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Detection, Setup, Vision } from './worker'
 
+type FrameSource = HTMLVideoElement | HTMLCanvasElement
+
+export function interruptedFrame(error: unknown) {
+  return error instanceof DOMException && (error.name === 'InvalidStateError' || error.name === 'AbortError')
+}
+
 /** At most one camera frame in flight. Slow devices skip frames instead of queuing stale poses. */
 export class Runner {
   private closed = false
@@ -77,7 +83,7 @@ export class Runner {
     }
   }
 
-  private async send(source: HTMLVideoElement | HTMLCanvasElement, now: number, worker: Worker) {
+  private async send(source: FrameSource, now: number, worker: Worker) {
     this.busy = true
     let frame: ImageBitmap | undefined
     try {
@@ -85,30 +91,38 @@ export class Runner {
       if (this.worker !== worker) return
       worker.postMessage({ frame, now }, [frame])
       frame = undefined
-    } catch {
-      if (this.worker === worker) this.stopWorker?.()
+    } catch (error) {
+      if (this.worker === worker) {
+        if (!frame && interruptedFrame(error)) this.busy = false
+        else this.stopWorker?.()
+      }
     } finally {
       frame?.close()
     }
   }
 
-  read(video: HTMLVideoElement, now: number, source: HTMLVideoElement | HTMLCanvasElement = video) {
+  read(video: HTMLVideoElement, now: number, input: FrameSource | (() => FrameSource | undefined) = video) {
     if (this.failed) throw this.failed
     const elapsed = now - this.lastTime
     if (this.busy && elapsed > 3000) this.stopWorker?.()
-    if (!this.busy && video.readyState >= 2 && video.currentTime !== this.lastVideoTime && elapsed >= this.interval) {
+    if (!this.busy && (this.worker || this.fallback) && video.readyState >= 2 && video.currentTime !== this.lastVideoTime && elapsed >= this.interval) {
+      const source = typeof input === 'function' ? input() : input
       this.lastVideoTime = video.currentTime
       this.lastTime = now
-      if (this.worker) void this.send(source, now, this.worker)
-      else if (this.fallback) {
+      if (source && this.worker) void this.send(source, now, this.worker)
+      else if (source && this.fallback) {
         const start = performance.now()
-        const gestures = this.recognizer?.recognizeForVideo(source, now)
-        this.fallback.detectForVideo(source, now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
-          const masks = segmentationMasks?.map(m => ({
-            width: m.width, height: m.height, pixels: m.getAsFloat32Array().slice()
-          }))
-          this.latest = { landmarks, worldLandmarks, masks, capturedAt: now, gestures }
-        })
+        try {
+          const gestures = this.recognizer?.recognizeForVideo(source, now)
+          this.fallback.detectForVideo(source, now, ({ landmarks, worldLandmarks, segmentationMasks }) => {
+            const masks = segmentationMasks?.map(m => ({
+              width: m.width, height: m.height, pixels: m.getAsFloat32Array().slice()
+            }))
+            this.latest = { landmarks, worldLandmarks, masks, capturedAt: now, gestures }
+          })
+        } catch (error) {
+          if (!interruptedFrame(error)) throw error
+        }
         this.interval = Math.max(60, Math.min(150, (performance.now() - start) * 3))
       }
     }
@@ -120,9 +134,12 @@ export class Runner {
   dispose() {
     this.closed = true
     this.stopWorker?.()
-    this.fallback?.close()
-    this.recognizer?.close()
+    const detector = this.fallback
+    const recognizer = this.recognizer
     this.recognizer = undefined
     this.fallback = this.latest = undefined
+    for (const task of [detector, recognizer]) {
+      try { task?.close() } catch { /* A failed WASM task can also fail during cleanup. */ }
+    }
   }
 }

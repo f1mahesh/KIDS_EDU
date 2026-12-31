@@ -1,10 +1,10 @@
 import { createPortal } from 'react-dom'
-import { lazy, Suspense, useEffect, useState, useRef, useReducer, type ReactNode } from 'react'
-import { ArrowLeft, Camera, CameraOff, ChevronRight, Check, CircleHelp, FlipHorizontal2, Hand, House,
-  Heart, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X, SlidersHorizontal, Upload, Plus, Users, Scan, Expand } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, useRef, useReducer, type RefObject } from 'react'
+import { ArrowLeft, Camera, CameraOff, ChevronRight, Check, CircleHelp, FlipHorizontal2, House,
+  Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X, SlidersHorizontal, Upload, Plus, Users, Scan, Expand } from 'lucide-react'
 import { startCameraFullscreen, endCameraFullscreen } from '../components/playFullscreen'
 import './body.css'
-import { activities, balletLessons, bowling, defaultSettings, rooftop, stepPiano, words, type Activity, type Options, type Id } from './activities'
+import { activities, balletLessons, bowling, defaultSettings, rooftop, stepPiano, words, type Activity, bodyFavoriteId, type BodyActivity, type Options, type Id } from './activities'
 import { BowlSetup, type BowlSettings } from '../bowling/Setup'
 import prismLogo from '../bowling/prism-bowl.png'
 import { RooftopSession } from './RooftopSession'
@@ -16,6 +16,8 @@ import cloneStudioCover from '../previews/clone-studio.webp'
 import rooftopCover from '../previews/fun-rooftop-rescue.webp'
 import { balletColours, cover, drawDancer, drawFigure, type BalletColour } from './art'
 import { balletMoves, basicMoves, isBalletMove, moves, mannequin, type Move } from './pose'
+import { Dialog, PlayModes } from '../components/CameraSetup'
+import { FavoriteTile } from '../components/FavoriteTile'
 import { Stage } from './stage'
 import { Round, playerColors } from './game'
 import { blooms } from './garden'
@@ -75,36 +77,6 @@ function Guide({move}:{move:Move}){
   },[move])
   return <canvas width="180" height="180" ref={ref} aria-hidden="true" className="ba-guide"/>
 }
-function Dialog({children,label,onClose,className}:{children:ReactNode;label:string;onClose?:()=>void;className?:string}){
-  const el=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
-    const dialog=el.current!
-    dialog.showModal()
-    return ()=>dialog.close()
-  },[])
-  return <dialog className={className ? `ba-ui ${className}` : 'ba-ui'} aria-label={label} ref={el} onCancel={e=>{e.preventDefault();onClose?.()}} onClick={e=>{if(e.target===el.current)onClose?.()}}>
-    <div className="ba-dialog">
-      {onClose && <button className="ba-close ba-icon" aria-label="Close" onClick={onClose}><X/></button>}
-      {children}
-    </div>
-  </dialog>
-}
-
-function PlayModes({start}:{start:(camera:boolean,rear:boolean)=>void}){
-  const [rear,setRear]=useState(false)
-  const [cameraCheck,setCameraCheck]=useState(false)
-  return <>
-    <div className="ba-modes">
-      <button className="ba-primary" onClick={()=>{if(cameraCheck)start(true,rear);else setCameraCheck(true)}}><Camera/> {cameraCheck?'Start camera':'Use camera'}</button>
-      <button aria-label={rear?'Use front camera':'Use rear camera'} title={rear?'Use front camera':'Use rear camera'}
-        onClick={()=>setRear(!rear)}><FlipHorizontal2 size={20}/>{rear?'Rear':'Front'}</button>
-      <button onClick={()=>start(false,rear)}><Hand/> Play with buttons</button>
-    </div>
-    {cameraCheck && <p role="status">Grown-ups, check the space around the player before choosing Start camera.</p>}
-    <small>Face the camera. Both lenses act like a mirror. Camera video stays on this device and is never recorded.</small>
-  </>
-}
-
 function Setup({activity,close,start}:{activity:Activity;close:()=>void;start:(options:Options)=>void}){
   const [options,set]=useState(()=>defaultSettings(activity))
   const [edit,customize]=useState(false)
@@ -350,39 +322,43 @@ function Session({round:g,exit,replay,sound,toggle}:{round:Round;exit:()=>void;r
   </main>
 }
 
-export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRooftop,
-  openPiano,onPianoOpened,pianoFavorite,onFavoritePiano}:{
-  openRooftop:boolean;onRooftopOpened:()=>void;rooftopFavorite:boolean;onFavoriteRooftop:()=>void
-  openPiano:boolean;onPianoOpened:()=>void;pianoFavorite:boolean;onFavoritePiano:()=>void
+export function BodyTile({activity:a, favorite, onFavorite, onOpen}: {
+  activity: BodyActivity; favorite: boolean; onFavorite: () => void
+  onOpen: (activity: Exclude<BodyActivity,{href:string}>, trigger: HTMLButtonElement) => void
+}) {
+  const label=<span className="ps-tile-label">{a.name}<small>{a.tip}</small></span>
+  return <FavoriteTile name={a.name} favorite={favorite} onFavorite={onFavorite}>
+    {'href' in a ? <a className="ps-tile ba-card" data-id={a.id} href={a.href + '#play'}>
+      <img className="ps-tile-picture" src={cloneStudioCover} alt="" width={640} height={376} loading="lazy"/>
+      {label}
+    </a> : <button type="button" className="ps-tile ba-card" data-id={a.id}
+      onClick={e=>onOpen(a,e.currentTarget)}>
+      {a.id==='step-piano'?<img className="ps-tile-picture" src={pianoCover} alt=""/>:
+        a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
+        a.id==='bowling'?<img className="ps-tile-picture prism-tile-logo" src={prismLogo} alt=""/>:<Picture id={a.id}/>}
+      {label}
+    </button>}
+  </FavoriteTile>
+}
+
+export function BodyAR({selected, select, favorites, onFavorite, rememberTrigger}: {
+  selected?: Exclude<BodyActivity,{href:string}>
+  select: (activity?: Exclude<BodyActivity,{href:string}>)=>void
+  favorites: string[]
+  onFavorite: (id:string)=>void
+  rememberTrigger: RefObject<HTMLElement|null>
 }){
   const [category,filter]=useState('All')
-  const [selected,select]=useState<Exclude<(typeof activities)[number],{href:string}>>()
   const [run,setRun]=useState<{camera:boolean;rear:boolean}>()
   const [bowl,setBowl]=useState<BowlSettings>()
-  const [piano,setPiano]=useState<{mode:PianoMode;camera:boolean;sound:PianoSound}>()
+  const [piano,setPiano]=useState<{mode:PianoMode;camera:boolean;rear:boolean;sound:PianoSound}>()
   const [sound,toggle]=useState(false)
   const [round,start]=useState<Round>()
   const [serial,next]=useReducer(v=>v+1,0)
   const [talk]=useState(voice)
   const app=useRef<HTMLDivElement>(null)
   const playArea=useRef<HTMLDivElement>(null)
-  const rooftopTile=useRef<HTMLButtonElement>(null)
-  const previous=useRef<HTMLButtonElement|null>(null)
   const playing=Boolean(run||round||bowl||piano)
-  useEffect(()=>{
-    if(!openRooftop)return
-    previous.current=null
-    filter('Challenge')
-    select(rooftop)
-    onRooftopOpened()
-  },[openRooftop,onRooftopOpened])
-  useEffect(()=>{
-    if(!openPiano)return
-    previous.current=null
-    filter('Challenge')
-    select(stepPiano)
-    onPianoOpened()
-  },[openPiano,onPianoOpened])
   useEffect(()=>()=>piano?.sound.dispose(),[piano])
   useEffect(()=>{
     if(!playing)return
@@ -395,11 +371,14 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
       talk.stop()
     }
   },[playing,talk])
+  function restoreFocus(){
+    const source=rememberTrigger.current ?? app.current?.querySelector<HTMLButtonElement>('[data-id="rooftop"]')
+    requestAnimationFrame(()=>source?.focus({preventScroll:true}))
+  }
   function close(){
     select(undefined)
     talk.stop()
-    const source=previous.current??rooftopTile.current
-    requestAnimationFrame(()=>source?.focus({preventScroll:true}))
+    restoreFocus()
   }
   function begin(camera:boolean){
     if(camera)startCameraFullscreen()
@@ -416,8 +395,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
     setRun(undefined)
     setBowl(undefined)
     setPiano(undefined)
-    const source=previous.current??rooftopTile.current
-    requestAnimationFrame(()=>source?.focus({preventScroll:true}))
+    restoreFocus()
   }
   return <div className="ps-body-ar" ref={app}>
     <div className="ps-body-ar-header">
@@ -432,24 +410,10 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
       {groups.map(group=><button type="button" key={group} aria-pressed={group===category} onClick={()=>filter(group)}>{group}</button>)}
     </div>
     <div className="ps-grid">
-      {activities.filter(a=>category==='All'||a.group===category).map(a=>{
-        const label=<span className="ps-tile-label">{a.name}<small>{a.tip}</small></span>
-        return <div className="ps-tile-wrap" key={a.id}>
-          {'href' in a ? <a className="ps-tile ba-card" data-id={a.id} href={a.href}>
-            <img className="ps-tile-picture" src={cloneStudioCover} alt="" width={640} height={376} loading="lazy"/>
-            {label}
-          </a> : <button type="button" className="ps-tile ba-card" data-id={a.id} ref={a.id==='rooftop'?rooftopTile:undefined}
-            onClick={e=>{previous.current=e.currentTarget;select(a);if(sound)talk.speak(a.name+'. '+a.hint)}}>
-            {a.id==='step-piano'?<img className="ps-tile-picture" src={pianoCover} alt=""/>:
-              a.id==='rooftop'?<img className="ps-tile-picture" src={rooftopCover} alt=""/>:
-              a.id==='bowling'?<img className="ps-tile-picture prism-tile-logo" src={prismLogo} alt=""/>:<Picture id={a.id}/>}
-            {label}
-          </button>}
-          {a.id==='rooftop' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Rooftop Rescue"
-            aria-pressed={rooftopFavorite} onClick={onFavoriteRooftop}><Heart aria-hidden="true" size={22} fill={rooftopFavorite?'currentColor':'none'}/></button>}
-          {a.id==='step-piano' && <button type="button" className="ps-tile-favorite" aria-label="Favorite Step Piano"
-            aria-pressed={pianoFavorite} onClick={onFavoritePiano}><Heart aria-hidden="true" size={22} fill={pianoFavorite?'currentColor':'none'}/></button>}
-        </div>
+      {activities.filter(a=>category==='All'||a.group===category).map(activity=>{
+        const id=bodyFavoriteId(activity)
+        return <BodyTile key={id} activity={activity} favorite={favorites.includes(id)} onFavorite={()=>onFavorite(id)}
+          onOpen={(game,trigger)=>{rememberTrigger.current=trigger;select(game);if(sound)talk.speak(game.name+'. '+game.hint)}}/>
       })}
     </div>
     {selected?.id==='rooftop'?<Dialog label={rooftop.name} onClose={close}>
@@ -461,7 +425,7 @@ export function BodyAR({openRooftop,onRooftopOpened,rooftopFavorite,onFavoriteRo
       </section>
     </Dialog>:selected?.id==='step-piano'?<Dialog label={stepPiano.name} onClose={close}>
       <img className="ba-picture" src={pianoCover} alt=""/>
-      <PianoSetup start={(mode,camera,sound)=>{begin(camera);setPiano({mode,camera,sound})}}/>
+      <PianoSetup start={(mode,camera,rear,sound)=>{begin(camera);setPiano({mode,camera,rear,sound})}}/>
     </Dialog>:selected?.id==='bowling'?<Dialog label={bowling.name} onClose={close} className="prism-setup-dialog">
       <BowlSetup start={settings=>{begin(settings.camera);setBowl(settings)}}/>
     </Dialog>:selected && <Setup activity={selected} start={play} close={close}/>}
